@@ -4761,7 +4761,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
-                grid-template-rows: repeat(2, minmax(0, 1fr));
+                grid-template-rows: auto minmax(0, 1fr);
                 grid-area: side;
             }
 
@@ -4852,52 +4852,107 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-risk-layout {
                 min-height: 0;
                 gap: 8px;
+                padding-bottom: 2px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk {
-                width: 114px;
-                height: 114px;
+                width: 106px;
+                height: 106px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk::after {
-                inset: 24px;
+                inset: 22px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk div {
-                width: 60px;
+                width: 58px;
                 height: auto;
             }
 
+            .tracker-dashboard-view.chart-mode .tracker-chart-risk-list {
+                gap: 5px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-risk-item {
+                padding: 2px 2px;
+                gap: 6px;
+                font-size: var(--font-size-xs);
+                line-height: var(--line-height-tight);
+            }
+
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline {
-                padding-left: 16px;
+                padding-left: 20px;
+                padding-top: 2px;
+                padding-bottom: 4px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline::before {
-                left: 3px;
+                left: 4px;
+                top: 18px;
+                bottom: 18px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item::before {
-                left: -16px;
+                left: -20px;
+                width: 8px;
+                height: 8px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item {
-                grid-template-columns: 36px minmax(0, 1fr) auto;
-                gap: 6px;
-                padding: 2px 0;
+                grid-template-columns: 38px minmax(0, 1fr) auto;
+                gap: 10px;
+                padding: 8px 0;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-date {
-                width: 30px;
-                height: 30px;
+                width: 36px;
+                height: 36px;
                 border-radius: var(--radius-control);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                line-height: 1;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-date strong {
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-bold);
+                line-height: 1;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-date span {
+                font-size: var(--font-size-label);
+                font-weight: var(--font-weight-semibold);
+                line-height: 1;
+                margin-top: 1px;
+                opacity: 0.85;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item strong {
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-semibold);
+                line-height: 1.35;
+                color: var(--text-primary);
+                margin-bottom: 2px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item span {
+                font-size: var(--font-size-xs);
+                line-height: 1.35;
+                color: var(--text-secondary);
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item em {
-                padding: 3px 7px;
+                padding: 4px 8px;
+                font-size: var(--font-size-label);
+                font-weight: var(--font-weight-bold);
+                border-radius: var(--radius-pill);
+                white-space: nowrap;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline-more {
-                min-height: 22px;
+                min-height: 26px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-table {

@@ -464,7 +464,7 @@ function testContracts() {
     includes(trackerCss, 'grid-template-columns: minmax(280px, 1.15fr) minmax(0, 3fr);', 'Tóm tắt cá nhân desktop phải chia hai vùng trên cùng một hàng');
     includes(trackerCss, 'scrollbar-gutter: stable;', 'Đổi tab dashboard phải giữ ổn định rãnh cuộn, tránh nhảy giao diện');
     includes(trackerCss, 'grid-template-rows: minmax(328px, 1.08fr) minmax(286px, 0.92fr);', 'Gantt desktop phải đủ đọc nhưng không được lấn các thẻ tổng quan phía trên');
-    includes(trackerCss, 'grid-template-rows: repeat(2, minmax(0, 1fr));', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao cân bằng');
+    includes(trackerCss, 'grid-template-rows: auto minmax(0, 1fr);', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao theo nội dung thực tế');
     includes(trackerCss, 'padding: 10px 8px 10px 14px;', 'Dashboard biểu đồ phải giữ lề phải gọn 8px');
     includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
     includes(trackerCss, 'html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang chỉ được ẩn khi dashboard biểu đồ đang hiển thị');
