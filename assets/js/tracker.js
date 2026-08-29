@@ -1,5 +1,3 @@
-let currentActiveProjectId = null;
-let currentActiveStepId = null;
 let trackerChartProgressPage = 1;
 let trackerChartHeatmapPage = 1;
 let trackerChartMobileProjectId = null;
