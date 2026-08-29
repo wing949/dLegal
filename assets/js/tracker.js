@@ -9903,8 +9903,18 @@ function focusStepSchedule(projId, stepId) {
     input?.focus({ preventScroll: false });
 }
 
-function refreshProjectScheduleViews(projId) {
-    selectProject(projId);
+function refreshProjectScheduleViews(projId, options = {}) {
+    if (options?.drawerOnly) {
+        const drawerTargetsProject = projectWorkflowState.drawer.open
+            && projectWorkflowState.drawer.projectId === String(projId);
+        if (drawerTargetsProject) renderProjectWorkItemDrawer();
+        return;
+    }
+    const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    selectProject(projId, { syncHistory: options?.syncHistory !== false });
+    if (typeof window !== 'undefined' && typeof currentScrollY === 'number') {
+        window.scrollTo({ top: currentScrollY, behavior: 'instant' });
+    }
     const drawerTargetsProject = projectWorkflowState.drawer.open
         && projectWorkflowState.drawer.projectId === String(projId);
     if (drawerTargetsProject) renderProjectWorkItemDrawer();
@@ -10154,7 +10164,6 @@ function getProjectScheduleSetupDefaults(project, stepIdOrToday = '', suppliedTo
     const storedEndDates = Object.values(project?.deadlines || {}).map(String).filter(Boolean).sort();
     const storedProjectStart = String(project?.schedule?.projectStartDate || '');
     const storedProjectEnd = String(project?.schedule?.projectEndDate || '');
-    const hasScheduleSetup = Boolean(storedProjectStart || storedProjectEnd || storedStartDates.length || storedEndDates.length);
     const fallbackStartDate = storedProjectStart || storedStartDates[0] || String(today || '');
     const fallbackEndDate = storedProjectEnd || storedEndDates.at(-1) || '';
     const selectedTask = project?.schedule?.tasks?.[stepId] || {};
@@ -10163,7 +10172,9 @@ function getProjectScheduleSetupDefaults(project, stepIdOrToday = '', suppliedTo
     const defaults = {
         projectStartDate: selectedStepStart || fallbackStartDate,
         projectEndDate: selectedStepEnd || fallbackEndDate,
-        markAsBaseline: !hasScheduleSetup,
+        // Nút gạt Kế hoạch gốc bật sẵn cho đến khi dự án có Baseline thật
+        // (kể cả khi lịch chưa phiên bản hóa đã tồn tại); sau đó mặc định tắt.
+        markAsBaseline: !hasBaseline,
         hasBaseline
     };
     return defaults;
@@ -10242,7 +10253,6 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
                     <label class="tracker-baseline-toggle" for="trackerProjectBaselineToggle">
                         <span class="tracker-baseline-toggle__summary">
                             <span class="tracker-baseline-toggle__heading"><strong>Đây có phải là Kế hoạch gốc/Ban đầu không?</strong><input id="trackerProjectBaselineToggle" type="checkbox" role="switch"></span>
-                            <small>Lần thiết lập đầu được bật sẵn; các lần sau mặc định tắt.</small>
                         </span>
                     </label>
                     <label class="tracker-template-revision-field" for="trackerAdjustmentNoteInput" data-adjustment-note-row hidden>
@@ -10491,7 +10501,7 @@ async function beginStepScheduleAdjustment(projId, stepId) {
     }
 }
 
-function cancelStepScheduleAdjustment(projId, stepId) {
+function cancelStepScheduleAdjustment(projId, stepId, options = {}) {
     if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
@@ -10503,7 +10513,9 @@ function cancelStepScheduleAdjustment(projId, stepId) {
         delete draft.workItemTargets?.[String(record.id)];
     });
     if (draft.adjustingSteps) delete draft.adjustingSteps[stepId];
-    refreshProjectScheduleViews(projId);
+    const isDrawerOpen = projectWorkflowState.drawer.open
+        && projectWorkflowState.drawer.projectId === String(projId);
+    refreshProjectScheduleViews(projId, { drawerOnly: options?.drawerOnly ?? isDrawerOpen });
 }
 
 function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
@@ -10516,9 +10528,11 @@ function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
     const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
     if (item.isAutoFromStep1 || isProjectWorkItemCompletionConfirmed(record, item)) return;
     const parsedDeadline = parseDateInput(value);
+    const isDrawerOpen = projectWorkflowState.drawer.open
+        && projectWorkflowState.drawer.projectId === String(projId);
     if (!parsedDeadline) {
         showProjectWorkflowToast('Hãy chọn một deadline hợp lệ cho đầu việc.', 'error');
-        refreshProjectScheduleViews(projId);
+        refreshProjectScheduleViews(projId, { drawerOnly: isDrawerOpen });
         return;
     }
     const current = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, true);
@@ -10538,7 +10552,7 @@ function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
             ? `${formatProjectWorkflowDate(procedureStartDate)} đến ${formatProjectWorkflowDate(procedureDeadlineDate)}`
             : 'khung thời gian thủ tục';
         showProjectWorkflowToast(`Deadline đầu việc phải nằm trong ${rangeLabel}. Muốn chọn ngoài khoảng này, hãy sửa lịch thủ tục trước.`, 'error');
-        refreshProjectScheduleViews(projId);
+        refreshProjectScheduleViews(projId, { drawerOnly: isDrawerOpen });
         return;
     }
     const plannedDeadlineDate = formatDateInputValue(parsedDeadline);
@@ -10553,17 +10567,81 @@ function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
         predecessorWorkItemId: '',
         lagWorkingDays: 0
     });
-    refreshProjectScheduleViews(projId);
+    refreshProjectScheduleViews(projId, { drawerOnly: isDrawerOpen });
 }
 
 function editProjectWorkItemScheduleFromDrawer(projId, stepId, itemIndex) {
     if (!requireProjectScheduleManageAccess()) return;
-    beginStepScheduleAdjustment(projId, stepId);
+    const proj = projects.find(project => project.id === projId);
+    if (!proj) return;
+    if (!isProjectWorkItemScheduleHydrationReady(proj.id)) {
+        ensureProjectWorkItemScheduleHydrated(proj.id).catch(() => {});
+        showProjectWorkflowToast('Đang đồng bộ kế hoạch deadline. Vui lòng thử lại sau giây lát.', 'warning');
+        return;
+    }
+    const draft = getScheduleDraft(proj);
+    draft.adjustingSteps = draft.adjustingSteps || {};
+    draft.adjustingSteps[stepId] = {
+        startedAt: new Date().toISOString(),
+        expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(proj, stepId),
+        applyTemplateCascade: false,
+        templateRevision: null,
+        markAsBaseline: false,
+        adjustmentNote: '',
+        scheduleSetupCaptured: false,
+        isDrawerEdit: true
+    };
+    refreshProjectScheduleViews(projId, { drawerOnly: true });
     window.requestAnimationFrame(() => {
         const editor = document.querySelector('#projectWorkItemDrawerContent .pwi-schedule-summary');
-        editor?.querySelector('.pwi-deadline-date-input:not(:disabled)')?.focus({ preventScroll: true });
+        const input = editor?.querySelector('.pwi-date-display-input');
+        input?.focus({ preventScroll: true });
+        input?.select?.();
     });
 }
+
+function triggerPwiNativePicker(btn) {
+    const picker = btn.closest('.pwi-date-picker');
+    const nativeInput = picker?.querySelector('.pwi-date-native-input');
+    if (!nativeInput) return;
+    nativeInput.focus({ preventScroll: true });
+    if (typeof nativeInput.showPicker === 'function') {
+        try { nativeInput.showPicker(); } catch (_) { nativeInput.click(); }
+    } else {
+        nativeInput.click();
+    }
+}
+
+function handlePwiDisplayDateChange(input, projId, stepId, itemIndex) {
+    const raw = String(input.value || '').trim();
+    if (!raw) {
+        showProjectWorkflowToast('Vui lòng chọn một ngày deadline hợp lệ.', 'error');
+        refreshProjectScheduleViews(projId, { drawerOnly: true });
+        return;
+    }
+    const parsed = parseDateInput(raw);
+    if (!parsed) {
+        showProjectWorkflowToast('Định dạng ngày không hợp lệ. Vui lòng nhập theo dd/mm/yyyy.', 'error');
+        refreshProjectScheduleViews(projId, { drawerOnly: true });
+        return;
+    }
+    const isoDate = formatDateInputValue(parsed);
+    input.value = formatVietnamDate(parsed);
+    updateProjectWorkItemDeadline(projId, stepId, itemIndex, isoDate);
+}
+
+function handlePwiNativeDateChange(input, projId, stepId, itemIndex) {
+    const isoDate = input.value;
+    const picker = input.closest('.pwi-date-picker');
+    const displayInput = picker?.querySelector('.pwi-date-display-input');
+    const parsed = parseDateInput(isoDate);
+    if (displayInput && parsed) displayInput.value = formatVietnamDate(parsed);
+    updateProjectWorkItemDeadline(projId, stepId, itemIndex, isoDate);
+}
+
+window.triggerPwiNativePicker = triggerPwiNativePicker;
+window.handlePwiDisplayDateChange = handlePwiDisplayDateChange;
+window.handlePwiNativeDateChange = handlePwiNativeDateChange;
 
 function ensureTrackerScheduleNotice() {
     let modal = document.getElementById('trackerScheduleNoticeModal');
@@ -11083,21 +11161,26 @@ async function saveStepScheduleDraft(projId, stepId) {
             return;
         }
     }
+    const isDrawerEdit = scheduleAdjustment.isDrawerEdit === true;
     const adjustmentNote = String(scheduleAdjustment.adjustmentNote || '').trim();
-    const versionIntent = scheduleAdjustment.scheduleSetupCaptured === true
-        ? resolveProjectScheduleVersionIntent(proj, scheduleAdjustment.markAsBaseline === true, {
-            allowRevision: ['1', '2'].includes(String(stepId))
-        })
-        : await showProjectScheduleVersionDialog(proj, {
-            directChangeCount: directMilestoneCount,
-            affectedMilestoneCount
-        });
-    if (scheduleAdjustment.scheduleSetupCaptured !== true && !versionIntent) return;
-    payload.reason = !versionIntent
-        ? (adjustmentNote || 'Lưu lịch chưa xác nhận Kế hoạch gốc')
-        : versionIntent.kind === 'baseline'
-            ? 'Xác nhận Kế hoạch gốc'
-            : `Lưu R${versionIntent.version}${versionIntent.revisionName || adjustmentNote ? ` - ${versionIntent.revisionName || adjustmentNote}` : ''}`;
+    const versionIntent = isDrawerEdit
+        ? null
+        : (scheduleAdjustment.scheduleSetupCaptured === true
+            ? resolveProjectScheduleVersionIntent(proj, scheduleAdjustment.markAsBaseline === true, {
+                allowRevision: ['1', '2'].includes(String(stepId))
+            })
+            : await showProjectScheduleVersionDialog(proj, {
+                directChangeCount: directMilestoneCount,
+                affectedMilestoneCount
+            }));
+    if (!isDrawerEdit && scheduleAdjustment.scheduleSetupCaptured !== true && !versionIntent) return;
+    payload.reason = isDrawerEdit
+        ? 'Cập nhật tiến độ đầu việc'
+        : (!versionIntent
+            ? (adjustmentNote || 'Lưu lịch chưa xác nhận Kế hoạch gốc')
+            : versionIntent.kind === 'baseline'
+                ? 'Xác nhận Kế hoạch gốc'
+                : `Lưu R${versionIntent.version}${versionIntent.revisionName || adjustmentNote ? ` - ${versionIntent.revisionName || adjustmentNote}` : ''}`);
 
     const saveSchedule = window.dLegalCloudStore?.saveWorkItemSchedulePlan;
     if (typeof saveSchedule !== 'function') {
@@ -11147,16 +11230,20 @@ async function saveStepScheduleDraft(projId, stepId) {
         }
         refreshProjectScheduleViews(projId);
         showTrackerScheduleNotice(
-            !versionIntent
-                ? 'Đã lưu lịch chưa xác nhận Kế hoạch gốc'
-                : versionIntent.kind === 'baseline'
-                    ? 'Đã xác nhận Kế hoạch gốc'
-                    : versionIntent.setAsBaseline
-                        ? `Đã chọn R${versionIntent.version} làm Kế hoạch gốc`
-                        : `Đã lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`,
-            cascadeRequested
-                ? 'Tiến độ chuẩn đã được áp dụng cho các thủ tục còn lại. Bạn vẫn có thể sửa từng lịch khi cần.'
-                : `${payload.workItems.length} deadline đầu việc đã được liên kết với lịch thủ tục.`
+            isDrawerEdit
+                ? 'Đã lưu kế hoạch đầu việc'
+                : (!versionIntent
+                    ? 'Đã lưu lịch chưa xác nhận Kế hoạch gốc'
+                    : versionIntent.kind === 'baseline'
+                        ? 'Đã xác nhận Kế hoạch gốc'
+                        : versionIntent.setAsBaseline
+                            ? `Đã chọn R${versionIntent.version} làm Kế hoạch gốc`
+                            : `Đã lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`),
+            isDrawerEdit
+                ? 'Thời hạn hoàn thành của đầu việc đã được cập nhật thành công.'
+                : (cascadeRequested
+                    ? 'Tiến độ chuẩn đã được áp dụng cho các thủ tục còn lại. Bạn vẫn có thể sửa từng lịch khi cần.'
+                    : `${payload.workItems.length} deadline đầu việc đã được liên kết với lịch thủ tục.`)
         );
     } catch (error) {
         console.error('Không thể lưu kế hoạch deadline đầu việc.', error);
@@ -13219,39 +13306,63 @@ function renderProjectWorkItemScheduleSummary(target, record) {
         .filter(Boolean)
         .sort()
         .at(-1) || '';
+    const dateTitle = procedureStartDate && procedureDeadlineDate
+        ? `Khung thủ tục: ${formatProjectWorkflowDate(procedureStartDate)} đến ${formatProjectWorkflowDate(procedureDeadlineDate)}`
+        : '';
     return `
         <section class="pwi-schedule-summary pwi-schedule-summary--${escapeHtml(meta.tone)}" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemPlan', 'Kế hoạch đầu việc'))}">
             <dl class="${isEditingSchedule ? 'is-editing' : ''}">
-                <div><dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemStart', 'Bắt đầu đầu việc'))}</dt><dd>${escapeHtml(formatProjectWorkflowDate(schedule.plannedStartDate, projectWorkflowText('schedule.notScheduled', 'Chưa đặt')))}</dd></div>
                 <div><dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemDuration', 'Thời lượng đầu việc'))}</dt><dd>${schedule.plannedDurationWorkingDays ? `${schedule.plannedDurationWorkingDays} ${escapeHtml(projectWorkflowText('projectWorkflow.day', 'ngày'))}` : escapeHtml(projectWorkflowText('schedule.notScheduled', 'Chưa đặt'))}</dd></div>
+                <div><dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemStart', 'Bắt đầu đầu việc'))}</dt><dd>${escapeHtml(formatProjectWorkflowDate(schedule.plannedStartDate, projectWorkflowText('schedule.notScheduled', 'Chưa đặt')))}</dd></div>
                 <div class="${meta.conflict ? 'has-conflict' : ''}">
                     <dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemDeadline', 'Deadline đầu việc'))}</dt>
                     <dd>
-                        ${isEditingSchedule
-                            ? `<input type="date" class="pwi-deadline-date-input" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemDeadline', 'Deadline đầu việc'))}" value="${escapeHtml(schedule.plannedDeadlineDate)}" ${minimumDeadlineDate ? `min="${escapeHtml(minimumDeadlineDate)}"` : ''} ${procedureDeadlineDate ? `max="${escapeHtml(procedureDeadlineDate)}"` : ''} required onchange="updateProjectWorkItemDeadline(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex}, this.value)">`
-                            : `${escapeHtml(meta.dateLabel)}${meta.conflict ? ' · Ngoài khung thủ tục' : ''}`}
+                        <span class="pwi-date-picker ${isEditingSchedule ? 'is-editing' : ''}">
+                            <input type="text"
+                                   class="pwi-date-display-input"
+                                   inputmode="numeric"
+                                   placeholder="dd/mm/yyyy"
+                                   autocomplete="off"
+                                   value="${escapeHtml(formatVietnamDate(schedule.plannedDeadlineDate))}"
+                                   ${isEditingSchedule ? '' : 'readonly'}
+                                   aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemDeadline', 'Deadline đầu việc'))}"
+                                   title="${escapeHtml(dateTitle)}"
+                                   onchange="handlePwiDisplayDateChange(this, ${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex});"
+                                   ${isEditingSchedule ? '' : `onclick="editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex});"`}>
+                            <input type="date"
+                                   class="pwi-date-native-input pwi-deadline-date-input"
+                                   tabindex="-1"
+                                   aria-hidden="true"
+                                   value="${escapeHtml(schedule.plannedDeadlineDate)}"
+                                   ${minimumDeadlineDate ? `min="${escapeHtml(minimumDeadlineDate)}"` : ''}
+                                   ${procedureDeadlineDate ? `max="${escapeHtml(procedureDeadlineDate)}"` : ''}
+                                   ${isEditingSchedule ? '' : 'disabled'}
+                                   onchange="handlePwiNativeDateChange(this, ${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex});">
+                            <button type="button"
+                                    class="pwi-date-picker-btn"
+                                    aria-label="Chọn ngày deadline"
+                                    onclick="${isEditingSchedule ? 'triggerPwiNativePicker(this);' : `editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex});`}">
+                                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                            </button>
+                        </span>
                     </dd>
                 </div>
             </dl>
             <div class="pwi-schedule-heading-actions">
-                ${canEditSchedule ? `
-                    <button type="button" class="pwi-schedule-edit-link" onclick="${isEditingSchedule
-                        ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})`
-                        : `editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})`}">
-                        <i class="fa-solid ${isEditingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i>
-                        ${escapeHtml(isEditingSchedule ? projectWorkflowText('projectWorkflow.cancelEdit', 'Hủy sửa') : projectWorkflowText('projectWorkflow.drawer.editPlan', 'Sửa kế hoạch'))}
+                ${canEditSchedule ? (isEditingSchedule ? `
+                    <button type="button" class="pwi-schedule-save-btn pwi-schedule-inline-editor" onclick="saveStepScheduleDraft(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu
                     </button>
-                ` : ''}
+                    <button type="button" class="pwi-schedule-edit-link" onclick="cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy
+                    </button>
+                ` : `
+                    <button type="button" class="pwi-schedule-edit-link" onclick="editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})">
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('projectWorkflow.drawer.editPlan', 'Sửa kế hoạch'))}
+                    </button>
+                `) : ''}
                 <span class="pwi-schedule-state">${escapeHtml(meta.statusLabel)}</span>
             </div>
-            ${isEditingSchedule ? `
-                <div class="pwi-schedule-inline-editor" role="group" aria-label="Lưu kế hoạch đầu việc">
-                    <span><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Chọn deadline từ ${escapeHtml(formatProjectWorkflowDate(procedureStartDate, 'ngày bắt đầu thủ tục'))} đến ${escapeHtml(formatProjectWorkflowDate(procedureDeadlineDate, 'deadline thủ tục'))}. Muốn chọn ngoài khoảng này, hãy sửa lịch thủ tục trước.</span>
-                    <button type="button" class="pwi-button pwi-button--primary" onclick="saveStepScheduleDraft(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})">
-                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu kế hoạch
-                    </button>
-                </div>
-            ` : ''}
         </section>
     `;
 }

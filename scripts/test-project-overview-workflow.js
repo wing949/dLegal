@@ -86,8 +86,8 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-0[5-9]/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260829-0[5-9]/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-(?:0[5-9]|1[0-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260829-(?:0[5-9]|1[0-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -1750,9 +1750,9 @@ function testProjectScheduleSetupDefaultsAndVersionIntent() {
     assert.deepEqual(result.unversionedDefaults, {
         projectStartDate: '2026-09-01',
         projectEndDate: '2026-09-07',
-        markAsBaseline: false,
+        markAsBaseline: true,
         hasBaseline: false
-    }, 'Sau lần thiết lập đầu, nút Kế hoạch gốc phải mặc định tắt kể cả khi người dùng chưa xác nhận Baseline.');
+    }, 'Dự án chưa có Baseline thật thì nút Kế hoạch gốc vẫn bật sẵn kể cả khi lịch chưa phiên bản hóa đã tồn tại.');
     assert.deepEqual(result.plannedDefaults, {
         projectStartDate: '2026-09-01',
         projectEndDate: '2026-09-07',
@@ -3422,10 +3422,10 @@ function testWorkItemPresentationBehavior() {
         'Trong drawer, Sửa kế hoạch phải cùng hàng và đứng cạnh trạng thái còn ngày'
     );
     assert.equal(rendered.overviewScheduleEditing.includes('pwi-deadline-mode-select'), false, 'Tab Tổng quan không được buộc người dùng chọn kiểu deadline');
-    includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-date-input"', 'Tab Tổng quan phải cho sửa trực tiếp ngày deadline');
+    includes(rendered.overviewScheduleEditing, 'pwi-deadline-date-input', 'Tab Tổng quan phải cho sửa trực tiếp ngày deadline');
     includes(rendered.overviewScheduleEditing, 'min="', 'Ngày deadline phải có cận dưới theo lịch thủ tục');
     includes(rendered.overviewScheduleEditing, 'max="', 'Ngày deadline phải có cận trên theo lịch thủ tục');
-    includes(rendered.overviewScheduleEditing, 'class="pwi-schedule-inline-editor"', 'Tab Tổng quan phải có thao tác lưu kế hoạch trực tiếp');
+    includes(rendered.overviewScheduleEditing, 'pwi-schedule-save-btn', 'Tab Tổng quan phải có thao tác lưu kế hoạch trực tiếp');
 
     const revisionCycles = JSON.parse(rendered.revisionCyclesJson);
     assert.deepEqual(JSON.parse(rendered.finalResultPolicyJson), [

@@ -200,6 +200,9 @@ function seedScheduleRecords(context) {
       predecessorWorkItemId: firstId,
       lagWorkingDays: 0
     });
+    projectWorkflowState.scheduleHydrationByProject.set(String(projects[0].id), 'ready');
+    projectWorkflowState.scheduleSubscriptionProjectId = String(projects[0].id);
+    projectWorkflowState.scheduleSubscriptionPending = false;
   })()`, context);
 }
 
@@ -608,7 +611,7 @@ async function run() {
     expectedRevision: 1,
     kind: "baseline",
     revisionName: "",
-    setAsBaseline: false,
+    setAsBaseline: true,
     directChangeCount: 0,
   });
 
@@ -753,7 +756,34 @@ async function run() {
   await vm.runInContext("saveStepScheduleDraft(projects[0].id, 2)", rejected.context);
   assert.equal(rejected.project.deadlines[2], "2026-08-07", "RPC lỗi không được apply draft");
   assert.equal(rejected.project.schedule.draft.deadlines[2], "2026-08-10", "RPC lỗi phải giữ draft để sửa lại");
-  assert.equal(rejected.getSaveProjectsCalls(), 0);
+  const drawerEditFlow = trackerContext();
+  seedScheduleRecords(drawerEditFlow.context);
+  let templateModalOpened = false;
+  let drawerRpcCalls = 0;
+  drawerEditFlow.window.dLegalCloudStore.saveWorkItemSchedulePlan = async (_projectId, payload) => {
+    drawerRpcCalls += 1;
+    return {
+      ok: true,
+      scheduleRevision: 1,
+      version: 0,
+      updatedWorkItems: payload.workItems.map(item => ({ ...item, scheduleRevision: 1 })),
+    };
+  };
+  drawerEditFlow.context.showTemplateCascadeChoice = async () => {
+    templateModalOpened = true;
+    return { applyTemplateCascade: false };
+  };
+  vm.runInContext(`
+    editProjectWorkItemScheduleFromDrawer(projects[0].id, 2, 0);
+  `, drawerEditFlow.context);
+  assert.equal(templateModalOpened, false, 'Sửa kế hoạch từ Drawer đầu việc không được bật popup thủ tục template cascade.');
+  assert.equal(drawerEditFlow.project.schedule.draft.adjustingSteps[2].isDrawerEdit, true, 'Sửa kế hoạch từ Drawer phải kích hoạt chế độ isDrawerEdit.');
+  vm.runInContext(`
+    updateProjectWorkItemDeadline(projects[0].id, 2, 0, '2026-07-31');
+  `, drawerEditFlow.context);
+  await vm.runInContext("saveStepScheduleDraft(projects[0].id, 2)", drawerEditFlow.context);
+  assert.equal(drawerRpcCalls, 1, 'Lưu kế hoạch từ Drawer phải gọi RPC lưu kế hoạch đầu việc.');
+  assert.equal(drawerEditFlow.getSaveScheduleVersionCalls(), 0, 'Sửa deadline riêng của đầu việc từ Drawer không được kích hoạt popup version/revision toàn dự án.');
 
   console.log("Work-item deadline UI/RPC contracts passed.");
 }

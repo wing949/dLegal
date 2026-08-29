@@ -3,6 +3,12 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Chuẩn hóa giao diện Kế hoạch đầu việc trong Drawer (Không nhảy UI & Chuẩn Ngày/Tháng/Năm)** (`assets/css/90-project-workflow.css`, `assets/js/tracker.js`, `app.html`):
+  - **Không nhảy UI (Zero Layout Shift)**: Toàn bộ thông tin kế hoạch đầu việc gồm `Thời lượng đầu việc`, `Bắt đầu đầu việc`, `Deadline đầu việc`, các nút hành động `[Lưu]`, `[Hủy]` và nhãn `[Trạng thái]` được ghim cố định trên **1 hàng duy nhất** (`min-height: 52px; flex-wrap: nowrap;`) ở cả 2 trạng thái Xem và Chỉnh sửa. Chiều cao và vị trí hoàn toàn không bị trượt/nhảy khi chuyển đổi.
+  - **Thẳng hàng ngang tuyệt đối**: Dòng tiêu đề (`dt`) được cố định `height: 14px; line-height: 14px;` nằm trên 1 đường thẳng chuẩn ở trên; dòng giá trị (`dd`) được cố định `height: 28px; line-height: 28px;` thẳng hàng hoàn hảo với ô input và các nút hành động ở dưới.
+  - **Thứ tự cột chuẩn xác**: Đảo vị trí hiển thị: `Thời lượng đầu việc` -> `Bắt đầu đầu việc` -> `Deadline đầu việc`.
+  - **Đồng bộ ô chọn ngày theo RULE Ngày/Tháng/Năm (`dd/MM/yyyy`)**: Tích hợp component `.pwi-date-picker` với ô hiển thị dạng `[ dd/MM/yyyy 📅 ]` đi kèm native date picker ẩn, cho phép chọn ngày qua lịch hoặc nhập trực tiếp `dd/MM/yyyy`, không để browser locale tự quyết định.
+  - **Loại bỏ flicker/nhảy màn hình nền**: Khi bấm "Sửa kế hoạch" hay thay đổi ngày trong Drawer, `refreshProjectScheduleViews` chỉ cập nhật riêng Drawer (`drawerOnly: true`), bảo toàn nguyên vẹn DOM và vị trí cuộn của trang chính.
 - Nâng cấp và chuẩn hóa **Gantt So sánh Kế hoạch gốc và Điều chỉnh** (`schedule-manager.js`, `10-tracker.css`, `app.html`):
   - **Cố định thanh công cụ và chú thích**: Tách thanh topbar (`.plan-comparison-gantt-topbar`) ra ngoài vùng cuộn ngang (`.plan-comparison-gantt-wrap`), gom chung vào container `.plan-comparison-gantt-container`. Khi người dùng kéo trượt ngang timeline, thanh công cụ, bộ chọn thang đo và chú thích luôn được ghim cố định ở đầu biểu đồ, hoàn toàn không bị trượt hay lệch giao diện.
   - **Hỗ trợ kéo trượt tự do & cuộn ngang con trỏ**: Tích hợp engine kéo trượt pointer drag scroll (`initScheduleGanttPan` với `setPointerCapture`, `onpointermove`) và cuộn ngang `onwheel`, trạng thái con trỏ trực quan `grab`/`grabbing`.
@@ -19,6 +25,7 @@
   - **Popup Sửa lịch thống nhất cho mọi thủ tục** (29/08/2026): `canOfferTemplateCascade` chấp nhận mọi bước thuộc lộ trình của dự án; trước đó chỉ Bước 1/2 đợt CP lần đầu mới mở popup. Popup hiện `Ngày bắt đầu`/`Ngày kết thúc` của thủ tục, nút gạt "Kế hoạch gốc" luôn hiển thị và ô "Thông tin mốc tiến độ điều chỉnh" là bắt buộc khi tắt gạt.
   - **Dropdown Revision tiến độ chỉ còn ở Bước 1/2**: `showTemplateCascadeChoice` nhận `showRevisionSelect` (`['1','2']`); Bước 3 trở lên không tải danh sách Revision, ẩn cả dropdown lẫn nút "Áp dụng tiến độ chuẩn", chỉ giữ nút "Lưu lịch".
   - **Không phát sinh Revision cho bước ngoài 1/2**: `resolveProjectScheduleVersionIntent` nhận cờ `allowRevision`; khi tắt, lưu lịch thủ tục 3+ chỉ cập nhật lịch canonical và dùng ghi chú mốc điều chỉnh làm `reason`, không tạo Kế hoạch gốc/Revision phiên bản.
+  - **Mặc định nút gạt Kế hoạch gốc theo Baseline thật** (29/08/2026): `getProjectScheduleSetupDefaults` đổi điều kiện từ "chưa có ngày lưu" sang "chưa có Baseline" nên dự án đã lưu lịch nhưng chưa xác nhận Baseline vẫn thấy nút gạt bật sẵn ở lần sửa tiếp theo; dòng chú thích lần thiết lập đầu được bỏ khỏi popup. Bật gạt khi đã có Baseline tạo Revision mới với `setAsBaseline: true` và Revision đó trở thành Kế hoạch gốc hiện hành.
   - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
   - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
 - Tối ưu tỷ lệ chiều cao, độ giãn hàng và cỡ chữ 2 thẻ Tổng quan Dashboard (`assets/css/10-tracker.css`, `scripts/test-project-overview-workflow.js`):
@@ -35,7 +42,7 @@
   - Tối ưu kích thước hiển thị cân đối (+10% chiều cao, 35px trên Desktop và 26px trên Mobile) giúp bộ nhận diện thương hiệu rõ nét, đồng bộ với tiêu đề và thanh công cụ.
 - Luồng thiết lập Kế hoạch gốc/Ban đầu (`tracker.js`, `projects.js`, `work-item-schedules.js`, `schedule-manager.js`):
   - Dự án mới chỉ giữ khung Mẫu tiến độ gồm thời lượng và dependency; chưa tự sinh ngày thực hiện, Baseline hoặc Revision.
-  - Popup `Áp dụng tiến độ chuẩn?` nhận Ngày bắt đầu/Ngày kết thúc dự án và lựa chọn Kế hoạch gốc. Lần thiết lập đầu bật sẵn; các lần sau mặc định tắt nhưng người dùng vẫn có thể chọn Revision mới làm Baseline hiện hành.
+  - Popup `Áp dụng tiến độ chuẩn?` nhận Ngày bắt đầu/Ngày kết thúc dự án và lựa chọn Kế hoạch gốc. Nút gạt Kế hoạch gốc bật sẵn cho đến khi dự án có Baseline thật (kể cả khi lịch chưa phiên bản hóa đã lưu); sau đó mặc định tắt nhưng người dùng vẫn có thể bật để đưa Revision mới thành Baseline hiện hành — Baseline cũ vẫn giữ trong lịch sử so sánh. Chú thích "Lần thiết lập đầu được bật sẵn; các lần sau mặc định tắt" đã được bỏ khỏi popup.
   - Khoảng ngày dự án được lưu cùng lịch canonical và sống sau reload. Baseline cũ vẫn giữ trong lịch sử; Gantt so sánh dùng Baseline hiện hành theo `baselinePlanId` và Revision mới nhất sau đó.
   - Auth RPC bổ sung trường hẹp `projectStartDate`, `projectEndDate`, `setAsBaseline`; không mở rộng quyền hoặc cho phép client ghi trực tiếp Firestore.
 - Đồng bộ thanh cuộn và bố cục modal **Phân công đầu việc** (`assets/css/90-project-workflow.css`):
