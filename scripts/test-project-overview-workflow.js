@@ -195,6 +195,9 @@ function testContracts() {
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'tracker-baseline-toggle__heading', 'Nút gạt Kế hoạch gốc phải nằm cạnh câu hỏi để nhận biết trực quan.');
+    const baselineToggleHeadingRule = getCssRuleBody(trackerCss, '.tracker-baseline-toggle__heading');
+    assert.match(baselineToggleHeadingRule, /justify-content:\s*space-between\s*;/, 'Nút gạt Kế hoạch gốc phải căn về mép phải của hàng câu hỏi.');
+    assert.match(getCssRuleBody(trackerCss, '.tracker-template-cascade-box .comment-modal-body,\n.tracker-schedule-version-box .comment-modal-body'), /gap:\s*var\(--space-3\)\s*;/, 'Các hàng trong popup phải có nhịp dọc gọn và đồng đều.');
     includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');
     includes(tracker, 'cascadeRequested && anchorSaved', 'Chỉ được báo đã lưu bước mốc khi RPC lưu lịch đã xác nhận thành công');
     includes(tracker, 'planVersions: []', 'Khung mẫu không được tự động trở thành Kế hoạch gốc của dự án');
