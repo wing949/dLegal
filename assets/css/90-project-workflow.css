@@ -880,12 +880,35 @@
     box-sizing: border-box;
 }
 
-.pwi-deadline-editor > label { min-width: 0; }
+.pwi-deadline-editor .pwi-date-picker {
+    width: 100%;
+    max-width: 102px;
+    height: 26px;
+    box-sizing: border-box;
+    margin: 0 auto;
+}
+
+.pwi-deadline-editor .pwi-date-display-input {
+    width: 100%;
+    height: 26px;
+    padding: 1px 18px 1px 4px;
+    font-size: var(--font-size-xs);
+    letter-spacing: -0.2px;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.pwi-deadline-editor .pwi-date-picker-btn {
+    width: 16px;
+    height: 16px;
+    right: 2px;
+    font-size: var(--font-size-xs);
+}
 
 .pwi-deadline-date-input {
     width: 100%;
     min-width: 0;
-    height: 30px;
+    height: 28px;
     box-sizing: border-box;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
@@ -893,19 +916,20 @@
     color: var(--text-primary);
     font: inherit;
     font-size: var(--font-size-xs);
-
+    padding: 0 5px;
+    font-variant-numeric: tabular-nums;
 }
 
-.pwi-deadline-date-input { padding: 0 5px; font-variant-numeric: tabular-nums; }
 .pwi-deadline-date-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 14%, transparent); }
 .pwi-deadline-date-input:disabled { cursor: not-allowed; background: color-mix(in srgb, var(--text-muted) 8%, var(--card-bg)); color: var(--text-muted); opacity: 1; }
+.pwi-deadline-editor.has-conflict .pwi-date-display-input,
 .pwi-deadline-editor.has-conflict .pwi-deadline-date-input { border-color: color-mix(in srgb, var(--accent-red) 55%, var(--panel-border)); }
 .pwi-deadline-editor.has-conflict { padding-right: 18px; }
 .pwi-deadline-editor .pwi-deadline-conflict {
     position: absolute;
     right: 0;
     width: 16px;
-    height: 30px;
+    height: 28px;
     display: inline-grid;
     place-items: center;
     overflow: hidden;

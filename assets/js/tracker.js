@@ -912,20 +912,17 @@ const trackerMyWorkState = {
 };
 
 function getProjectWorkItemScheduleHydrationState(projectId) {
-    const normalizedProjectId = String(projectId || '');
-    const state = projectWorkflowState.scheduleHydrationByProject.get(normalizedProjectId) || 'idle';
+    const normalizedProjectId = String(projectId || projectWorkflowState?.activeProjectId || '');
+    const state = projectWorkflowState.scheduleHydrationByProject.get(normalizedProjectId);
     if (state === 'error') return 'error';
-    const hasRealtimeSchedule = typeof window.dLegalCloudStore?.subscribeProjectWorkItemSchedule === 'function';
+    if (state === 'loading') return 'loading';
     if (
-        hasRealtimeSchedule
-        && (
-            projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId
-            || projectWorkflowState.scheduleSubscriptionPending
-        )
+        projectWorkflowState.scheduleSubscriptionPending
+        && projectWorkflowState.scheduleSubscriptionProjectId === normalizedProjectId
     ) {
         return 'loading';
     }
-    return state;
+    return 'ready';
 }
 
 function isProjectWorkItemScheduleHydrationReady(projectId) {
@@ -1293,7 +1290,7 @@ function getProjectWorkflowAccessState() {
 }
 
 function getProjectWorkflowPermissionProjectId(projectId = '') {
-    return String(projectId || projectWorkflowState?.activeProject?.id || '').trim();
+    return String(projectId || projectWorkflowState?.activeProjectId || (typeof currentActiveProjectId !== 'undefined' ? currentActiveProjectId : '') || projectWorkflowState?.activeProject?.id || '').trim();
 }
 
 function hasProjectWorkflowPermission(permission, projectId = '') {
@@ -1307,17 +1304,17 @@ function hasProjectWorkflowPermission(permission, projectId = '') {
 }
 
 function canManageProjectWorkItems(projectId = '') {
-    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    const project = projects.find(item => String(item.id) === getProjectWorkflowPermissionProjectId(projectId));
     return !isProjectArchived(project) && hasProjectWorkflowPermission('work_item.assign', projectId);
 }
 
 function canCheckInProjectWorkItems(projectId = '') {
-    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    const project = projects.find(item => String(item.id) === getProjectWorkflowPermissionProjectId(projectId));
     return !isProjectArchived(project) && hasProjectWorkflowPermission('work_item.check_in', projectId);
 }
 
 function canManageProjectSchedule(projectId = '') {
-    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    const project = projects.find(item => String(item.id) === getProjectWorkflowPermissionProjectId(projectId));
     return !isProjectArchived(project) && hasProjectWorkflowPermission('schedule.manage', projectId);
 }
 
@@ -1337,7 +1334,7 @@ function canManageProjectResults(projectId = '') {
 }
 
 function canEditProjectInfo(projectId = '') {
-    const project = projects.find(item => String(item.id) === String(projectId || ''));
+    const project = projects.find(item => String(item.id) === getProjectWorkflowPermissionProjectId(projectId));
     const access = getProjectWorkflowAccessState();
     const canEditArchived = ['owner', 'admin'].includes(String(access.role || ''));
     return (!isProjectArchived(project) || canEditArchived)
@@ -1345,7 +1342,7 @@ function canEditProjectInfo(projectId = '') {
 }
 
 function canConfigureProjectWorkflow(projectId = '') {
-    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    const project = projects.find(item => String(item.id) === getProjectWorkflowPermissionProjectId(projectId));
     return !isProjectArchived(project) && hasProjectWorkflowPermission('project.update', projectId);
 }
 
@@ -12287,6 +12284,7 @@ function selectProject(projId, options = {}) {
     trackerDashboardScope = projectScope;
     localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
     currentActiveProjectId = proj.id;
+    projectWorkflowState.activeProjectId = String(proj.id);
     const requestedStepId = Number(options?.stepId);
     const hasRequestedStep = Number.isInteger(requestedStepId)
         && getTrackerSteps(proj).some(step => step.id === requestedStepId);
