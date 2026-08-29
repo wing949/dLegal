@@ -55,7 +55,12 @@ Quy tắc này áp dụng cho **tất cả** các lần tạo mới hoặc chỉ
 - Khi sửa giao diện Desktop: chỉ sửa riêng Desktop, tuyệt đối không làm ảnh hưởng Mobile.
 - Khi sửa giao diện Mobile: chỉ sửa trong `assets/css/60-mobile.css`, chỉ thay đổi layout flex/grid/spacing, **tuyệt đối không thay đổi font-size hay typography**.
 
-## 7. Kiểm tra Tự động Bắt buộc
+## 7. Định dạng ngày hiển thị
+- **Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.
+- Dữ liệu ngày kỹ thuật, API và Firestore/RPC giữ ISO `yyyy-MM-dd`; chỉ chuyển đổi tại ranh giới giao diện.
+- Không hiển thị trực tiếp `input[type="date"]` ở nơi yêu cầu định dạng cố định, vì trình duyệt có thể hiển thị theo vùng máy người dùng. Dùng ô hiển thị `dd/MM/yyyy` cùng native date picker ẩn để vẫn giữ trải nghiệm chọn lịch.
+
+## 8. Kiểm tra Tự động Bắt buộc
 Trước khi kết thúc bất kỳ tác vụ thêm mới/sửa đổi UI:
 1. Chạy `npm run test:ui-design` để kiểm tra vi phạm design tokens.
 2. Chạy `git diff --check` và kiểm tra an toàn UTF-8 tiếng Việt có dấu.
