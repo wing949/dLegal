@@ -799,6 +799,66 @@ body.auth-page.auth-not-found-page {
     backdrop-filter: blur(14px);
 }
 
+.admin-topbar .auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform var(--transition-speed);
+}
+
+.admin-topbar .auth-brand:hover,
+.admin-topbar .auth-brand:focus-visible {
+    transform: translateY(-1px);
+}
+
+.admin-topbar .admin-logo,
+.admin-topbar .auth-brand-logo,
+.admin-topbar .header-logo {
+    width: auto;
+    height: 42px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.admin-topbar .admin-logo img,
+.admin-topbar .auth-brand-logo img,
+.admin-topbar .header-logo img,
+.admin-topbar .admin-logo-img,
+.admin-topbar .header-logo-img {
+    height: 35px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.admin-topbar .admin-brand-copy strong,
+.admin-topbar .auth-brand-copy strong {
+    font-family: var(--font-brand);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
+    color: var(--text-primary, #0f172a);
+    white-space: nowrap;
+}
+
+.admin-topbar .admin-brand-copy span,
+.admin-topbar .auth-brand-copy span {
+    margin-top: 2px;
+    color: var(--text-secondary, #64748b);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
 .admin-topbar-actions {
     display: flex;
     align-items: center;
@@ -4589,8 +4649,23 @@ body.auth-page.auth-not-found-page {
     }
 
     .admin-topbar .auth-brand-copy,
+    .admin-topbar .admin-brand-copy,
     .admin-topbar-actions > .auth-button-secondary {
         display: none;
+    }
+
+    .admin-topbar .admin-logo,
+    .admin-topbar .auth-brand-logo,
+    .admin-topbar .header-logo {
+        height: 35px;
+    }
+
+    .admin-topbar .admin-logo img,
+    .admin-topbar .auth-brand-logo img,
+    .admin-topbar .header-logo img,
+    .admin-topbar .admin-logo-img,
+    .admin-topbar .header-logo-img {
+        height: 26px;
     }
 
     .admin-user-copy strong,

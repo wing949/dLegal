@@ -35,6 +35,21 @@
         flex: 0 0 auto;
     }
 
+    .header-home-link .header-logo {
+        width: auto;
+        height: 35px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
+
+    .header-home-link .header-logo img,
+    .header-logo-img {
+        height: 26px;
+        width: auto;
+    }
+
     .header-title {
         min-width: 0;
     }
