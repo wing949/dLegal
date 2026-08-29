@@ -10226,8 +10226,10 @@ async function showTemplateCascadeChoice(project, stepId) {
                         <small>Thời lượng, mốc và dependency sẽ được lấy nguyên vẹn từ Revision đã chọn.</small>
                     </label>
                     <label class="tracker-baseline-toggle" for="trackerProjectBaselineToggle">
-                        <span><strong>Đây có phải là Kế hoạch gốc/Ban đầu không?</strong><small>Lần thiết lập đầu được bật sẵn; các lần sau mặc định tắt.</small></span>
-                        <input id="trackerProjectBaselineToggle" type="checkbox" role="switch">
+                        <span class="tracker-baseline-toggle__summary">
+                            <span class="tracker-baseline-toggle__heading"><strong>Đây có phải là Kế hoạch gốc/Ban đầu không?</strong><input id="trackerProjectBaselineToggle" type="checkbox" role="switch"></span>
+                            <small>Lần thiết lập đầu được bật sẵn; các lần sau mặc định tắt.</small>
+                        </span>
                     </label>
                 </div>
                 <div class="comment-modal-actions">
