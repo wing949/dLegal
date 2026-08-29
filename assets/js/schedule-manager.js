@@ -1024,23 +1024,32 @@
                 ? `<button type="button" class="action-btn-custom" data-plan-action="discard" ${draft ? '' : 'disabled'}>${escapeHtml(uiText('projectWorkflow.plan.cancelChanges', 'Hủy thay đổi'))}</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${draft || !plans.length ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${escapeHtml(plans.length ? uiText('projectWorkflow.plan.save', 'Lưu kế hoạch') : uiText('projectWorkflow.plan.saveInitial', 'Lưu kế hoạch ban đầu'))}</button>`
                 : '';
 
-        host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-compact-header">
-                <div class="project-schedule-topline">
-                    <div class="project-schedule-title-area">
-                        <h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'So sánh kế hoạch gốc và điều chỉnh'))}</h3>
-                        <span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(statusLabel)}</span>
+        host.innerHTML = `<details class="project-schedule-panel plan-history-panel" open>
+            <summary class="project-schedule-summary">
+                <div class="project-schedule-compact-header">
+                    <div class="project-schedule-topline">
+                        <div class="project-schedule-title-area">
+                            <h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'So sánh kế hoạch gốc và điều chỉnh'))}</h3>
+                            <span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(statusLabel)}</span>
+                        </div>
+                        ${summaryKpiChips}
+                        <div class="project-schedule-tools">
+                            ${planTools}
+                        </div>
+                        <i class="fa-solid fa-chevron-down project-result-portfolio-toggle project-schedule-toggle" aria-hidden="true"></i>
                     </div>
-                    ${summaryKpiChips}
-                    <div class="project-schedule-tools">
-                        ${planTools}
-                    </div>
+                    ${startupSuggestion}
+                    ${proposalContent}
                 </div>
-                ${startupSuggestion}
-                ${proposalContent}
+            </summary>
+            <div class="project-schedule-content">
+                ${historyContent}
             </div>
-            ${historyContent}
-        </section>`;
+        </details>`;
+
+        host.querySelectorAll('.project-schedule-tools, .plan-proposal-actions, .plan-kpi-chip-group').forEach(el => {
+            el.addEventListener('click', event => event.stopPropagation());
+        });
 
         host.querySelector('[data-plan-action="discard"]')?.addEventListener('click', () => {
             if (!requireScheduleManageAccess()) return;

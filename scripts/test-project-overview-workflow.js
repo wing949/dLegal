@@ -86,8 +86,8 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-(?:05|06)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260829-(?:05|06)/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-(?:05|06|07)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260829-(?:05|06|07)/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -223,6 +223,8 @@ function testContracts() {
     includes(tracker, 'cascadeRequested && anchorSaved', 'Chỉ được báo đã lưu bước mốc khi RPC lưu lịch đã xác nhận thành công');
     includes(tracker, 'planVersions: []', 'Khung mẫu không được tự động trở thành Kế hoạch gốc của dự án');
     includes(tracker, 'showProjectScheduleVersionDialog', 'Lần lưu đầu và các lần điều chỉnh phải dùng popup Baseline/Revision riêng');
+    includes(tracker, 'trackerScheduleBaselineToggle', 'Popup lưu Revision phải có câu hỏi xác nhận Kế hoạch gốc cho các bước 3-8');
+    includes(schedule, 'setAsBaseline: versionIntent.setAsBaseline === true', 'Chấp nhận đề xuất lịch phải truyền lựa chọn Kế hoạch gốc về RPC lưu phiên bản');
     includes(schedule, "['FS', 'SS', 'FF', 'SF']", 'Lịch dự án phải giữ đủ bốn loại liên kết của mẫu');
     includes(schedule, 'acceptProjectScheduleProposal', 'Chấp nhận đề xuất lịch phải gọi RPC riêng thay vì ghi trực tiếp từ trình duyệt');
     includes(core, 'applyDLegalProjectAggregateMutation', 'Kết quả chấp nhận đề xuất phải cập nhật snapshot dự án từ phản hồi backend');

@@ -7550,6 +7550,33 @@
 /* So sánh Kế hoạch gốc với Revision mới nhất của dự án. */
 .project-schedule-panel { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-control); padding: 10px 14px; margin-top: 12px; }
 
+.project-schedule-summary {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.project-schedule-summary::-webkit-details-marker {
+    display: none;
+}
+
+.project-schedule-summary:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
+}
+
+.project-schedule-toggle {
+    margin-left: 8px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    transition: transform 0.15s ease;
+    cursor: pointer;
+}
+
+.project-schedule-panel[open] .project-schedule-toggle {
+    transform: rotate(180deg);
+}
+
 /* Compact Schedule Header & KPI Toolbar */
 .project-schedule-compact-header {
     display: flex;
