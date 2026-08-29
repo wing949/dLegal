@@ -3,6 +3,16 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Khắc phục lỗi chọn dự án FRT2 & Tối ưu bộ chọn ngày Deadline** (`assets/js/tracker.js`, `assets/js/core.js`, `assets/css/90-project-workflow.css`, `app.html`):
+  - **Khắc phục triệt để lỗi không chọn được dự án Freetex FRT2**:
+    - Chuẩn hóa gọi `selectProject` trong bảng ưu tiên: Dùng `getInlineJavaScriptLiteral(row.proj.id)` tránh lỗi JavaScript khi mã dự án chứa ký tự gạch dưới (`D2503_FRT2`).
+    - Nâng cấp `getProjectById` theo 4 tầng ưu tiên tuyệt đối: (1) Khớp chính xác `id`, (2) Khớp chính xác slug `${code}_${shortName}`, (3) Khớp `code`, (4) Khớp `shortName`.
+    - Bổ sung null-guard cho `themeIcon` và `themeBtn` trong `core.js` tránh lỗi khởi tạo UI.
+  - **Thu hẹp thẻ chọn ngày/tháng/năm trong cột Deadline (Không mở rộng cột)**:
+    - Giữ nguyên cột Deadline 125px theo thiết kế hệ thống.
+    - Thu gọn khung `.pwi-date-picker` bên trong `.pwi-deadline-editor` còn 100px (chiều cao 26px, font size `var(--font-size-xs)`), hiển thị trọn vẹn `dd/MM/yyyy` không bị tràn viền.
+  - **Đồng bộ hóa điều hướng Tab & Bước thủ tục**:
+    - Đảm bảo chuyển đổi qua lại giữa các bước thủ tục và các tab *Kết quả*, *So sánh kế hoạch*, *Nhật ký* luôn cố định đúng dự án Freetex mà không nhảy sang dự án khác.
 - **Hoàn thiện & Tinh chỉnh giao diện Phân hệ Quản lý Tiến độ & So sánh Kế hoạch** (`assets/js/tracker.js`, `assets/js/schedule-manager.js`, `assets/css/10-tracker.css`, `app.html`):
   - **Chuyển thông tin tóm tắt xuống Gantt Topbar & Bỏ thẻ chip**:
     - Dời toàn bộ thông tin trạng thái kế hoạch, hạn KH gốc, hạn Revision, độ lệch, dự báo tạm tính và gợi ý thao tác từ thanh tiêu đề `<summary>` xuống thanh công cụ Gantt (`.plan-comparison-gantt-topbar`).
