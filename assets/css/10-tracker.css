@@ -8456,10 +8456,18 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     width: min(560px, 100%);
 }
 
-.tracker-template-cascade-box .comment-modal-body,
+.tracker-template-cascade-box .comment-modal-body {
+    display: grid;
+    gap: var(--space-2);
+}
+
 .tracker-schedule-version-box .comment-modal-body {
     display: grid;
     gap: var(--space-3);
+}
+
+.tracker-template-cascade-message {
+    margin: 0;
 }
 
 .tracker-template-revision-field {

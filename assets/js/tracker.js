@@ -10211,7 +10211,7 @@ async function showTemplateCascadeChoice(project, stepId) {
         modal.innerHTML = `
             <div class="comment-modal-box tracker-template-cascade-box" role="dialog" aria-modal="true" aria-labelledby="trackerTemplateCascadeTitle">
                 <div class="comment-modal-head">
-                    <div><strong id="trackerTemplateCascadeTitle">Áp dụng tiến độ chuẩn?</strong><span>Tiến độ dự án</span></div>
+                    <div><strong id="trackerTemplateCascadeTitle">Điều chỉnh Tiến độ của thủ tục pháp lý</strong><span>Tiến độ dự án</span></div>
                     <button type="button" class="comment-modal-close" aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                 </div>
                 <div class="comment-modal-body">
