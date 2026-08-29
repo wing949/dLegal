@@ -549,7 +549,11 @@ function scheduleSnapshotFromProject(project, canonicalSchedule = null) {
       assignee: String(project.stepAssignees?.[stepId] || ""),
     };
   });
-  const normalized = normalizeProposalSchedule({ tasks }, project.customWorkflowSteps);
+  const normalized = normalizeProposalSchedule({
+    tasks,
+    projectStart: canonicalSchedule?.projectStartDate || project.schedule?.projectStartDate,
+    projectFinish: canonicalSchedule?.projectEndDate || project.schedule?.projectEndDate,
+  }, project.customWorkflowSteps);
   const assignees = new Map(tasks.map(task => [String(task.id), task.assignee]));
   return {
     ...normalized,
@@ -678,6 +682,8 @@ function buildCanonicalScheduleFromProposal({
     latestVersion: Number.isInteger(existing?.latestVersion) && existing.latestVersion >= 0
       ? existing.latestVersion
       : 0,
+    projectStartDate: schedule.projectStart,
+    projectEndDate: schedule.projectFinish,
     stepSchedules,
     workItemTargets: existing?.workItemTargets && typeof existing.workItemTargets === "object" &&
       !Array.isArray(existing.workItemTargets)
@@ -1442,6 +1448,7 @@ async function saveProjectScheduleVersion({
   expectedRevision,
   kind,
   revisionName = "",
+  setAsBaseline = false,
   directChangeCount = 0,
   now = new Date(),
 }) {
@@ -1456,6 +1463,7 @@ async function saveProjectScheduleVersion({
     fail("invalid-argument", "Loại phiên bản tiến độ không hợp lệ.");
   }
   const customName = normalizeRevisionName(revisionName);
+  const shouldSetAsBaseline = normalizedKind === "baseline" || setAsBaseline === true;
   const normalizedDirectCount = Number(directChangeCount);
   if (!Number.isInteger(normalizedDirectCount) || normalizedDirectCount < 0 || normalizedDirectCount > MAX_PROJECT_WORKFLOW_STEPS) {
     fail("invalid-argument", "Số mốc thay đổi trực tiếp không hợp lệ.");
@@ -1506,7 +1514,9 @@ async function saveProjectScheduleVersion({
     const version = normalizedKind === "baseline"
       ? 0
       : plans.reduce((highest, plan) => Math.max(highest, Number(plan.version) || 0), 0) + 1;
-    const baseline = plans.find(plan => plan.kind === "baseline" || Number(plan.version) === 0);
+    const configuredBaselinePlanId = String(project.schedule.baselinePlanId || "");
+    const baseline = plans.find(plan => String(plan?.id || "") === configuredBaselinePlanId)
+      || plans.find(plan => plan.kind === "baseline" || Number(plan.version) === 0);
     const latestPlan = plans.at(-1);
     const changedSinceLatestCount = normalizedKind === "revision"
       ? countAffectedMilestones(latestPlan, schedule)
@@ -1528,6 +1538,7 @@ async function saveProjectScheduleVersion({
       version,
       name,
       revisionName: normalizedKind === "revision" ? customName : "",
+      setAsBaseline: shouldSetAsBaseline,
       reason: normalizedKind === "baseline" ? "Xác nhận Kế hoạch gốc" : (customName || `Lưu Revision R${version}`),
       createdAt: isoTimestamp(now),
       createdBy: normalizedActor.uid,
@@ -1545,7 +1556,7 @@ async function saveProjectScheduleVersion({
       workItemTargets: schedule.workItemTargets.map(target => ({ ...target })),
     };
     project.schedule.planVersions = plans.concat(plan);
-    project.schedule.baselinePlanId = plans.find(item => item.kind === "baseline" || Number(item.version) === 0)?.id || plan.id;
+    project.schedule.baselinePlanId = shouldSetAsBaseline ? plan.id : (baseline?.id || plan.id);
     project.schedule.activePlanId = plan.id;
 
     const versionRef = db.collection(PROJECT_SCHEDULE_VERSION_COLLECTION).doc(plan.id);

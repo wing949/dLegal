@@ -321,7 +321,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision", "archivedProjectIds"],
   acceptProjectScheduleProposal: ["projectId", "proposalId", "expectedRevision", "reason"],
-  saveProjectScheduleVersion: ["projectId", "expectedRevision", "kind", "revisionName", "directChangeCount"],
+  saveProjectScheduleVersion: ["projectId", "expectedRevision", "kind", "revisionName", "setAsBaseline", "directChangeCount"],
   ensureActiveProjectMarker: ["projectId"],
   archiveProject: ["projectId", "archived", "expectedRevision", "reason"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
@@ -348,7 +348,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "expectedStateRevision"],
   saveWorkItemSchedulePlan: [
     "projectId", "expectedScheduleRevision", "reason", "stepId", "stepSchedule",
-    "workItems", "acceptDeadlineConflicts",
+    "workItems", "projectStartDate", "projectEndDate", "acceptDeadlineConflicts",
   ],
   updateMemberProfile: ["uid", "displayName", "email"],
   updateMemberRole: ["uid", "role", "reason"],
@@ -1982,6 +1982,7 @@ function createActionExecutor(overrides = {}) {
         expectedRevision: data.expectedRevision,
         kind: data.kind,
         revisionName: data.revisionName,
+        setAsBaseline: data.setAsBaseline,
         directChangeCount: data.directChangeCount,
         now: Timestamp.now(),
       });
@@ -2422,6 +2423,10 @@ function createActionExecutor(overrides = {}) {
           stepId: data.stepId,
           stepSchedule: data.stepSchedule,
           workItems: data.workItems,
+          ...(data.projectStartDate && data.projectEndDate ? {
+            projectStartDate: data.projectStartDate,
+            projectEndDate: data.projectEndDate,
+          } : {}),
           acceptDeadlineConflicts: data.acceptDeadlineConflicts === true,
         },
         now: Timestamp.now(),

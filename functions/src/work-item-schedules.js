@@ -345,7 +345,7 @@ function normalizeScheduleInput(value) {
   const input = plainObject(value, "Kế hoạch deadline");
   onlyFields(input, new Set([
     "expectedScheduleRevision", "reason", "stepId", "stepSchedule", "workItems",
-    "acceptDeadlineConflicts",
+    "acceptDeadlineConflicts", "projectStartDate", "projectEndDate",
   ]), "Kế hoạch deadline");
   if (
     !Number.isInteger(input.expectedScheduleRevision) || input.expectedScheduleRevision < 0 ||
@@ -374,12 +374,19 @@ function normalizeScheduleInput(value) {
   if (reason.length < 5) {
     fail("invalid-argument", "Lý do điều chỉnh phải có ít nhất 5 ký tự.");
   }
+  const hasProjectStart = Object.prototype.hasOwnProperty.call(input, "projectStartDate");
+  const hasProjectEnd = Object.prototype.hasOwnProperty.call(input, "projectEndDate");
+  if (hasProjectStart !== hasProjectEnd) {
+    fail("invalid-argument", "Khoảng thời gian dự án phải có đủ ngày bắt đầu và ngày kết thúc.");
+  }
   return {
     expectedScheduleRevision: input.expectedScheduleRevision,
     reason,
     stepId: input.stepId,
     stepSchedule: normalizeStepSchedule(input.stepSchedule),
     workItems,
+    projectStartDate: hasProjectStart ? normalizeDate(input.projectStartDate, "Ngày bắt đầu dự án") : "",
+    projectEndDate: hasProjectEnd ? normalizeDate(input.projectEndDate, "Ngày kết thúc dự án") : "",
     acceptDeadlineConflicts: input.acceptDeadlineConflicts === true,
   };
 }
@@ -597,6 +604,13 @@ async function saveWorkItemSchedulePlan({
     const currentScopeKey = workItemIdentities[0].stateKey;
     const calendar = calendarForProject(project);
     assertDateRelationship(normalized.stepSchedule, calendar, "Lịch thủ tục");
+    if (normalized.projectStartDate && (
+      normalized.projectEndDate < normalized.projectStartDate ||
+      normalized.stepSchedule.plannedStartDate < normalized.projectStartDate ||
+      normalized.stepSchedule.plannedDeadlineDate > normalized.projectEndDate
+    )) {
+      fail("invalid-argument", "Lịch thủ tục phải nằm trong Ngày bắt đầu và Ngày kết thúc dự án.");
+    }
     normalized.workItems.forEach((item, index) => {
       assertDateRelationship(item, calendar, `Đầu việc ${index + 1}`);
     });
@@ -737,6 +751,8 @@ async function saveWorkItemSchedulePlan({
     }
 
     const previousStepSchedule = existingSchedule.stepSchedules?.[String(normalized.stepId)];
+    const projectStartDate = normalized.projectStartDate || String(existingSchedule.projectStartDate || normalized.stepSchedule.plannedStartDate);
+    const projectEndDate = normalized.projectEndDate || String(existingSchedule.projectEndDate || normalized.stepSchedule.plannedDeadlineDate);
     const projectionNeedsSync = normalized.workItems.some((item, index) => {
       const current = currentRows[index];
       const targetRevision = Number(existingTargets[item.workItemId]?.scheduleRevision || 0);
@@ -747,6 +763,8 @@ async function saveWorkItemSchedulePlan({
     });
     const isNoOp = scheduleSnapshot.exists &&
       !projectionNeedsSync &&
+      String(existingSchedule.projectStartDate || "") === projectStartDate &&
+      String(existingSchedule.projectEndDate || "") === projectEndDate &&
       sameStepSchedule(previousStepSchedule, normalized.stepSchedule) &&
       normalized.workItems.every(item => {
         const previous = existingTargets[item.workItemId];
@@ -804,6 +822,8 @@ async function saveWorkItemSchedulePlan({
       scheduleRevision,
       activePlanId: planId,
       latestVersion: version,
+      projectStartDate,
+      projectEndDate,
       stepSchedules: {
         ...(
           existingSchedule.stepSchedules && typeof existingSchedule.stepSchedules === "object" &&
@@ -839,9 +859,9 @@ async function saveWorkItemSchedulePlan({
       createdAt: createdAtIso,
       createdBy: manager.uid,
       createdByName: manager.displayName,
-      projectStart: normalized.stepSchedule.plannedStartDate,
-      projectFinish: normalized.stepSchedule.plannedDeadlineDate,
-      projectDurationWorkingDays: normalized.stepSchedule.plannedDurationWorkingDays,
+      projectStart: projectStartDate,
+      projectFinish: projectEndDate,
+      projectDurationWorkingDays: countWorkingDays(projectStartDate, projectEndDate, calendar),
       tasks: [{
         id: stepKey,
         name: `Bước ${normalized.stepId}`,

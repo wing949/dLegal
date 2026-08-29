@@ -2289,6 +2289,8 @@ test("saveWorkItemSchedulePlan chỉ cho quản trị và giữ đúng contract 
     projectId: "project-1",
     expectedScheduleRevision: 0,
     reason: "Khởi tạo kế hoạch deadline.",
+    projectStartDate: "2026-07-01",
+    projectEndDate: "2026-08-31",
     stepId: 2,
     stepSchedule: {
       plannedStartDate: "2026-07-10",
@@ -2341,6 +2343,8 @@ test("saveWorkItemSchedulePlan chỉ cho quản trị và giữ đúng contract 
     stepId: input.stepId,
     stepSchedule: input.stepSchedule,
     workItems: input.workItems,
+    projectStartDate: input.projectStartDate,
+    projectEndDate: input.projectEndDate,
     acceptDeadlineConflicts: false,
   });
   assert.equal(backendCall.now instanceof Timestamp, true);
@@ -2880,7 +2884,7 @@ test("RPC lưu Baseline/Revision chuyển đúng dữ liệu và ghi audit riên
   assert.equal(rpc.ADMIN_ACTIONS.has("saveProjectScheduleVersion"), false);
   assert.deepEqual(
     rpc.ACTION_DATA_FIELDS.saveProjectScheduleVersion,
-    ["projectId", "expectedRevision", "kind", "revisionName", "directChangeCount"],
+    ["projectId", "expectedRevision", "kind", "revisionName", "setAsBaseline", "directChangeCount"],
   );
   const calls = [];
   const audits = [];
@@ -2905,12 +2909,14 @@ test("RPC lưu Baseline/Revision chuyển đúng dữ liệu và ghi audit riên
     expectedRevision: 12,
     kind: "revision",
     revisionName: "IRC Milestone",
+    setAsBaseline: true,
     directChangeCount: 1,
   }, { callableRequest: {}, token: { email_verified: true } });
 
   assert.equal(result.plan.version, 1);
   assert.equal(calls[0].actor.recentAuth, false);
   assert.equal(calls[0].revisionName, "IRC Milestone");
+  assert.equal(calls[0].setAsBaseline, true);
   assert.equal(audits[0][2], "project.schedule_revision_create");
   assert.equal(audits[0][4].affectedMilestoneCount, 4);
 });

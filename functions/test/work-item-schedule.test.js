@@ -216,6 +216,12 @@ test("chuẩn hóa quan hệ ngày bắt đầu, thời lượng và deadline th
   assert.equal(normalized.stepSchedule.plannedDurationWorkingDays, 10);
   assert.equal(normalized.workItems[0].plannedDurationWorkingDays, 5);
   assert.equal(normalized.workItems[1].scheduleMode, "fixed");
+  const projectWindow = normalizeScheduleInput(scheduleInput({
+    projectStartDate: "2026-07-20",
+    projectEndDate: "2026-08-14",
+  }));
+  assert.equal(projectWindow.projectStartDate, "2026-07-20");
+  assert.equal(projectWindow.projectEndDate, "2026-08-14");
 });
 
 test("vai trò dự án chỉ được lưu lịch khi chính sách vai trò cấp quyền quản lý lịch", async () => {
@@ -269,6 +275,19 @@ test("Owner lưu nguyên tử kế hoạch, snapshot, audit và projection đầ
   assert.equal(db.docs.get(eventPath).planId || db.docs.get(eventPath).id, "plan_deadline_1");
   assert.equal(db.docs.get(`${WORK_ITEM_COLLECTION}/${firstWorkItemId}`).plannedDeadlineDate, "2026-07-31");
   assert.equal(db.docs.get(`${WORK_ITEM_COLLECTION}/${secondWorkItemId}`).scheduleMode, "fixed");
+});
+
+test("khoảng ngày dự án được giữ trong lịch canonical để sống sau reload", async () => {
+  const db = new Db(seed());
+  const result = await save(db, {
+    projectStartDate: "2026-07-20",
+    projectEndDate: "2026-08-14",
+  });
+  assert.equal(result.canonicalSchedule.projectStartDate, "2026-07-20");
+  assert.equal(result.canonicalSchedule.projectEndDate, "2026-08-14");
+  const canonicalPath = `${PROJECT_SCHEDULE_COLLECTION}/${projectMarkerId}`;
+  assert.equal(db.docs.get(canonicalPath).projectStartDate, "2026-07-20");
+  assert.equal(db.docs.get(canonicalPath).projectEndDate, "2026-08-14");
 });
 
 test("phiên bản kế hoạch bắt đầu từ KH gốc v0 rồi tăng thành ĐC 1", async () => {
