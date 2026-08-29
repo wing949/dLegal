@@ -993,9 +993,7 @@
         const comparisonState = comparisonDelta > 0 ? 'late' : 'on-time';
         const draftProposal = pendingProposal(project);
         const latestOutcome = latest ? outcomeFor(latest, schedule, project) : null;
-        const startupSuggestion = !plans.length && !hasWorkItemPlan && project.schedule?.planningChoice !== 'manual' && !draftProposal
-            ? renderTemplateSuggestionCard(editable)
-            : '';
+        const startupSuggestion = '';
         const proposalContent = draftProposal
             ? renderProposalCard(draftProposal, editable)
             : latestOutcome?.delta > 0

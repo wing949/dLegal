@@ -5566,8 +5566,6 @@ function testProjectScheduleTargetLocaleBehavior() {
 
     includes(host.innerHTML, 'Original and adjusted plan comparison', 'Tiêu đề so sánh kế hoạch phải dùng ngôn ngữ đích.');
     includes(host.innerHTML, 'No saved plan · Forecast:', 'Tóm tắt dự báo chưa có kế hoạch phải dùng mẫu i18n.');
-    includes(host.innerHTML, 'Use template as a guide', 'CTA dùng mẫu phải dùng ngôn ngữ đích.');
-    includes(host.innerHTML, 'Plan manually', 'CTA tự lập kế hoạch phải dùng ngôn ngữ đích.');
     assert.equal(/Chưa có kế hoạch|Dự báo tạm tính|Dùng mẫu làm gợi ý|Tự lập kế hoạch/.test(host.innerHTML), false, 'Section so sánh kế hoạch tiếng Anh không được còn chuỗi UI tiếng Việt.');
 
     vm.runInContext(`(() => {
