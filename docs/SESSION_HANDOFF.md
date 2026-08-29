@@ -16,6 +16,9 @@
   - Tiêu đề đã đổi từ `Áp dụng tiến độ chuẩn?` để phản ánh đúng thao tác điều chỉnh lịch.
   - Ngày bắt đầu/kết thúc luôn hiển thị `dd/MM/yyyy`; dữ liệu lưu/RPC vẫn là ISO `yyyy-MM-dd`. Ô hiển thị và native date picker ẩn đi cùng nhau, do đó định dạng không bị đổi theo cài đặt vùng của máy người dùng.
   - Hai ngày trong popup là ngày của **thủ tục đang sửa**, lấy trực tiếp từ `startDates[stepId]` và `deadlines[stepId]`; tuyệt đối không dùng ngày kết thúc của toàn dự án làm giá trị hiển thị. Khi áp dụng Mẫu tiến độ, lịch các thủ tục còn lại được tính từ thủ tục mốc sau khi lưu.
+  - **Popup Sửa lịch thống nhất cho mọi thủ tục** (29/08/2026): `canOfferTemplateCascade` chấp nhận mọi bước thuộc lộ trình của dự án; trước đó chỉ Bước 1/2 đợt CP lần đầu mới mở popup. Popup hiện `Ngày bắt đầu`/`Ngày kết thúc` của thủ tục, nút gạt "Kế hoạch gốc" luôn hiển thị và ô "Thông tin mốc tiến độ điều chỉnh" là bắt buộc khi tắt gạt.
+  - **Dropdown Revision tiến độ chỉ còn ở Bước 1/2**: `showTemplateCascadeChoice` nhận `showRevisionSelect` (`['1','2']`); Bước 3 trở lên không tải danh sách Revision, ẩn cả dropdown lẫn nút "Áp dụng tiến độ chuẩn", chỉ giữ nút "Lưu lịch".
+  - **Không phát sinh Revision cho bước ngoài 1/2**: `resolveProjectScheduleVersionIntent` nhận cờ `allowRevision`; khi tắt, lưu lịch thủ tục 3+ chỉ cập nhật lịch canonical và dùng ghi chú mốc điều chỉnh làm `reason`, không tạo Kế hoạch gốc/Revision phiên bản.
   - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
   - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
 - Tối ưu tỷ lệ chiều cao, độ giãn hàng và cỡ chữ 2 thẻ Tổng quan Dashboard (`assets/css/10-tracker.css`, `scripts/test-project-overview-workflow.js`):

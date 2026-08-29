@@ -10169,30 +10169,37 @@ function getProjectScheduleSetupDefaults(project, stepIdOrToday = '', suppliedTo
     return defaults;
 }
 
-function resolveProjectScheduleVersionIntent(project, markAsBaseline) {
+function resolveProjectScheduleVersionIntent(project, markAsBaseline, { allowRevision = true } = {}) {
     const plans = getConfirmedProjectSchedulePlans(project);
     const hasBaseline = plans.some(plan => plan.kind === 'baseline' || Number(plan.version) === 0);
     const nextVersion = plans.reduce((highest, plan) => Math.max(highest, Number(plan.version) || 0), 0) + 1;
     if (!hasBaseline && markAsBaseline !== true) return null;
-    return hasBaseline
-        ? { kind: 'revision', setAsBaseline: markAsBaseline === true, version: nextVersion }
-        : { kind: 'baseline', setAsBaseline: true, version: 0 };
+    if (hasBaseline) {
+        // Chỉ Bước 1/2 thuộc luồng Revision hiện tại; các thủ tục còn lại lưu
+        // lịch không phát sinh Revision tiến độ.
+        if (!allowRevision) return null;
+        return { kind: 'revision', setAsBaseline: markAsBaseline === true, version: nextVersion };
+    }
+    return { kind: 'baseline', setAsBaseline: true, version: 0 };
 }
 
-async function showTemplateCascadeChoice(project, stepId) {
+async function showTemplateCascadeChoice(project, stepId, options = {}) {
+    const showRevisionSelect = options.showRevisionSelect !== false;
     const cloudStore = window.dLegalCloudStore;
     const loadCurrent = cloudStore?.getDefaultScheduleTemplate;
     const listRevisions = cloudStore?.listDefaultScheduleTemplateRevisions;
-    if (typeof loadCurrent !== 'function' || typeof listRevisions !== 'function') {
+    if (showRevisionSelect && (typeof loadCurrent !== 'function' || typeof listRevisions !== 'function')) {
         throw new Error('Dịch vụ tải Revision tiến độ chưa sẵn sàng.');
     }
-    const [currentTemplate, revisionSummaries] = await Promise.all([
-        loadCurrent(),
-        listRevisions().catch(error => {
-            console.warn('Không thể tải đầy đủ danh sách Revision tiến độ, dùng template hiện hành.', error);
-            return [];
-        })
-    ]);
+    const [currentTemplate, revisionSummaries] = showRevisionSelect
+        ? await Promise.all([
+            loadCurrent(),
+            listRevisions().catch(error => {
+                console.warn('Không thể tải đầy đủ danh sách Revision tiến độ, dùng template hiện hành.', error);
+                return [];
+            })
+        ])
+        : [null, []];
     const revisions = [...new Map([
         currentTemplate,
         ...(Array.isArray(revisionSummaries) ? revisionSummaries : [])
@@ -10201,7 +10208,7 @@ async function showTemplateCascadeChoice(project, stepId) {
     const preferredRevision = Number(project?.schedule?.selectedTemplateRevision ?? project?.schedule?.template?.revision);
     const selectedRevision = revisions.some(item => Number(item.revision) === preferredRevision)
         ? preferredRevision
-        : Number(currentTemplate.revision) || 0;
+        : Number(currentTemplate?.revision) || 0;
     const scheduleDefaults = getProjectScheduleSetupDefaults(project, stepId);
     if (typeof document === 'undefined' || !document.body?.appendChild) {
         return {
@@ -10238,6 +10245,11 @@ async function showTemplateCascadeChoice(project, stepId) {
                             <small>Lần thiết lập đầu được bật sẵn; các lần sau mặc định tắt.</small>
                         </span>
                     </label>
+                    <label class="tracker-template-revision-field" for="trackerAdjustmentNoteInput" data-adjustment-note-row hidden>
+                        <span>Thông tin mốc tiến độ điều chỉnh</span>
+                        <input id="trackerAdjustmentNoteInput" type="text" maxlength="200" autocomplete="off" placeholder="Ví dụ: Dời mốc sau khi ký phụ lục hợp đồng">
+                        <small>Bắt buộc khi không phải Kế hoạch gốc: mô tả nội dung thay đổi của mốc tiến độ điều chỉnh.</small>
+                    </label>
                 </div>
                 <div class="comment-modal-actions">
                     <button type="button" class="comment-secondary-btn" data-template-cascade-choice="manual">Tự đặt lịch</button>
@@ -10267,18 +10279,22 @@ async function showTemplateCascadeChoice(project, stepId) {
         });
     }
     const title = getTemplateProposalTaskName(stepId);
-    modal.querySelector('.tracker-template-cascade-message').textContent = `Sau khi lưu ${title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.`;
+    modal.querySelector('.tracker-template-cascade-message').textContent = showRevisionSelect
+        ? `Sau khi lưu ${title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.`
+        : `Bạn đang điều chỉnh lịch của ${title}. Hãy xác nhận khoảng thời gian và lựa chọn đây có phải Kế hoạch gốc hay không trước khi lưu.`;
     const revisionSelect = modal.querySelector('#trackerTemplateRevisionSelect');
     const projectStartInput = modal.querySelector('#trackerProjectScheduleStart');
     const projectEndInput = modal.querySelector('#trackerProjectScheduleEnd');
     const projectStartNativeInput = modal.querySelector('#trackerProjectScheduleStartNative');
     const projectEndNativeInput = modal.querySelector('#trackerProjectScheduleEndNative');
     const baselineToggle = modal.querySelector('#trackerProjectBaselineToggle');
+    const adjustmentNoteInput = modal.querySelector('#trackerAdjustmentNoteInput');
+    const adjustmentNoteRow = modal.querySelector('[data-adjustment-note-row]');
     revisionSelect.innerHTML = revisions.map(item => {
         const revision = Number(item.revision) || 0;
         const displayRevision = Number(item.displayRevision) || revision;
         const customName = String(item.revisionName || '').trim();
-        const currentSuffix = revision === Number(currentTemplate.revision) ? ' · hiện hành' : '';
+        const currentSuffix = revision === Number(currentTemplate?.revision) ? ' · hiện hành' : '';
         return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
     }).join('');
     const setProjectScheduleDate = (displayInput, nativeInput, value) => {
@@ -10289,6 +10305,23 @@ async function showTemplateCascadeChoice(project, stepId) {
     setProjectScheduleDate(projectStartInput, projectStartNativeInput, scheduleDefaults.projectStartDate);
     setProjectScheduleDate(projectEndInput, projectEndNativeInput, scheduleDefaults.projectEndDate);
     baselineToggle.checked = scheduleDefaults.markAsBaseline;
+    const revisionField = modal.querySelector('.tracker-template-revision-field');
+    if (revisionField) revisionField.hidden = !showRevisionSelect;
+    const templateActionButton = modal.querySelector('[data-template-cascade-choice="template"]');
+    if (templateActionButton) templateActionButton.hidden = !showRevisionSelect;
+    const manualActionButton = modal.querySelector('[data-template-cascade-choice="manual"]');
+    if (manualActionButton) {
+        manualActionButton.textContent = showRevisionSelect ? 'Tự đặt lịch' : 'Lưu lịch';
+        manualActionButton.classList.toggle('comment-primary-btn', !showRevisionSelect);
+        manualActionButton.classList.toggle('comment-secondary-btn', showRevisionSelect);
+    }
+    if (adjustmentNoteInput) adjustmentNoteInput.value = '';
+    const syncAdjustmentNoteVisibility = () => {
+        if (adjustmentNoteRow) adjustmentNoteRow.hidden = baselineToggle.checked === true;
+        if (adjustmentNoteInput && baselineToggle.checked === true) adjustmentNoteInput.value = '';
+    };
+    baselineToggle.onchange = syncAdjustmentNoteVisibility;
+    syncAdjustmentNoteVisibility();
     modal.classList.remove('hidden');
     const returnFocus = document.activeElement;
     return new Promise(resolve => {
@@ -10335,12 +10368,19 @@ async function showTemplateCascadeChoice(project, stepId) {
                 projectEndInput.focus?.();
                 return;
             }
+            const adjustmentNote = String(adjustmentNoteInput?.value || '').trim();
+            if (baselineToggle.checked !== true && !adjustmentNote) {
+                showProjectWorkflowToast('Hãy nhập thông tin mốc tiến độ điều chỉnh hoặc bật xác nhận đây là Kế hoạch gốc.', 'warning');
+                adjustmentNoteInput?.focus?.();
+                return;
+            }
             finish({
                 applyTemplateCascade,
                 templateRevision: applyTemplateCascade ? Number(revisionSelect.value) || 0 : null,
                 projectStartDate,
                 projectEndDate,
                 markAsBaseline: baselineToggle.checked === true,
+                adjustmentNote,
                 hasBaseline: scheduleDefaults.hasBaseline
             });
         };
@@ -10352,16 +10392,13 @@ async function showTemplateCascadeChoice(project, stepId) {
         templateButton.onclick = () => finishChoice(true);
         modal.onclick = event => { if (event.target === modal) finish(null); };
         modal.addEventListener('keydown', onKeydown);
-        templateButton.focus?.({ preventScroll: true });
+        (showRevisionSelect ? templateButton : manual)?.focus?.({ preventScroll: true });
     });
 }
 
 function canOfferTemplateCascade(project, stepId) {
-    const id = String(stepId);
-    return ['1', '2'].includes(id)
-        && isBaseProcedureIteration(getStepActiveIteration(project, Number(stepId)))
-        && getProjectWorkflowStepIds(project).includes(Number(stepId))
-        && (id === '2' || getProjectWorkflowStepIds(project).includes(2));
+    // Popup điều chỉnh tiến độ thống nhất áp dụng cho mọi thủ tục của dự án.
+    return getProjectWorkflowStepIds(project).includes(Number(stepId));
 }
 
 async function beginStepScheduleAdjustment(projId, stepId) {
@@ -10385,7 +10422,9 @@ async function beginStepScheduleAdjustment(projId, stepId) {
         let templateChoice = { applyTemplateCascade: false };
         if (shouldOfferTemplate) {
             try {
-                templateChoice = await showTemplateCascadeChoice(proj, stepId);
+                templateChoice = await showTemplateCascadeChoice(proj, stepId, {
+                    showRevisionSelect: ['1', '2'].includes(String(stepId))
+                });
                 if (!templateChoice) return;
             } catch (error) {
                 showProjectWorkflowToast(error?.message || 'Không thể tải danh sách Revision tiến độ.', 'error');
@@ -10439,6 +10478,7 @@ async function beginStepScheduleAdjustment(projId, stepId) {
                 ? Number(templateChoice.templateRevision)
                 : null,
             markAsBaseline: templateChoice.markAsBaseline === true,
+            adjustmentNote: String(templateChoice.adjustmentNote || '').trim(),
             scheduleSetupCaptured: shouldOfferTemplate
         };
         refreshProjectScheduleViews(projId);
@@ -11043,18 +11083,21 @@ async function saveStepScheduleDraft(projId, stepId) {
             return;
         }
     }
+    const adjustmentNote = String(scheduleAdjustment.adjustmentNote || '').trim();
     const versionIntent = scheduleAdjustment.scheduleSetupCaptured === true
-        ? resolveProjectScheduleVersionIntent(proj, scheduleAdjustment.markAsBaseline === true)
+        ? resolveProjectScheduleVersionIntent(proj, scheduleAdjustment.markAsBaseline === true, {
+            allowRevision: ['1', '2'].includes(String(stepId))
+        })
         : await showProjectScheduleVersionDialog(proj, {
             directChangeCount: directMilestoneCount,
             affectedMilestoneCount
         });
     if (scheduleAdjustment.scheduleSetupCaptured !== true && !versionIntent) return;
     payload.reason = !versionIntent
-        ? 'Lưu lịch chưa xác nhận Kế hoạch gốc'
+        ? (adjustmentNote || 'Lưu lịch chưa xác nhận Kế hoạch gốc')
         : versionIntent.kind === 'baseline'
             ? 'Xác nhận Kế hoạch gốc'
-            : `Lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`;
+            : `Lưu R${versionIntent.version}${versionIntent.revisionName || adjustmentNote ? ` - ${versionIntent.revisionName || adjustmentNote}` : ''}`;
 
     const saveSchedule = window.dLegalCloudStore?.saveWorkItemSchedulePlan;
     if (typeof saveSchedule !== 'function') {
@@ -11094,7 +11137,7 @@ async function saveStepScheduleDraft(projId, stepId) {
                 projectId: proj.id,
                 expectedRevision,
                 kind: versionIntent.kind,
-                revisionName: versionIntent.revisionName || '',
+                revisionName: (versionIntent.revisionName || adjustmentNote).slice(0, 120),
                 setAsBaseline: versionIntent.setAsBaseline === true,
                 directChangeCount: directMilestoneCount
             });
