@@ -10217,8 +10217,8 @@ async function showTemplateCascadeChoice(project, stepId) {
                 <div class="comment-modal-body">
                     <p class="tracker-template-cascade-message"></p>
                     <div class="tracker-project-schedule-window">
-                        <label for="trackerProjectScheduleStart"><span>Ngày bắt đầu dự án</span><input id="trackerProjectScheduleStart" type="date"></label>
-                        <label for="trackerProjectScheduleEnd"><span>Ngày kết thúc dự án</span><input id="trackerProjectScheduleEnd" type="date"></label>
+                        <label for="trackerProjectScheduleStart"><span>Ngày bắt đầu dự án</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleStart" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleStartNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày bắt đầu dự án"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
+                        <label for="trackerProjectScheduleEnd"><span>Ngày kết thúc dự án</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleEndNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày kết thúc dự án"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
                     </div>
                     <label class="tracker-template-revision-field" for="trackerTemplateRevisionSelect">
                         <span>Revision tiến độ</span>
@@ -10238,12 +10238,33 @@ async function showTemplateCascadeChoice(project, stepId) {
                 </div>
             </div>`;
         document.body.appendChild(modal);
+        [['trackerProjectScheduleStart', 'trackerProjectScheduleStartNative'], ['trackerProjectScheduleEnd', 'trackerProjectScheduleEndNative']].forEach(([displayId, nativeId]) => {
+            const displayInput = modal.querySelector(`#${displayId}`);
+            const nativeInput = modal.querySelector(`#${nativeId}`);
+            const pickerButton = nativeInput?.parentElement?.querySelector('.tracker-template-date-picker-btn');
+            const syncDateValue = value => {
+                const parsed = parseDateInput(value);
+                if (!parsed) return false;
+                displayInput.value = formatVietnamDate(parsed);
+                nativeInput.value = formatDateInputValue(parsed);
+                return true;
+            };
+            displayInput?.addEventListener('change', () => syncDateValue(displayInput.value));
+            nativeInput?.addEventListener('change', () => syncDateValue(nativeInput.value));
+            pickerButton?.addEventListener('click', () => {
+                nativeInput?.focus({ preventScroll: true });
+                if (typeof nativeInput?.showPicker === 'function') nativeInput.showPicker();
+                else nativeInput?.click();
+            });
+        });
     }
     const title = getTemplateProposalTaskName(stepId);
     modal.querySelector('.tracker-template-cascade-message').textContent = `Sau khi lưu ${title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.`;
     const revisionSelect = modal.querySelector('#trackerTemplateRevisionSelect');
     const projectStartInput = modal.querySelector('#trackerProjectScheduleStart');
     const projectEndInput = modal.querySelector('#trackerProjectScheduleEnd');
+    const projectStartNativeInput = modal.querySelector('#trackerProjectScheduleStartNative');
+    const projectEndNativeInput = modal.querySelector('#trackerProjectScheduleEndNative');
     const baselineToggle = modal.querySelector('#trackerProjectBaselineToggle');
     revisionSelect.innerHTML = revisions.map(item => {
         const revision = Number(item.revision) || 0;
@@ -10252,8 +10273,13 @@ async function showTemplateCascadeChoice(project, stepId) {
         const currentSuffix = revision === Number(currentTemplate.revision) ? ' · hiện hành' : '';
         return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
     }).join('');
-    projectStartInput.value = scheduleDefaults.projectStartDate;
-    projectEndInput.value = scheduleDefaults.projectEndDate;
+    const setProjectScheduleDate = (displayInput, nativeInput, value) => {
+        const parsed = parseDateInput(value);
+        displayInput.value = formatVietnamDate(parsed);
+        nativeInput.value = formatDateInputValue(parsed);
+    };
+    setProjectScheduleDate(projectStartInput, projectStartNativeInput, scheduleDefaults.projectStartDate);
+    setProjectScheduleDate(projectEndInput, projectEndNativeInput, scheduleDefaults.projectEndDate);
     baselineToggle.checked = scheduleDefaults.markAsBaseline;
     modal.classList.remove('hidden');
     const returnFocus = document.activeElement;
@@ -10289,8 +10315,8 @@ async function showTemplateCascadeChoice(project, stepId) {
             resolve(value);
         };
         const finishChoice = applyTemplateCascade => {
-            const projectStartDate = String(projectStartInput.value || '');
-            const projectEndDate = String(projectEndInput.value || '');
+            const projectStartDate = formatDateInputValue(parseDateInput(projectStartInput.value));
+            const projectEndDate = formatDateInputValue(parseDateInput(projectEndInput.value));
             if (!projectStartDate || !projectEndDate) {
                 showProjectWorkflowToast('Hãy nhập đủ Ngày bắt đầu và Ngày kết thúc dự án.', 'warning');
                 (projectStartDate ? projectEndInput : projectStartInput).focus?.();

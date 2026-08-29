@@ -40,6 +40,8 @@ const featureFiles = [
     'api/_project-file-maintenance.js',
     'firestore.rules',
     'storage.rules',
+    'AGENTS.md',
+    '.agents/rules/ui-consistency-rules.md',
     'scripts/migrate-project-work-items.js',
     'flowchart.html'
 ];
@@ -82,6 +84,8 @@ function testContracts() {
     const core = sources['assets/js/core.js'];
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
+    const agentRules = sources['AGENTS.md'];
+    const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -195,6 +199,12 @@ function testContracts() {
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'Điều chỉnh Tiến độ của thủ tục pháp lý', 'Popup chỉnh lịch phải có tiêu đề phản ánh đúng nghiệp vụ.');
+    includes(tracker, 'id="trackerProjectScheduleStart" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"', 'Ngày bắt đầu trong popup phải hiển thị theo dd/MM/yyyy.');
+    includes(tracker, 'id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"', 'Ngày kết thúc trong popup phải hiển thị theo dd/MM/yyyy.');
+    includes(tracker, 'id="trackerProjectScheduleStartNative" type="date"', 'Ngày bắt đầu phải giữ input ISO kỹ thuật để mở lịch.');
+    includes(tracker, 'id="trackerProjectScheduleEndNative" type="date"', 'Ngày kết thúc phải giữ input ISO kỹ thuật để mở lịch.');
+    includes(agentRules, '**Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.', 'Rules chung phải khóa định dạng ngày Việt Nam.');
+    includes(uiRules, '**Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.', 'Rules UI phải khóa định dạng ngày Việt Nam.');
     includes(tracker, 'tracker-baseline-toggle__heading', 'Nút gạt Kế hoạch gốc phải nằm cạnh câu hỏi để nhận biết trực quan.');
     const baselineToggleHeadingRule = getCssRuleBody(trackerCss, '.tracker-baseline-toggle__heading');
     assert.match(baselineToggleHeadingRule, /justify-content:\s*space-between\s*;/, 'Nút gạt Kế hoạch gốc phải căn về mép phải của hàng câu hỏi.');

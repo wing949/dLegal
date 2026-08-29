@@ -8493,6 +8493,59 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     font-weight: var(--font-weight-semibold);
 }
 
+.tracker-template-date-picker {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--control-height-md);
+}
+
+.tracker-template-date-picker > input[type="text"] {
+    width: 100%;
+    height: var(--control-height-md);
+    box-sizing: border-box;
+    padding: 0 42px 0 var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    color: var(--text-primary);
+    background: var(--card-bg);
+    font: inherit;
+}
+
+.tracker-template-date-picker > input[type="date"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--control-height-md);
+    height: var(--control-height-md);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tracker-template-date-picker-btn {
+    position: absolute;
+    top: 50%;
+    right: var(--space-1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    color: var(--text-secondary);
+    background: transparent;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.tracker-template-date-picker-btn:hover,
+.tracker-template-date-picker-btn:focus-visible {
+    color: var(--accent-blue);
+    background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+}
+
 .tracker-project-schedule-window input {
     width: 100%;
     height: var(--control-height-md);
@@ -8503,6 +8556,14 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     color: var(--text-primary);
     background: var(--card-bg);
     font: inherit;
+}
+
+.tracker-template-date-picker > input[type="text"]:focus,
+.tracker-template-date-picker > input[type="text"]:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
 }
 
 .tracker-baseline-toggle {
