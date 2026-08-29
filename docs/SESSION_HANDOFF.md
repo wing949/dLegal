@@ -18,6 +18,11 @@
     - Bổ sung bộ **Gợi ý nhanh 6 lý do điều chỉnh** (`.tracker-note-suggestions-list`) dàn đều dạng lưới 3 cột cân xứng (`grid-template-columns: repeat(3, 1fr)`), tự động điền vào ô ghi chú khi click.
     - Tích hợp **Cảnh báo thiếu Kế hoạch gốc** (`.tracker-baseline-missing-warning`): Khi dự án chưa có Baseline, hiển thị cảnh báo giải thích rõ ràng lý do cần thiết lập mốc chuẩn cho dự án.
     - Tích hợp chuẩn form control `--control-height-md: 38px`, single sharp focus ring và dòng hướng dẫn 1 dòng gọn gàng, đồng bộ phong cách với toàn bộ hệ thống.
+  - **Bổ sung tính năng Sửa lịch đầu việc hàng loạt (Batch Work Item Schedule Edit)**:
+    - Bổ sung nút **`[📅 Sửa lịch]`** trên thanh *Danh sách đầu việc* (`pending-docs-actions`), cho phép người dùng mở nhanh chế độ chỉnh sửa cột Deadline của toàn bộ đầu việc trên bảng.
+    - Cột Deadline chuyển thành bộ chọn ngày chuẩn định dạng Việt Nam `dd/MM/yyyy` (`.pwi-date-picker`), kèm picker ẩn và tự động snap ngày làm việc nếu chọn vào ngày nghỉ/lễ.
+    - **Phân tách độc lập hoàn toàn với Lịch thủ tục**: Khi bật "Sửa lịch" ở danh sách đầu việc, khung thông tin lịch của thủ tục cha ở trên vẫn giữ nguyên trạng thái khóa (`disabled`), không kích hoạt popup cascade hay tạo Revision thủ tục thừa, chỉ lưu đúng kế hoạch deadline của các đầu việc con khi bấm `[💾 Lưu lịch]`.
+    - Thống nhất thuật ngữ trong Drawer: Đổi "Sửa kế hoạch" thành "Sửa lịch" (`projectWorkflow.drawer.editPlan`).
   - **Tạo Revision kế hoạch dự án (`R1`, `R2`...) cho MỌI bước thủ tục (Bước 1–8)**:
     - Sửa `resolveProjectScheduleVersionIntent` và `saveStepScheduleDraft`: Khi dự án đã có Baseline, mọi thao tác điều chỉnh lịch ở bất kỳ bước nào (1 đến 8) đều được ghi nhận tạo Revision kế hoạch dự án (`R1`, `R2`...) với ghi chú mốc điều chỉnh tương ứng, giúp tab "So sánh kế hoạch gốc và điều chỉnh" phản ánh đúng và đủ tất cả các đợt thay đổi.
     - Giữ nguyên giao diện Popup: Chỉ Bước 1 & 2 mới hiển thị dropdown chọn *Revision Mẫu tiến độ chuẩn (Template Revision)* và nút "Áp dụng tiến độ chuẩn" để cascade toàn dự án; Bước 3 trở lên ẩn dropdown chọn mẫu và tự động chuyển thành nút "Lưu lịch".

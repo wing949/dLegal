@@ -99,7 +99,7 @@
             'projectWorkflow.drawer.workItemStart': 'Bắt đầu đầu việc',
             'projectWorkflow.drawer.workItemDuration': 'Thời lượng đầu việc',
             'projectWorkflow.drawer.workItemDeadline': 'Deadline đầu việc',
-            'projectWorkflow.drawer.editPlan': 'Sửa kế hoạch',
+            'projectWorkflow.drawer.editPlan': 'Sửa lịch',
             'projectWorkflow.drawer.activityHistory': 'Lịch sử thao tác',
             'projectWorkflow.drawer.noActivity': 'Chưa có lịch sử thao tác.',
             'projectWorkflow.drawer.legacyData': 'Dữ liệu lịch sử',
