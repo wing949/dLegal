@@ -4851,13 +4851,15 @@
 
             .tracker-dashboard-view.chart-mode .tracker-chart-risk-layout {
                 min-height: 0;
-                gap: 8px;
-                padding-bottom: 2px;
+                gap: 12px;
+                padding-top: 4px;
+                padding-bottom: 6px;
+                align-items: center;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk {
-                width: 106px;
-                height: 106px;
+                width: 110px;
+                height: 110px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk::after {
@@ -4865,19 +4867,21 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk div {
-                width: 58px;
+                width: 60px;
                 height: auto;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-risk-list {
-                gap: 5px;
+                gap: 7px;
+                padding-block: 2px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-risk-item {
-                padding: 2px 2px;
-                gap: 6px;
+                padding: 4px 6px;
+                gap: 8px;
                 font-size: var(--font-size-xs);
-                line-height: var(--line-height-tight);
+                line-height: 1.3;
+                border-radius: var(--radius-control);
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline {
