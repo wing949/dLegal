@@ -3,7 +3,18 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
-- **Hoàn thiện & Nâng cấp toàn diện phân hệ Quản lý Tiến độ & So sánh Kế hoạch** (`assets/js/tracker.js`, `assets/js/schedule-manager.js`, `assets/css/10-tracker.css`, `app.html`):
+- **Hoàn thiện & Tinh chỉnh giao diện Phân hệ Quản lý Tiến độ & So sánh Kế hoạch** (`assets/js/tracker.js`, `assets/js/schedule-manager.js`, `assets/css/10-tracker.css`, `app.html`):
+  - **Chuyển thông tin tóm tắt xuống Gantt Topbar & Bỏ thẻ chip**:
+    - Dời toàn bộ thông tin trạng thái kế hoạch, hạn KH gốc, hạn Revision, độ lệch, dự báo tạm tính và gợi ý thao tác từ thanh tiêu đề `<summary>` xuống thanh công cụ Gantt (`.plan-comparison-gantt-topbar`).
+    - Bỏ các thẻ card/chip bao ngoài, chuyển thành dòng chữ thanh mảnh phân tách bằng dấu `|` (`.plan-comparison-meta-summary`).
+    - Thống nhất 1 kích thước chữ chuẩn `var(--font-size-xs)` (12px) cho toàn bộ thanh topbar (bao gồm thông tin tóm tắt bên trái, nhãn thang đo và chú thích bên phải).
+  - **Tối ưu thông báo Đề xuất điều chỉnh**:
+    - Nâng cỡ chữ của banner đề xuất điều chỉnh (`.plan-proposal-strip-text`) lên 1 cỡ chuẩn `var(--font-size-sm)` (13px) kèm padding cân đối `8px 14px`.
+  - **Khắc phục lỗi hiển thị tiêu đề Tháng ở đầu biểu đồ Gantt**:
+    - Căn chỉnh mốc bắt đầu `ganttRangeStart` đồng bộ về `startOfWeek(ganttMin)` (Thứ 2), loại bỏ phần ngày lẻ của tháng trước gây co ép cột tháng đầu tiên.
+    - Bổ sung định dạng nhãn tháng thông minh dựa trên độ rộng cột `span` và thêm `white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` ngăn chặn hoàn toàn việc rớt dòng / tràn viền chữ.
+  - **Chuẩn hóa ô nhập Thông tin mốc tiến độ điều chỉnh trong Popup**:
+    - Tích hợp chuẩn form control `--control-height-md: 38px`, single sharp focus ring và dòng hướng dẫn 1 dòng gọn gàng, đồng bộ phong cách với toàn bộ hệ thống.
   - **Tạo Revision kế hoạch dự án (`R1`, `R2`...) cho MỌI bước thủ tục (Bước 1–8)**:
     - Sửa `resolveProjectScheduleVersionIntent` và `saveStepScheduleDraft`: Khi dự án đã có Baseline, mọi thao tác điều chỉnh lịch ở bất kỳ bước nào (1 đến 8) đều được ghi nhận tạo Revision kế hoạch dự án (`R1`, `R2`...) với ghi chú mốc điều chỉnh tương ứng, giúp tab "So sánh kế hoạch gốc và điều chỉnh" phản ánh đúng và đủ tất cả các đợt thay đổi.
     - Giữ nguyên giao diện Popup: Chỉ Bước 1 & 2 mới hiển thị dropdown chọn *Revision Mẫu tiến độ chuẩn (Template Revision)* và nút "Áp dụng tiến độ chuẩn" để cascade toàn dự án; Bước 3 trở lên ẩn dropdown chọn mẫu và tự động chuyển thành nút "Lưu lịch".

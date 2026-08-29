@@ -10253,6 +10253,13 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
                 </div>
                 <div class="comment-modal-body">
                     <p class="tracker-template-cascade-message"></p>
+                    <div class="tracker-baseline-missing-warning" data-baseline-missing-alert hidden>
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                        <div>
+                            <strong>Dự án chưa thiết lập Kế hoạch gốc (Baseline)</strong>
+                            <p>Kế hoạch gốc là mốc chuẩn quan trọng nhất để làm căn cứ so sánh, đo lường độ lệch tiến độ và theo dõi các lần điều chỉnh sau này. Hãy bật nút gạt <em>"Đây có phải là Kế hoạch gốc/Ban đầu không?"</em> để xác lập mốc chuẩn cho dự án.</p>
+                        </div>
+                    </div>
                     <div class="tracker-project-schedule-window">
                         <label for="trackerProjectScheduleStart"><span>Ngày bắt đầu</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleStart" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleStartNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày bắt đầu"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
                         <label for="trackerProjectScheduleEnd"><span>Ngày kết thúc</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleEndNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày kết thúc"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
@@ -10268,9 +10275,20 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
                         </span>
                     </label>
                     <label class="tracker-template-revision-field" for="trackerAdjustmentNoteInput" data-adjustment-note-row hidden>
-                        <span>Thông tin mốc tiến độ điều chỉnh</span>
+                        <span>Thông tin mốc tiến độ điều chỉnh <span class="tracker-required-mark">*</span></span>
                         <input id="trackerAdjustmentNoteInput" type="text" maxlength="200" autocomplete="off" placeholder="Ví dụ: Dời mốc sau khi ký phụ lục hợp đồng">
-                        <small>Bắt buộc khi không phải Kế hoạch gốc: mô tả nội dung thay đổi của mốc tiến độ điều chỉnh.</small>
+                        <div class="tracker-note-suggestions" role="group" aria-label="Gợi ý lý do điều chỉnh">
+                            <span class="tracker-note-suggestions-label">Gợi ý nhanh:</span>
+                            <div class="tracker-note-suggestions-list">
+                                <button type="button" class="tracker-note-pill" data-suggestion="Ký phụ lục hợp đồng">Ký phụ lục HĐ</button>
+                                <button type="button" class="tracker-note-pill" data-suggestion="Chờ phê duyệt quy hoạch">Chờ duyệt QH</button>
+                                <button type="button" class="tracker-note-pill" data-suggestion="Thay đổi thiết kế cơ sở">Đổi thiết kế</button>
+                                <button type="button" class="tracker-note-pill" data-suggestion="Chờ thẩm duyệt PCCC">Thẩm duyệt PCCC</button>
+                                <button type="button" class="tracker-note-pill" data-suggestion="Gia hạn thời gian thực hiện">Gia hạn thời gian</button>
+                                <button type="button" class="tracker-note-pill" data-suggestion="Điều chỉnh tiến độ tổng thể">Đ/c tiến độ tổng thể</button>
+                            </div>
+                        </div>
+                        <small>Ghi chú nội dung thay đổi để lưu vào lịch sử điều chỉnh kế hoạch.</small>
                     </label>
                 </div>
                 <div class="comment-modal-actions">
@@ -10343,10 +10361,34 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
         manualActionButton.classList.toggle('comment-primary-btn', !showRevisionSelect);
         manualActionButton.classList.toggle('comment-secondary-btn', showRevisionSelect);
     }
+    const baselineAlert = modal.querySelector('[data-baseline-missing-alert]');
+    modal.querySelectorAll('.tracker-note-pill').forEach(pill => {
+        pill.onclick = e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const val = pill.getAttribute('data-suggestion') || pill.textContent.trim();
+            if (adjustmentNoteInput) {
+                adjustmentNoteInput.value = val;
+                adjustmentNoteInput.focus();
+            }
+            modal.querySelectorAll('.tracker-note-pill').forEach(p => p.classList.toggle('is-active', p === pill));
+        };
+    });
+    adjustmentNoteInput?.addEventListener('input', () => {
+        const val = adjustmentNoteInput.value.trim();
+        modal.querySelectorAll('.tracker-note-pill').forEach(p => p.classList.toggle('is-active', p.getAttribute('data-suggestion') === val));
+    });
     if (adjustmentNoteInput) adjustmentNoteInput.value = '';
+    modal.querySelectorAll('.tracker-note-pill').forEach(p => p.classList.remove('is-active'));
     const syncAdjustmentNoteVisibility = () => {
         if (adjustmentNoteRow) adjustmentNoteRow.hidden = baselineToggle.checked === true;
-        if (adjustmentNoteInput && baselineToggle.checked === true) adjustmentNoteInput.value = '';
+        if (adjustmentNoteInput && baselineToggle.checked === true) {
+            adjustmentNoteInput.value = '';
+            modal.querySelectorAll('.tracker-note-pill').forEach(p => p.classList.remove('is-active'));
+        }
+        if (baselineAlert) {
+            baselineAlert.hidden = Boolean(scheduleDefaults.hasBaseline) || baselineToggle.checked === true;
+        }
     };
     baselineToggle.onchange = syncAdjustmentNoteVisibility;
     syncAdjustmentNoteVisibility();
