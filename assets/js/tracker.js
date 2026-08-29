@@ -10144,7 +10144,10 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     };
 }
 
-function getProjectScheduleSetupDefaults(project, today = formatDateInputValue(getLocalToday())) {
+function getProjectScheduleSetupDefaults(project, stepIdOrToday = '', suppliedToday = formatDateInputValue(getLocalToday())) {
+    const isLegacyTodayArgument = /^\d{4}-\d{2}-\d{2}$/.test(String(stepIdOrToday || ''));
+    const stepId = isLegacyTodayArgument ? '' : String(stepIdOrToday || '');
+    const today = isLegacyTodayArgument ? String(stepIdOrToday) : suppliedToday;
     const plans = getConfirmedProjectSchedulePlans(project);
     const hasBaseline = plans.some(plan => plan.kind === 'baseline' || Number(plan.version) === 0);
     const storedStartDates = Object.values(project?.startDates || {}).map(String).filter(Boolean).sort();
@@ -10152,14 +10155,18 @@ function getProjectScheduleSetupDefaults(project, today = formatDateInputValue(g
     const storedProjectStart = String(project?.schedule?.projectStartDate || '');
     const storedProjectEnd = String(project?.schedule?.projectEndDate || '');
     const hasScheduleSetup = Boolean(storedProjectStart || storedProjectEnd || storedStartDates.length || storedEndDates.length);
-    const projectStartDate = storedProjectStart || storedStartDates[0] || String(today || '');
-    const projectEndDate = storedProjectEnd || storedEndDates.at(-1) || '';
-    return {
-        projectStartDate,
-        projectEndDate,
+    const fallbackStartDate = storedProjectStart || storedStartDates[0] || String(today || '');
+    const fallbackEndDate = storedProjectEnd || storedEndDates.at(-1) || '';
+    const selectedTask = project?.schedule?.tasks?.[stepId] || {};
+    const selectedStepStart = String(project?.startDates?.[stepId] || selectedTask.plannedStart || '');
+    const selectedStepEnd = String(project?.deadlines?.[stepId] || selectedTask.plannedFinish || '');
+    const defaults = {
+        projectStartDate: selectedStepStart || fallbackStartDate,
+        projectEndDate: selectedStepEnd || fallbackEndDate,
         markAsBaseline: !hasScheduleSetup,
         hasBaseline
     };
+    return defaults;
 }
 
 function resolveProjectScheduleVersionIntent(project, markAsBaseline) {
@@ -10195,7 +10202,7 @@ async function showTemplateCascadeChoice(project, stepId) {
     const selectedRevision = revisions.some(item => Number(item.revision) === preferredRevision)
         ? preferredRevision
         : Number(currentTemplate.revision) || 0;
-    const scheduleDefaults = getProjectScheduleSetupDefaults(project);
+    const scheduleDefaults = getProjectScheduleSetupDefaults(project, stepId);
     if (typeof document === 'undefined' || !document.body?.appendChild) {
         return {
             applyTemplateCascade: true,
@@ -10217,8 +10224,8 @@ async function showTemplateCascadeChoice(project, stepId) {
                 <div class="comment-modal-body">
                     <p class="tracker-template-cascade-message"></p>
                     <div class="tracker-project-schedule-window">
-                        <label for="trackerProjectScheduleStart"><span>Ngày bắt đầu dự án</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleStart" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleStartNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày bắt đầu dự án"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
-                        <label for="trackerProjectScheduleEnd"><span>Ngày kết thúc dự án</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleEndNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày kết thúc dự án"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
+                        <label for="trackerProjectScheduleStart"><span>Ngày bắt đầu</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleStart" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleStartNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày bắt đầu"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
+                        <label for="trackerProjectScheduleEnd"><span>Ngày kết thúc</span><span class="tracker-template-date-picker"><input id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"><input id="trackerProjectScheduleEndNative" type="date" tabindex="-1" aria-hidden="true"><button type="button" class="tracker-template-date-picker-btn" aria-label="Chọn ngày kết thúc"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span></label>
                     </div>
                     <label class="tracker-template-revision-field" for="trackerTemplateRevisionSelect">
                         <span>Revision tiến độ</span>
@@ -10319,12 +10326,12 @@ async function showTemplateCascadeChoice(project, stepId) {
             const projectStartDate = formatDateInputValue(parseDateInput(projectStartInput.value));
             const projectEndDate = formatDateInputValue(parseDateInput(projectEndInput.value));
             if (!projectStartDate || !projectEndDate) {
-                showProjectWorkflowToast('Hãy nhập đủ Ngày bắt đầu và Ngày kết thúc dự án.', 'warning');
+                showProjectWorkflowToast('Hãy nhập đủ Ngày bắt đầu và Ngày kết thúc.', 'warning');
                 (projectStartDate ? projectEndInput : projectStartInput).focus?.();
                 return;
             }
             if (projectEndDate < projectStartDate) {
-                showProjectWorkflowToast('Ngày kết thúc dự án không thể sớm hơn Ngày bắt đầu.', 'warning');
+                showProjectWorkflowToast('Ngày kết thúc không thể sớm hơn Ngày bắt đầu.', 'warning');
                 projectEndInput.focus?.();
                 return;
             }
@@ -10388,15 +10395,20 @@ async function beginStepScheduleAdjustment(projId, stepId) {
         const draft = getScheduleDraft(proj);
         if (templateChoice.applyTemplateCascade === true) {
             try {
+                const selectedStepSchedule = {
+                    plannedStartDate: templateChoice.projectStartDate,
+                    plannedDeadlineDate: templateChoice.projectEndDate,
+                    plannedDurationWorkingDays: countProjectWorkingDaysInclusive(
+                        proj,
+                        parseDateInput(templateChoice.projectStartDate),
+                        parseDateInput(templateChoice.projectEndDate)
+                    )
+                };
                 const preview = await prepareTemplateCascadeProposal(
                     proj,
                     stepId,
-                    null,
-                    Number(templateChoice.templateRevision),
-                    {
-                        projectStartDate: templateChoice.projectStartDate,
-                        projectEndDate: templateChoice.projectEndDate
-                    }
+                    selectedStepSchedule,
+                    Number(templateChoice.templateRevision)
                 );
                 const selectedTask = preview.proposedSchedule.tasks.find(task => String(task.id) === String(stepId));
                 if (!selectedTask) throw new Error('Mẫu tiến độ không có lịch cho thủ tục đang chỉnh sửa.');
@@ -10404,16 +10416,18 @@ async function beginStepScheduleAdjustment(projId, stepId) {
                 draft.deadlines[stepId] = selectedTask.plannedFinish;
                 draft.stepDurations[stepId] = selectedTask.durationWorkingDays;
             } catch (error) {
-                showProjectWorkflowToast(error?.message || 'Không thể thiết lập khoảng thời gian dự án theo Mẫu tiến độ.', 'error');
+                showProjectWorkflowToast(error?.message || 'Không thể thiết lập lịch thủ tục theo Mẫu tiến độ.', 'error');
                 return;
             }
         } else {
-            const workflowStepIds = getProjectWorkflowStepIds(proj);
-            if (String(workflowStepIds[0]) === String(stepId) && templateChoice.projectStartDate) {
-                draft.startDates[stepId] = templateChoice.projectStartDate;
-            }
-            if (String(workflowStepIds.at(-1)) === String(stepId) && templateChoice.projectEndDate) {
+            if (templateChoice.projectStartDate) draft.startDates[stepId] = templateChoice.projectStartDate;
+            if (templateChoice.projectEndDate) {
                 draft.deadlines[stepId] = templateChoice.projectEndDate;
+                draft.stepDurations[stepId] = countProjectWorkingDaysInclusive(
+                    proj,
+                    parseDateInput(templateChoice.projectStartDate),
+                    parseDateInput(templateChoice.projectEndDate)
+                );
             }
         }
         draft.adjustingSteps = draft.adjustingSteps || {};
@@ -10424,8 +10438,6 @@ async function beginStepScheduleAdjustment(projId, stepId) {
             templateRevision: templateChoice.applyTemplateCascade === true
                 ? Number(templateChoice.templateRevision)
                 : null,
-            projectStartDate: String(templateChoice.projectStartDate || ''),
-            projectEndDate: String(templateChoice.projectEndDate || ''),
             markAsBaseline: templateChoice.markAsBaseline === true,
             scheduleSetupCaptured: shouldOfferTemplate
         };
@@ -10946,10 +10958,6 @@ async function saveStepScheduleDraft(projId, stepId) {
         ? Number(rawTemplateRevision)
         : null;
     const payload = buildProjectWorkItemSchedulePayload(proj, stepId, '');
-    if (scheduleAdjustment.projectStartDate && scheduleAdjustment.projectEndDate) {
-        payload.projectStartDate = scheduleAdjustment.projectStartDate;
-        payload.projectEndDate = scheduleAdjustment.projectEndDate;
-    }
     const hasIncompleteStepSchedule = !payload.stepSchedule.plannedStartDate
         || !payload.stepSchedule.plannedDeadlineDate
         || !payload.stepSchedule.plannedDurationWorkingDays;
@@ -11012,11 +11020,7 @@ async function saveStepScheduleDraft(projId, stepId) {
                 proj,
                 stepId,
                 payload.stepSchedule,
-                selectedTemplateRevision,
-                {
-                    projectStartDate: scheduleAdjustment.projectStartDate,
-                    projectEndDate: scheduleAdjustment.projectEndDate
-                }
+                selectedTemplateRevision
             );
             const plans = getConfirmedProjectSchedulePlans(proj);
             const latestPlan = plans.at(-1);
