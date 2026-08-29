@@ -5,6 +5,7 @@
 - Production: `https://legal.dacvn.top/app`
 - Đồng bộ thanh cuộn và bố cục modal **Phân công đầu việc** (`assets/css/90-project-workflow.css`):
   - Khắc phục lỗi danh sách đầu việc áp dụng ở cột bên phải bị tràn dài xuống dưới, che khuất và đẩy footer (nút "Lưu phân công", "Hủy") ra ngoài màn hình.
+  - Sửa lỗi các đầu việc có nội dung dài nhiều dòng bị co rút, đè chữ chồng lấn lên đầu việc bên dưới: bổ sung `flex-shrink: 0; align-items: flex-start; height: auto; padding: 10px 12px;`, thiết lập `line-height: var(--line-height-normal); word-break: break-word; white-space: normal;` cho tên đầu việc và căn chỉnh checkbox cố định ở dòng đầu tiên (`margin: 2px 0 0 0; align-self: flex-start;`).
   - Cố định chiều cao và kích hoạt thanh cuộn dọc mượt mà (`height: 328px; max-height: 328px; overflow-y: auto`) cho `.pwi-assignee-item-list`, cân bằng chuẩn xác với cột bên trái (280px danh sách + 48px thanh tìm kiếm).
   - Chuẩn hóa cấu trúc hàng `grid-template-rows: auto minmax(0, 1fr) auto` trên `.pwi-assignee-dialog` và áp dụng viền focus sắc nét đồng bộ (`Single Sharp Focus Ring`) cho ô tìm kiếm.
   - Tinh chỉnh bố cục responsive trên mobile (`<= 640px`), ngăn ngừa chồng lấn và đảm bảo hiển thị trọn vẹn cả hai danh sách.
