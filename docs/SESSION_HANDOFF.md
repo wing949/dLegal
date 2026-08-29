@@ -3,6 +3,11 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Popup **Điều chỉnh Tiến độ của thủ tục pháp lý** (`tracker.js`, `10-tracker.css`):
+  - Tiêu đề đã đổi từ `Áp dụng tiến độ chuẩn?` để phản ánh đúng thao tác điều chỉnh lịch.
+  - Ngày bắt đầu/kết thúc luôn hiển thị `dd/MM/yyyy`; dữ liệu lưu/RPC vẫn là ISO `yyyy-MM-dd`. Ô hiển thị và native date picker ẩn đi cùng nhau, do đó định dạng không bị đổi theo cài đặt vùng của máy người dùng.
+  - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
+  - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
 - Luồng thiết lập Kế hoạch gốc/Ban đầu (`tracker.js`, `projects.js`, `work-item-schedules.js`, `schedule-manager.js`):
   - Dự án mới chỉ giữ khung Mẫu tiến độ gồm thời lượng và dependency; chưa tự sinh ngày thực hiện, Baseline hoặc Revision.
   - Popup `Áp dụng tiến độ chuẩn?` nhận Ngày bắt đầu/Ngày kết thúc dự án và lựa chọn Kế hoạch gốc. Lần thiết lập đầu bật sẵn; các lần sau mặc định tắt nhưng người dùng vẫn có thể chọn Revision mới làm Baseline hiện hành.
