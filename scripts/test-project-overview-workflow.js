@@ -194,6 +194,7 @@ function testContracts() {
     includes(tracker, "const singleInvestor = 'yes';", 'Luồng tạo dự án phải gửi mặc định một chủ đầu tư');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
+    includes(tracker, 'tracker-baseline-toggle__heading', 'Nút gạt Kế hoạch gốc phải nằm cạnh câu hỏi để nhận biết trực quan.');
     includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');
     includes(tracker, 'cascadeRequested && anchorSaved', 'Chỉ được báo đã lưu bước mốc khi RPC lưu lịch đã xác nhận thành công');
     includes(tracker, 'planVersions: []', 'Khung mẫu không được tự động trở thành Kế hoạch gốc của dự án');
