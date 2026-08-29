@@ -523,7 +523,10 @@
 }
 .pwi-work-status-cell,
 .pwi-work-revision-cell { white-space: nowrap; }
-.pwi-work-deadline-cell { min-width: 0; }
+.pwi-work-deadline-cell {
+    min-width: 0;
+    text-align: center;
+}
 .pwi-work-action-cell { min-width: 0; text-align: center; }
 
 .pwi-work-select-cell,
@@ -824,7 +827,8 @@
     min-width: 0;
     display: grid;
     align-content: center;
-    justify-items: start;
+    justify-items: center;
+    text-align: center;
     gap: 2px;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
