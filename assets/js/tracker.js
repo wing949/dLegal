@@ -184,6 +184,18 @@ function addProjectWorkingDays(project, startDate, workingDays) {
     return cursor;
 }
 
+function snapToProjectWorkingDay(project, date, direction = 1) {
+    if (!date) return null;
+    let cursor = new Date(date);
+    const customHolidays = getProjectCalendarHolidayDates(project);
+    let iterations = 0;
+    while (isProjectNonWorkingDay(project, cursor, customHolidays) && iterations < 30) {
+        cursor = addCalendarDays(cursor, direction >= 0 ? 1 : -1);
+        iterations += 1;
+    }
+    return cursor;
+}
+
 function getInlineJavaScriptLiteral(value) {
     const serialized = JSON.stringify(value);
     return escapeHtml(serialized === undefined ? 'null' : serialized);
@@ -10271,16 +10283,19 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
             const displayInput = modal.querySelector(`#${displayId}`);
             const nativeInput = modal.querySelector(`#${nativeId}`);
             const pickerButton = nativeInput?.parentElement?.querySelector('.tracker-template-date-picker-btn');
-            const syncDateValue = value => {
-                const parsed = parseDateInput(value);
+            const syncDateValue = (value, shouldSnap = false) => {
+                let parsed = parseDateInput(value);
                 if (!parsed) return false;
+                if (shouldSnap && isProjectNonWorkingDay(project, parsed)) {
+                    parsed = snapToProjectWorkingDay(project, parsed, 1);
+                }
                 displayInput.value = formatVietnamDate(parsed);
                 nativeInput.value = formatDateInputValue(parsed);
                 return true;
             };
             displayInput?.addEventListener('input', () => syncDateValue(displayInput.value));
-            displayInput?.addEventListener('change', () => syncDateValue(displayInput.value));
-            nativeInput?.addEventListener('change', () => syncDateValue(nativeInput.value));
+            displayInput?.addEventListener('change', () => syncDateValue(displayInput.value, true));
+            nativeInput?.addEventListener('change', () => syncDateValue(nativeInput.value, true));
             pickerButton?.addEventListener('click', () => {
                 nativeInput?.focus({ preventScroll: true });
                 if (typeof nativeInput?.showPicker === 'function') nativeInput.showPicker();
@@ -10308,7 +10323,10 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
         return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
     }).join('');
     const setProjectScheduleDate = (displayInput, nativeInput, value) => {
-        const parsed = parseDateInput(value);
+        let parsed = parseDateInput(value);
+        if (parsed && isProjectNonWorkingDay(project, parsed)) {
+            parsed = snapToProjectWorkingDay(project, parsed, 1);
+        }
         displayInput.value = formatVietnamDate(parsed);
         nativeInput.value = formatDateInputValue(parsed);
     };
@@ -10625,17 +10643,32 @@ function handlePwiDisplayDateChange(input, projId, stepId, itemIndex) {
         refreshProjectScheduleViews(projId, { drawerOnly: true });
         return;
     }
-    const isoDate = formatDateInputValue(parsed);
-    input.value = formatVietnamDate(parsed);
+    const proj = projects.find(project => project.id === projId);
+    let finalDate = parsed;
+    if (proj && isProjectNonWorkingDay(proj, parsed)) {
+        finalDate = snapToProjectWorkingDay(proj, parsed, 1);
+        showProjectWorkflowToast(`Ngày rơi vào ngày nghỉ/cuối tuần, đã tự động chuyển sang ngày làm việc: ${formatVietnamDate(finalDate)}`, 'info');
+    }
+    const isoDate = formatDateInputValue(finalDate);
+    input.value = formatVietnamDate(finalDate);
     updateProjectWorkItemDeadline(projId, stepId, itemIndex, isoDate);
 }
 
 function handlePwiNativeDateChange(input, projId, stepId, itemIndex) {
-    const isoDate = input.value;
+    const rawIsoDate = input.value;
     const picker = input.closest('.pwi-date-picker');
     const displayInput = picker?.querySelector('.pwi-date-display-input');
-    const parsed = parseDateInput(isoDate);
-    if (displayInput && parsed) displayInput.value = formatVietnamDate(parsed);
+    const parsed = parseDateInput(rawIsoDate);
+    if (!parsed) return;
+    const proj = projects.find(project => project.id === projId);
+    let finalDate = parsed;
+    if (proj && isProjectNonWorkingDay(proj, parsed)) {
+        finalDate = snapToProjectWorkingDay(proj, parsed, 1);
+        showProjectWorkflowToast(`Ngày rơi vào ngày nghỉ/cuối tuần, đã tự động chuyển sang ngày làm việc: ${formatVietnamDate(finalDate)}`, 'info');
+    }
+    const isoDate = formatDateInputValue(finalDate);
+    if (displayInput) displayInput.value = formatVietnamDate(finalDate);
+    input.value = isoDate;
     updateProjectWorkItemDeadline(projId, stepId, itemIndex, isoDate);
 }
 
@@ -11167,7 +11200,7 @@ async function saveStepScheduleDraft(projId, stepId) {
         ? null
         : (scheduleAdjustment.scheduleSetupCaptured === true
             ? resolveProjectScheduleVersionIntent(proj, scheduleAdjustment.markAsBaseline === true, {
-                allowRevision: ['1', '2'].includes(String(stepId))
+                allowRevision: true
             })
             : await showProjectScheduleVersionDialog(proj, {
                 directChangeCount: directMilestoneCount,

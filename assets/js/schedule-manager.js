@@ -351,10 +351,19 @@
         };
     }
 
+    const selectedComparisonRevisionByProject = new Map();
+
     function renderProjectScheduleComparisonGantt(project, baseline, latestRevision) {
         if (!baseline) return '';
+        const plans = getConfirmedProjectSchedulePlans(project);
+        const revisions = plans.filter(plan => plan.kind === 'revision' || Number(plan.version) > 0);
+        const selectedRevKey = selectedComparisonRevisionByProject.get(String(project.id));
+        const activeRevision = (selectedRevKey
+            ? revisions.find(r => String(r.id || r.version) === String(selectedRevKey))
+            : null) || latestRevision || revisions.at(-1) || null;
+
         const baselineTasks = new Map((baseline.tasks || []).map(task => [String(task.id), task]));
-        const revisionTasks = new Map((latestRevision?.tasks || []).map(task => [String(task.id), task]));
+        const revisionTasks = new Map((activeRevision?.tasks || []).map(task => [String(task.id), task]));
         const taskIds = [...new Set([...baselineTasks.keys(), ...revisionTasks.keys()])];
         if (!taskIds.length) {
             return `<div class="plan-empty-state">${escapeHtml(uiText('projectWorkflow.plan.noProcedure', 'Chưa có thủ tục để hiển thị.'))}</div>`;
@@ -487,7 +496,7 @@
             const revisionTask = revisionTasks.get(taskId);
             const displayTask = revisionTask || baselineTask || {};
             const taskName = resolveStepTitle(project, taskId, displayTask.name);
-            const changed = Boolean(latestRevision) && (
+            const changed = Boolean(activeRevision) && (
                 !baselineTask || !revisionTask
                 || baselineTask.plannedStart !== revisionTask.plannedStart
                 || baselineTask.plannedFinish !== revisionTask.plannedFinish
@@ -498,7 +507,7 @@
                 ? `${uiText('projectWorkflow.plan.actualCompletion', 'Thực tế hoàn thành')}: ${formatDate(actual.actualFinish)}`
                 : uiText('projectWorkflow.plan.actualInProgress', 'Đang thực hiện');
             const canClearActual = canEditWorkspace() && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[taskId]?.actualFinish;
-            const changeBadge = latestRevision
+            const changeBadge = activeRevision
                 ? `<span class="plan-comparison-change ${changed ? 'is-changed' : ''}"><i class="fa-solid ${changed ? 'fa-arrow-right-arrow-left' : 'fa-check'}" aria-hidden="true"></i>${escapeHtml(changed ? uiText('projectWorkflow.plan.changed', 'Có thay đổi') : uiText('projectWorkflow.plan.unchanged', 'Không đổi'))}</span>`
                 : '';
 
@@ -535,9 +544,8 @@
             };
         });
 
-        const latestName = latestRevision ? planDisplayName(latestRevision) : uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh');
+        const activeRevisionName = activeRevision ? planDisplayName(activeRevision) : uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh');
         const taskCount = rowsData.length;
-
         return `<div class="plan-comparison-gantt-container">
             <div class="tracker-chart-gantt-topbar plan-comparison-gantt-topbar">
                 <div class="plan-comparison-scale-group" role="group" aria-label="${escapeHtml(uiText('projectWorkflow.plan.timeScale', 'Thang đo'))}">
@@ -550,7 +558,7 @@
                 </div>
                 <div class="tracker-chart-gantt-legend">
                     <span><i class="plan-comparison-legend-bar is-baseline" aria-hidden="true"></i> ${escapeHtml(uiText('projectWorkflow.plan.comparisonBaseline', 'Kế hoạch gốc'))}</span>
-                    <span><i class="plan-comparison-legend-bar is-revision" aria-hidden="true"></i> ${escapeHtml(latestName)}</span>
+                    <span><i class="plan-comparison-legend-bar is-revision" aria-hidden="true"></i> ${escapeHtml(activeRevisionName)}</span>
                 </div>
             </div>
             <div class="tracker-chart-gantt-wrap plan-comparison-gantt-wrap" tabindex="0" role="region" aria-label="${escapeHtml(uiText('projectWorkflow.plan.ganttComparison', 'Gantt so sánh Kế hoạch gốc và Điều chỉnh'))}">
@@ -599,7 +607,7 @@
                     ${rowsData.map(r => `
                         <div class="plan-comparison-dual-cell plan-comparison-dual-cell--meta">
                             <span class="plan-meta-lane is-baseline" title="KH gốc">${r.bDays ? `${r.bDays} ngày` : '—'}</span>
-                            <span class="plan-meta-lane is-revision" title="${escapeHtml(latestName)}">${latestRevision ? (r.rDays ? `${r.rDays} ngày` : '—') : '—'}</span>
+                            <span class="plan-meta-lane is-revision" title="${escapeHtml(activeRevisionName)}">${activeRevision ? (r.rDays ? `${r.rDays} ngày` : '—') : '—'}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -608,7 +616,7 @@
                     ${rowsData.map(r => `
                         <div class="plan-comparison-dual-cell plan-comparison-dual-cell--meta">
                             <span class="plan-meta-lane is-baseline" title="KH gốc: Bắt đầu">${formatGanttDate(r.bStart)}</span>
-                            <span class="plan-meta-lane is-revision" title="${escapeHtml(latestName)}: Bắt đầu">${latestRevision ? formatGanttDate(r.rStart) : '—'}</span>
+                            <span class="plan-meta-lane is-revision" title="${escapeHtml(activeRevisionName)}: Bắt đầu">${activeRevision ? formatGanttDate(r.rStart) : '—'}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -617,7 +625,7 @@
                     ${rowsData.map(r => `
                         <div class="plan-comparison-dual-cell plan-comparison-dual-cell--meta">
                             <span class="plan-meta-lane is-baseline" title="KH gốc: Kết thúc">${formatGanttDate(r.bFinish)}</span>
-                            <span class="plan-meta-lane is-revision" title="${escapeHtml(latestName)}: Kết thúc">${latestRevision ? formatGanttDate(r.rFinish) : '—'}</span>
+                            <span class="plan-meta-lane is-revision" title="${escapeHtml(activeRevisionName)}: Kết thúc">${activeRevision ? formatGanttDate(r.rFinish) : '—'}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -629,7 +637,7 @@
                     ${ganttTodayVisible ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
                     ${rowsData.map(r => {
                         const baselineTitle = r.bStart ? `KH gốc · ${r.taskName} · ${r.bDays} ngày (${formatGanttDate(r.bStart)} → ${formatGanttDate(r.bFinish)})` : 'KH gốc: Chưa đặt';
-                        const revisionTitle = latestRevision ? (r.rStart ? `${latestName} · ${r.taskName} · ${r.rDays} ngày (${formatGanttDate(r.rStart)} → ${formatGanttDate(r.rFinish)})` : `${latestName}: Chưa đặt`) : 'Chưa có kế hoạch điều chỉnh';
+                        const revisionTitle = activeRevision ? (r.rStart ? `${activeRevisionName} · ${r.taskName} · ${r.rDays} ngày (${formatGanttDate(r.rStart)} → ${formatGanttDate(r.rFinish)})` : `${activeRevisionName}: Chưa đặt`) : 'Chưa có kế hoạch điều chỉnh';
                         return `
                             <div class="plan-comparison-dual-bar-row">
                                 <div class="plan-comparison-bar-lane is-baseline">
@@ -641,10 +649,10 @@
                                     ` : '<span class="plan-comparison-missing">—</span>'}
                                 </div>
                                 <div class="plan-comparison-bar-lane is-revision">
-                                    ${latestRevision ? (r.rStart ? `
-                                        <div class="tracker-chart-gantt-bar is-revision ${r.changed ? 'is-changed' : ''}" data-plan-version="${latestRevision.version}" style="--left:${r.rLeft.toFixed(4)}%;--width:${r.rWidth.toFixed(4)}%;--fill:100%;" title="${escapeHtml(revisionTitle)}" aria-label="${escapeHtml(revisionTitle)}">
+                                    ${activeRevision ? (r.rStart ? `
+                                        <div class="tracker-chart-gantt-bar is-revision ${r.changed ? 'is-changed' : ''}" data-plan-version="${activeRevision.version}" style="--left:${r.rLeft.toFixed(4)}%;--width:${r.rWidth.toFixed(4)}%;--fill:100%;" title="${escapeHtml(revisionTitle)}" aria-label="${escapeHtml(revisionTitle)}">
                                             <i aria-hidden="true"></i>
-                                            <span>${escapeHtml(latestName)} (${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${r.rDays} ngày làm việc`, { count: r.rDays }))})</span>
+                                            <span>${escapeHtml(activeRevisionName)} (${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${r.rDays} ngày làm việc`, { count: r.rDays }))})</span>
                                         </div>
                                     ` : '<span class="plan-comparison-missing">—</span>') : `
                                         <span class="plan-comparison-empty-lane">${escapeHtml(uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh'))}</span>
@@ -1099,6 +1107,15 @@
                 }
             });
         });
+
+        const revSelect = host.querySelector('.plan-comparison-revision-select');
+        if (revSelect) {
+            revSelect.addEventListener('change', (e) => {
+                e.stopPropagation();
+                selectedComparisonRevisionByProject.set(String(project.id), revSelect.value);
+                render(project, host, Engine);
+            });
+        }
 
         const comparisonGanttWrap = host.querySelector('.plan-comparison-gantt-wrap');
         if (comparisonGanttWrap) {

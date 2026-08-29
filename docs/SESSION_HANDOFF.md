@@ -3,6 +3,23 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Hoàn thiện & Nâng cấp toàn diện phân hệ Quản lý Tiến độ & So sánh Kế hoạch** (`assets/js/tracker.js`, `assets/js/schedule-manager.js`, `assets/css/10-tracker.css`, `app.html`):
+  - **Tạo Revision kế hoạch dự án (`R1`, `R2`...) cho MỌI bước thủ tục (Bước 1–8)**:
+    - Sửa `resolveProjectScheduleVersionIntent` và `saveStepScheduleDraft`: Khi dự án đã có Baseline, mọi thao tác điều chỉnh lịch ở bất kỳ bước nào (1 đến 8) đều được ghi nhận tạo Revision kế hoạch dự án (`R1`, `R2`...) với ghi chú mốc điều chỉnh tương ứng, giúp tab "So sánh kế hoạch gốc và điều chỉnh" phản ánh đúng và đủ tất cả các đợt thay đổi.
+    - Giữ nguyên giao diện Popup: Chỉ Bước 1 & 2 mới hiển thị dropdown chọn *Revision Mẫu tiến độ chuẩn (Template Revision)* và nút "Áp dụng tiến độ chuẩn" để cascade toàn dự án; Bước 3 trở lên ẩn dropdown chọn mẫu và tự động chuyển thành nút "Lưu lịch".
+  - **Tự động Snap ngày làm việc hợp lệ (Auto-snap to Working Days)**:
+    - Bổ sung hàm `snapToProjectWorkingDay` tích hợp chặt chẽ vào các bộ chọn ngày (cả Popup điều chỉnh lịch thủ tục và Drawer sửa deadline đầu việc).
+    - Khi người dùng nhập hoặc chọn ngày rơi vào Thứ 7, Chủ Nhật hoặc ngày nghỉ lễ theo lịch dự án, hệ thống tự động dịch chuyển/snap sang ngày làm việc hợp lệ tiếp theo (Thứ 2) và hiển thị thông báo nhẹ (toast) thay vì chặn lưu.
+  - **Điều phối & Xử lý xung đột khung ngày giữa Thủ tục và Đầu việc con**:
+    - Khi điều chỉnh lịch thủ tục, các đầu việc con được tự động tính toán đồng bộ theo khung thời gian mới.
+    - Trong Drawer chi tiết đầu việc, khi phát hiện deadline đầu việc vượt khung thời gian của thủ tục, hệ thống hiển thị cảnh báo trực quan kèm liên kết/nút bấm nhanh `[Sửa lịch thủ tục]` giúp người dùng mở ngay popup sửa lịch bước thủ tục mà không bị gián đoạn luồng làm việc.
+  - **Gantt So sánh Kế hoạch gốc và Điều chỉnh**:
+    - Cố định Topbar và Chú thích trên Gantt So sánh khi cuộn ngang.
+    - Cung cấp 3 thang đo thời gian: Ngày (28px), Tuần (92px), Tháng (144px).
+    - Tự động so sánh Kế hoạch gốc hiện hành (`baselinePlanId`) với Revision mới nhất sau Baseline; hỗ trợ chuyển đổi Baseline mượt mà.
+  - **Vạch mốc "Hôm nay" & Hiển thị Thực tế trên Gantt**:
+    - Bổ sung vạch gióng dọc "Hôm nay" (`.tracker-chart-gantt-today-line`) màu đỏ mảnh đánh dấu ngày hiện tại trên timeline Gantt.
+    - Thể hiện trạng thái/ngày hoàn thành thực tế khi thủ tục đã hoàn thành hoặc đầu việc đã check-in.
 - **Chuẩn hóa giao diện Kế hoạch đầu việc trong Drawer (Không nhảy UI & Chuẩn Ngày/Tháng/Năm)** (`assets/css/90-project-workflow.css`, `assets/js/tracker.js`, `app.html`):
   - **Không nhảy UI (Zero Layout Shift)**: Toàn bộ thông tin kế hoạch đầu việc gồm `Thời lượng đầu việc`, `Bắt đầu đầu việc`, `Deadline đầu việc`, các nút hành động `[Lưu]`, `[Hủy]` và nhãn `[Trạng thái]` được ghim cố định trên **1 hàng duy nhất** (`min-height: 52px; flex-wrap: nowrap;`) ở cả 2 trạng thái Xem và Chỉnh sửa. Chiều cao và vị trí hoàn toàn không bị trượt/nhảy khi chuyển đổi.
   - **Thẳng hàng ngang tuyệt đối**: Dòng tiêu đề (`dt`) được cố định `height: 14px; line-height: 14px;` nằm trên 1 đường thẳng chuẩn ở trên; dòng giá trị (`dd`) được cố định `height: 28px; line-height: 28px;` thẳng hàng hoàn hảo với ô input và các nút hành động ở dưới.

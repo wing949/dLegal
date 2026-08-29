@@ -7885,6 +7885,32 @@
     opacity: 0.82;
 }
 
+.plan-comparison-revision-selector-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.plan-comparison-revision-select {
+    height: 24px;
+    padding: 0 6px;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--accent-green, #16a34a) 8%, var(--card-bg));
+    border: 1px solid color-mix(in srgb, var(--accent-green, #16a34a) 40%, var(--panel-border));
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    outline: 2px solid transparent;
+    outline-offset: 0;
+}
+
+.plan-comparison-revision-select:focus,
+.plan-comparison-revision-select:focus-visible {
+    border-color: var(--accent-green, #16a34a);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-green, #16a34a) 18%, transparent);
+}
+
 .plan-comparison-gantt-table {
     display: grid;
     grid-template-columns: var(--gantt-code-col) var(--gantt-task-col) var(--gantt-duration-col) var(--gantt-date-col) var(--gantt-date-col) minmax(0, 1fr);
