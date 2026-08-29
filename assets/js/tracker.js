@@ -772,18 +772,12 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
     const scheduled = scheduleTemplate.instantiateScheduleTemplate(template, anchorDate, {
         calendar: getProjectCreationScheduleCalendar(anchorDate)
     });
-    const startDates = {};
-    const deadlines = {};
-    const stepDurations = {};
     const tasks = {};
     scheduled.tasks.forEach(task => {
         const id = String(task.id);
-        startDates[id] = task.plannedStart;
-        deadlines[id] = task.plannedFinish;
-        stepDurations[id] = task.durationWorkingDays;
         tasks[id] = {
-            plannedStart: task.plannedStart,
-            plannedFinish: task.plannedFinish,
+            plannedStart: '',
+            plannedFinish: '',
             durationWorkingDays: task.durationWorkingDays,
             dependencies: task.dependencies.map(dependency => ({ ...dependency }))
         };
@@ -793,8 +787,8 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
         revision: scheduled.template.revision,
         name: scheduled.template.name,
         anchorStepId: scheduled.template.anchorStepId,
-        anchorDate: scheduled.anchorDate,
-        appliedAt: appliedAt || new Date().toISOString()
+        anchorDate: '',
+        appliedAt: ''
     };
     const customWorkflowSteps = Object.fromEntries(Object.entries(scheduled.template.customSteps || {})
         .map(([stepId, step]) => [String(stepId), { title: String(step?.title || '').trim() }])
@@ -806,9 +800,9 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
         roadmapRevision: Number.isInteger(template.roadmapTemplate?.revision)
             ? template.roadmapTemplate.revision
             : 0,
-        startDates,
-        deadlines,
-        stepDurations,
+        startDates: {},
+        deadlines: {},
+        stepDurations: {},
         schedule: {
             mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
             template: templateSnapshot,
@@ -10025,18 +10019,31 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     const changedStart = String(changedStepSchedule?.plannedStartDate || '');
     const changedFinish = String(changedStepSchedule?.plannedDeadlineDate || '');
     const changedDuration = Number(changedStepSchedule?.plannedDurationWorkingDays) || 0;
+    const requestedProjectStart = String(options?.projectStartDate || '');
+    const requestedProjectFinish = String(options?.projectEndDate || '');
+    const hasProjectWindow = Boolean(requestedProjectStart && requestedProjectFinish);
     if (!['1', '2'].includes(normalizedChangedStepId) || !activeStepIds.includes(normalizedChangedStepId)) {
         throw new Error('Chỉ Bước 1 hoặc Bước 2 mới có thể làm mốc áp dụng tiến độ chuẩn.');
     }
-    if (!changedStart || !changedFinish || !changedDuration || !templateApi?.instantiateScheduleTemplate || !scheduleEngine?.toISODate) {
+    if ((!hasProjectWindow && (!changedStart || !changedFinish || !changedDuration)) || !templateApi?.instantiateScheduleTemplate || !scheduleEngine?.toISODate) {
         throw new Error('Lịch của bước mốc chưa đủ thông tin để áp dụng tiến độ chuẩn.');
     }
     if (normalizedChangedStepId === '1' && !activeStepIds.includes('2')) {
         throw new Error('Cần áp dụng Bước 2 để tính các thủ tục còn lại từ mốc Bước 1.');
     }
 
-    const calendar = getScheduleTemplateCalendar(changedStart);
+    const calendar = getScheduleTemplateCalendar(requestedProjectStart || changedStart);
     if (!calendar) throw new Error('Bộ máy lịch chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+    if (hasProjectWindow) {
+        const parsedStart = parseDateInput(requestedProjectStart);
+        const parsedFinish = parseDateInput(requestedProjectFinish);
+        if (!parsedStart || !parsedFinish || parsedFinish < parsedStart) {
+            throw new Error('Khoảng thời gian dự án không hợp lệ.');
+        }
+        if (isProjectNonWorkingDay(project, parsedStart) || isProjectNonWorkingDay(project, parsedFinish)) {
+            throw new Error('Ngày bắt đầu và Ngày kết thúc dự án phải là ngày làm việc.');
+        }
+    }
     const explicitTemplate = options?.preferExplicitTemplate === true ? template : null;
     const templateForCascade = JSON.parse(JSON.stringify(
         explicitTemplate || getProjectTemplateCascadeSnapshot(project, templateApi) || template
@@ -10050,11 +10057,13 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     if (!explicitTemplate) {
         templateForCascade.tasks[normalizedChangedStepId].durationWorkingDays = changedDuration;
     }
+    const referenceStepId = hasProjectWindow ? activeStepIds[0] : normalizedChangedStepId;
+    const referenceStartDate = hasProjectWindow ? requestedProjectStart : changedStart;
     const scheduled = instantiateTemplateFromReferenceStep(
         templateApi,
         templateForCascade,
-        normalizedChangedStepId,
-        changedStart,
+        referenceStepId,
+        referenceStartDate,
         calendar,
         scheduleEngine
     );
@@ -10074,7 +10083,9 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
             && existing.plannedStart
             && existing.plannedFinish
             && existing.durationWorkingDays;
-        const source = useCurrentAnchor
+        const source = hasProjectWindow
+            ? scheduledTask
+            : useCurrentAnchor
             ? (explicitTemplate
                 ? scheduledTask
                 : { plannedStart: changedStart, plannedFinish: changedFinish, durationWorkingDays: changedDuration })
@@ -10097,7 +10108,17 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     };
     const tasks = activeStepIds.map(toProposalTask);
     const projectStart = tasks.map(task => task.plannedStart).sort()[0];
-    const projectFinish = tasks.map(task => task.plannedFinish).sort().at(-1);
+    const calculatedProjectFinish = tasks.map(task => task.plannedFinish).sort().at(-1);
+    let projectFinish = calculatedProjectFinish;
+    if (hasProjectWindow) {
+        if (projectStart !== requestedProjectStart) {
+            throw new Error('Không thể căn Ngày bắt đầu dự án theo Mẫu tiến độ đã chọn.');
+        }
+        if (requestedProjectFinish < calculatedProjectFinish) {
+            throw new Error(`Ngày kết thúc sớm nhất theo Mẫu tiến độ là ${formatProjectWorkflowDate(calculatedProjectFinish)}.`);
+        }
+        projectFinish = requestedProjectFinish;
+    }
     return {
         id: `template_cascade_${String(project.id)}_${Date.now()}`,
         type: 'template',
@@ -10123,6 +10144,34 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     };
 }
 
+function getProjectScheduleSetupDefaults(project, today = formatDateInputValue(getLocalToday())) {
+    const plans = getConfirmedProjectSchedulePlans(project);
+    const hasBaseline = plans.some(plan => plan.kind === 'baseline' || Number(plan.version) === 0);
+    const storedStartDates = Object.values(project?.startDates || {}).map(String).filter(Boolean).sort();
+    const storedEndDates = Object.values(project?.deadlines || {}).map(String).filter(Boolean).sort();
+    const storedProjectStart = String(project?.schedule?.projectStartDate || '');
+    const storedProjectEnd = String(project?.schedule?.projectEndDate || '');
+    const hasScheduleSetup = Boolean(storedProjectStart || storedProjectEnd || storedStartDates.length || storedEndDates.length);
+    const projectStartDate = storedProjectStart || storedStartDates[0] || String(today || '');
+    const projectEndDate = storedProjectEnd || storedEndDates.at(-1) || '';
+    return {
+        projectStartDate,
+        projectEndDate,
+        markAsBaseline: !hasScheduleSetup,
+        hasBaseline
+    };
+}
+
+function resolveProjectScheduleVersionIntent(project, markAsBaseline) {
+    const plans = getConfirmedProjectSchedulePlans(project);
+    const hasBaseline = plans.some(plan => plan.kind === 'baseline' || Number(plan.version) === 0);
+    const nextVersion = plans.reduce((highest, plan) => Math.max(highest, Number(plan.version) || 0), 0) + 1;
+    if (!hasBaseline && markAsBaseline !== true) return null;
+    return hasBaseline
+        ? { kind: 'revision', setAsBaseline: markAsBaseline === true, version: nextVersion }
+        : { kind: 'baseline', setAsBaseline: true, version: 0 };
+}
+
 async function showTemplateCascadeChoice(project, stepId) {
     const cloudStore = window.dLegalCloudStore;
     const loadCurrent = cloudStore?.getDefaultScheduleTemplate;
@@ -10146,8 +10195,13 @@ async function showTemplateCascadeChoice(project, stepId) {
     const selectedRevision = revisions.some(item => Number(item.revision) === preferredRevision)
         ? preferredRevision
         : Number(currentTemplate.revision) || 0;
+    const scheduleDefaults = getProjectScheduleSetupDefaults(project);
     if (typeof document === 'undefined' || !document.body?.appendChild) {
-        return { applyTemplateCascade: true, templateRevision: selectedRevision };
+        return {
+            applyTemplateCascade: true,
+            templateRevision: selectedRevision,
+            ...scheduleDefaults
+        };
     }
     let modal = document.getElementById('trackerTemplateCascadeModal');
     if (!modal) {
@@ -10158,14 +10212,22 @@ async function showTemplateCascadeChoice(project, stepId) {
             <div class="comment-modal-box tracker-template-cascade-box" role="dialog" aria-modal="true" aria-labelledby="trackerTemplateCascadeTitle">
                 <div class="comment-modal-head">
                     <div><strong id="trackerTemplateCascadeTitle">Áp dụng tiến độ chuẩn?</strong><span>Tiến độ dự án</span></div>
-                    <button type="button" class="comment-modal-close" aria-label="Tự đặt lịch"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    <button type="button" class="comment-modal-close" aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                 </div>
                 <div class="comment-modal-body">
                     <p class="tracker-template-cascade-message"></p>
+                    <div class="tracker-project-schedule-window">
+                        <label for="trackerProjectScheduleStart"><span>Ngày bắt đầu dự án</span><input id="trackerProjectScheduleStart" type="date"></label>
+                        <label for="trackerProjectScheduleEnd"><span>Ngày kết thúc dự án</span><input id="trackerProjectScheduleEnd" type="date"></label>
+                    </div>
                     <label class="tracker-template-revision-field" for="trackerTemplateRevisionSelect">
                         <span>Revision tiến độ</span>
                         <select id="trackerTemplateRevisionSelect"></select>
                         <small>Thời lượng, mốc và dependency sẽ được lấy nguyên vẹn từ Revision đã chọn.</small>
+                    </label>
+                    <label class="tracker-baseline-toggle" for="trackerProjectBaselineToggle">
+                        <span><strong>Đây có phải là Kế hoạch gốc/Ban đầu không?</strong><small>Lần thiết lập đầu được bật sẵn; các lần sau mặc định tắt.</small></span>
+                        <input id="trackerProjectBaselineToggle" type="checkbox" role="switch">
                     </label>
                 </div>
                 <div class="comment-modal-actions">
@@ -10178,6 +10240,9 @@ async function showTemplateCascadeChoice(project, stepId) {
     const title = getTemplateProposalTaskName(stepId);
     modal.querySelector('.tracker-template-cascade-message').textContent = `Sau khi lưu ${title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.`;
     const revisionSelect = modal.querySelector('#trackerTemplateRevisionSelect');
+    const projectStartInput = modal.querySelector('#trackerProjectScheduleStart');
+    const projectEndInput = modal.querySelector('#trackerProjectScheduleEnd');
+    const baselineToggle = modal.querySelector('#trackerProjectBaselineToggle');
     revisionSelect.innerHTML = revisions.map(item => {
         const revision = Number(item.revision) || 0;
         const displayRevision = Number(item.displayRevision) || revision;
@@ -10185,6 +10250,9 @@ async function showTemplateCascadeChoice(project, stepId) {
         const currentSuffix = revision === Number(currentTemplate.revision) ? ' · hiện hành' : '';
         return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
     }).join('');
+    projectStartInput.value = scheduleDefaults.projectStartDate;
+    projectEndInput.value = scheduleDefaults.projectEndDate;
+    baselineToggle.checked = scheduleDefaults.markAsBaseline;
     modal.classList.remove('hidden');
     const returnFocus = document.activeElement;
     return new Promise(resolve => {
@@ -10192,11 +10260,11 @@ async function showTemplateCascadeChoice(project, stepId) {
         const onKeydown = event => {
             if (event.key === 'Escape') {
                 event.preventDefault();
-                finish({ applyTemplateCascade: false });
+                finish(null);
                 return;
             }
             if (event.key === 'Tab') {
-                const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+                const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
                 const first = focusable[0];
                 const last = focusable.at(-1);
                 if (event.shiftKey && document.activeElement === first) {
@@ -10218,16 +10286,35 @@ async function showTemplateCascadeChoice(project, stepId) {
             }
             resolve(value);
         };
+        const finishChoice = applyTemplateCascade => {
+            const projectStartDate = String(projectStartInput.value || '');
+            const projectEndDate = String(projectEndInput.value || '');
+            if (!projectStartDate || !projectEndDate) {
+                showProjectWorkflowToast('Hãy nhập đủ Ngày bắt đầu và Ngày kết thúc dự án.', 'warning');
+                (projectStartDate ? projectEndInput : projectStartInput).focus?.();
+                return;
+            }
+            if (projectEndDate < projectStartDate) {
+                showProjectWorkflowToast('Ngày kết thúc dự án không thể sớm hơn Ngày bắt đầu.', 'warning');
+                projectEndInput.focus?.();
+                return;
+            }
+            finish({
+                applyTemplateCascade,
+                templateRevision: applyTemplateCascade ? Number(revisionSelect.value) || 0 : null,
+                projectStartDate,
+                projectEndDate,
+                markAsBaseline: baselineToggle.checked === true,
+                hasBaseline: scheduleDefaults.hasBaseline
+            });
+        };
         const close = modal.querySelector('.comment-modal-close');
         const manual = modal.querySelector('[data-template-cascade-choice="manual"]');
         const templateButton = modal.querySelector('[data-template-cascade-choice="template"]');
-        close.onclick = () => finish({ applyTemplateCascade: false });
-        manual.onclick = () => finish({ applyTemplateCascade: false });
-        templateButton.onclick = () => finish({
-            applyTemplateCascade: true,
-            templateRevision: Number(revisionSelect.value) || 0
-        });
-        modal.onclick = event => { if (event.target === modal) finish({ applyTemplateCascade: false }); };
+        close.onclick = () => finish(null);
+        manual.onclick = () => finishChoice(false);
+        templateButton.onclick = () => finishChoice(true);
+        modal.onclick = event => { if (event.target === modal) finish(null); };
         modal.addEventListener('keydown', onKeydown);
         templateButton.focus?.({ preventScroll: true });
     });
@@ -10263,12 +10350,43 @@ async function beginStepScheduleAdjustment(projId, stepId) {
         if (shouldOfferTemplate) {
             try {
                 templateChoice = await showTemplateCascadeChoice(proj, stepId);
+                if (!templateChoice) return;
             } catch (error) {
                 showProjectWorkflowToast(error?.message || 'Không thể tải danh sách Revision tiến độ.', 'error');
                 return;
             }
         }
         const draft = getScheduleDraft(proj);
+        if (templateChoice.applyTemplateCascade === true) {
+            try {
+                const preview = await prepareTemplateCascadeProposal(
+                    proj,
+                    stepId,
+                    null,
+                    Number(templateChoice.templateRevision),
+                    {
+                        projectStartDate: templateChoice.projectStartDate,
+                        projectEndDate: templateChoice.projectEndDate
+                    }
+                );
+                const selectedTask = preview.proposedSchedule.tasks.find(task => String(task.id) === String(stepId));
+                if (!selectedTask) throw new Error('Mẫu tiến độ không có lịch cho thủ tục đang chỉnh sửa.');
+                draft.startDates[stepId] = selectedTask.plannedStart;
+                draft.deadlines[stepId] = selectedTask.plannedFinish;
+                draft.stepDurations[stepId] = selectedTask.durationWorkingDays;
+            } catch (error) {
+                showProjectWorkflowToast(error?.message || 'Không thể thiết lập khoảng thời gian dự án theo Mẫu tiến độ.', 'error');
+                return;
+            }
+        } else {
+            const workflowStepIds = getProjectWorkflowStepIds(proj);
+            if (String(workflowStepIds[0]) === String(stepId) && templateChoice.projectStartDate) {
+                draft.startDates[stepId] = templateChoice.projectStartDate;
+            }
+            if (String(workflowStepIds.at(-1)) === String(stepId) && templateChoice.projectEndDate) {
+                draft.deadlines[stepId] = templateChoice.projectEndDate;
+            }
+        }
         draft.adjustingSteps = draft.adjustingSteps || {};
         draft.adjustingSteps[stepId] = {
             startedAt: new Date().toISOString(),
@@ -10276,7 +10394,11 @@ async function beginStepScheduleAdjustment(projId, stepId) {
             applyTemplateCascade: templateChoice.applyTemplateCascade === true,
             templateRevision: templateChoice.applyTemplateCascade === true
                 ? Number(templateChoice.templateRevision)
-                : null
+                : null,
+            projectStartDate: String(templateChoice.projectStartDate || ''),
+            projectEndDate: String(templateChoice.projectEndDate || ''),
+            markAsBaseline: templateChoice.markAsBaseline === true,
+            scheduleSetupCaptured: shouldOfferTemplate
         };
         refreshProjectScheduleViews(projId);
         requestAnimationFrame(() => focusStepSchedule(projId, stepId));
@@ -10457,6 +10579,12 @@ function applyProjectWorkItemScheduleResult(project, stepId, payload, result = {
     project.startDates = { ...(project.startDates || {}), [stepId]: payload.stepSchedule.plannedStartDate };
     project.stepDurations = { ...(project.stepDurations || {}), [stepId]: payload.stepSchedule.plannedDurationWorkingDays };
     project.deadlines = { ...(project.deadlines || {}), [stepId]: payload.stepSchedule.plannedDeadlineDate };
+    const committedProjectStart = String(result.canonicalSchedule?.projectStartDate || payload.projectStartDate || '');
+    const committedProjectEnd = String(result.canonicalSchedule?.projectEndDate || payload.projectEndDate || '');
+    if (committedProjectStart && committedProjectEnd) {
+        project.schedule.projectStartDate = committedProjectStart;
+        project.schedule.projectEndDate = committedProjectEnd;
+    }
     project.schedule.workItemStepSchedules[String(stepId)] = {
         stepId: Number(stepId),
         ...payload.stepSchedule,
@@ -10518,7 +10646,7 @@ function applyProjectWorkItemScheduleResult(project, stepId, payload, result = {
     });
 }
 
-async function prepareTemplateCascadeProposal(project, stepId, stepSchedule, selectedRevision = null) {
+async function prepareTemplateCascadeProposal(project, stepId, stepSchedule, selectedRevision = null, options = {}) {
     const loadTemplate = window.dLegalCloudStore?.getDefaultScheduleTemplate;
     const loadTemplateRevision = window.dLegalCloudStore?.getDefaultScheduleTemplateRevision;
     const hasExplicitRevision = selectedRevision !== null
@@ -10540,7 +10668,7 @@ async function prepareTemplateCascadeProposal(project, stepId, stepSchedule, sel
         stepSchedule,
         template,
         new Date().toISOString(),
-        { preferExplicitTemplate: hasExplicitRevision }
+        { preferExplicitTemplate: hasExplicitRevision, ...options }
     );
 }
 
@@ -10780,14 +10908,19 @@ async function saveStepScheduleDraft(projId, stepId) {
         showTrackerScheduleNotice('Chưa có thay đổi', 'Bạn chưa thay đổi lịch của thủ tục này.');
         return;
     }
-    const cascadeRequested = draft.adjustingSteps?.[stepId]?.applyTemplateCascade === true;
-    const rawTemplateRevision = draft.adjustingSteps?.[stepId]?.templateRevision;
+    const scheduleAdjustment = draft.adjustingSteps?.[stepId] || {};
+    const cascadeRequested = scheduleAdjustment.applyTemplateCascade === true;
+    const rawTemplateRevision = scheduleAdjustment.templateRevision;
     const selectedTemplateRevision = rawTemplateRevision !== null
         && rawTemplateRevision !== undefined
         && Number.isInteger(Number(rawTemplateRevision))
         ? Number(rawTemplateRevision)
         : null;
     const payload = buildProjectWorkItemSchedulePayload(proj, stepId, '');
+    if (scheduleAdjustment.projectStartDate && scheduleAdjustment.projectEndDate) {
+        payload.projectStartDate = scheduleAdjustment.projectStartDate;
+        payload.projectEndDate = scheduleAdjustment.projectEndDate;
+    }
     const hasIncompleteStepSchedule = !payload.stepSchedule.plannedStartDate
         || !payload.stepSchedule.plannedDeadlineDate
         || !payload.stepSchedule.plannedDurationWorkingDays;
@@ -10850,7 +10983,11 @@ async function saveStepScheduleDraft(projId, stepId) {
                 proj,
                 stepId,
                 payload.stepSchedule,
-                selectedTemplateRevision
+                selectedTemplateRevision,
+                {
+                    projectStartDate: scheduleAdjustment.projectStartDate,
+                    projectEndDate: scheduleAdjustment.projectEndDate
+                }
             );
             const plans = getConfirmedProjectSchedulePlans(proj);
             const latestPlan = plans.at(-1);
@@ -10862,14 +10999,18 @@ async function saveStepScheduleDraft(projId, stepId) {
             return;
         }
     }
-    const versionIntent = await showProjectScheduleVersionDialog(proj, {
-        directChangeCount: directMilestoneCount,
-        affectedMilestoneCount
-    });
-    if (!versionIntent) return;
-    payload.reason = versionIntent.kind === 'baseline'
-        ? 'Xác nhận Kế hoạch gốc'
-        : `Lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`;
+    const versionIntent = scheduleAdjustment.scheduleSetupCaptured === true
+        ? resolveProjectScheduleVersionIntent(proj, scheduleAdjustment.markAsBaseline === true)
+        : await showProjectScheduleVersionDialog(proj, {
+            directChangeCount: directMilestoneCount,
+            affectedMilestoneCount
+        });
+    if (scheduleAdjustment.scheduleSetupCaptured !== true && !versionIntent) return;
+    payload.reason = !versionIntent
+        ? 'Lưu lịch chưa xác nhận Kế hoạch gốc'
+        : versionIntent.kind === 'baseline'
+            ? 'Xác nhận Kế hoạch gốc'
+            : `Lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`;
 
     const saveSchedule = window.dLegalCloudStore?.saveWorkItemSchedulePlan;
     if (typeof saveSchedule !== 'function') {
@@ -10898,25 +11039,34 @@ async function saveStepScheduleDraft(projId, stepId) {
             const synced = await window.flushDLegalProjectChanges?.();
             if (!synced?.ok) throw new Error(synced?.error?.message || 'Không thể đồng bộ tiến độ hiện tại.');
         }
-        const expectedRevision = window.getDLegalProjectsRevision?.();
-        const saveVersion = window.dLegalCloudStore?.saveProjectScheduleVersion;
-        const applyAggregate = window.applyDLegalProjectAggregateMutation;
-        if (!Number.isInteger(expectedRevision) || typeof saveVersion !== 'function' || typeof applyAggregate !== 'function') {
-            throw new Error('Dịch vụ lưu Kế hoạch gốc/Revision chưa sẵn sàng.');
-        }
-        const versionResult = await saveVersion({
-            projectId: proj.id,
-            expectedRevision,
-            kind: versionIntent.kind,
-            revisionName: versionIntent.revisionName,
-            directChangeCount: directMilestoneCount
-        });
-        if (!versionResult?.ok || !applyAggregate(versionResult)) {
-            throw new Error(versionResult?.error?.message || 'Không thể lưu Kế hoạch gốc/Revision.');
+        if (versionIntent) {
+            const expectedRevision = window.getDLegalProjectsRevision?.();
+            const saveVersion = window.dLegalCloudStore?.saveProjectScheduleVersion;
+            const applyAggregate = window.applyDLegalProjectAggregateMutation;
+            if (!Number.isInteger(expectedRevision) || typeof saveVersion !== 'function' || typeof applyAggregate !== 'function') {
+                throw new Error('Dịch vụ lưu Kế hoạch gốc/Revision chưa sẵn sàng.');
+            }
+            const versionResult = await saveVersion({
+                projectId: proj.id,
+                expectedRevision,
+                kind: versionIntent.kind,
+                revisionName: versionIntent.revisionName || '',
+                setAsBaseline: versionIntent.setAsBaseline === true,
+                directChangeCount: directMilestoneCount
+            });
+            if (!versionResult?.ok || !applyAggregate(versionResult)) {
+                throw new Error(versionResult?.error?.message || 'Không thể lưu Kế hoạch gốc/Revision.');
+            }
         }
         refreshProjectScheduleViews(projId);
         showTrackerScheduleNotice(
-            versionIntent.kind === 'baseline' ? 'Đã xác nhận Kế hoạch gốc' : `Đã lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`,
+            !versionIntent
+                ? 'Đã lưu lịch chưa xác nhận Kế hoạch gốc'
+                : versionIntent.kind === 'baseline'
+                    ? 'Đã xác nhận Kế hoạch gốc'
+                    : versionIntent.setAsBaseline
+                        ? `Đã chọn R${versionIntent.version} làm Kế hoạch gốc`
+                        : `Đã lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`,
             cascadeRequested
                 ? 'Tiến độ chuẩn đã được áp dụng cho các thủ tục còn lại. Bạn vẫn có thể sửa từng lịch khi cần.'
                 : `${payload.workItems.length} deadline đầu việc đã được liên kết với lịch thủ tục.`
@@ -11037,6 +11187,10 @@ function hydrateProjectWorkItemSchedule(project, response) {
         };
     });
     project.schedule.workItemScheduleRevision = incomingScheduleRevision;
+    if (canonical.projectStartDate && canonical.projectEndDate) {
+        project.schedule.projectStartDate = String(canonical.projectStartDate);
+        project.schedule.projectEndDate = String(canonical.projectEndDate);
+    }
     const canonicalVersion = canonical.latestVersion ?? canonical.version ?? response?.latestVersion ?? response?.version;
     if (Number.isFinite(Number(canonicalVersion))) {
         project.schedule.workItemPlanVersion = Math.max(0, Number(canonicalVersion));

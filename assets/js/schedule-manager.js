@@ -201,10 +201,14 @@
             : null;
     }
 
-    function projectScheduleComparisonPlans(plans) {
-        const baseline = plans.find(plan => plan?.kind === 'baseline' || Number(plan?.version) === 0) || null;
+    function projectScheduleComparisonPlans(project, plans) {
+        const configuredBaselinePlanId = String(project?.schedule?.baselinePlanId || '');
+        const baseline = plans.find(plan => String(plan?.id || '') === configuredBaselinePlanId)
+            || plans.find(plan => plan?.kind === 'baseline' || Number(plan?.version) === 0)
+            || null;
+        const baselineVersion = Number(baseline?.version) || 0;
         const latestRevision = plans.reduce((latest, plan) => {
-            if (!plan || plan === baseline || Number(plan.version) <= 0) return latest;
+            if (!plan || plan === baseline || Number(plan.version) <= baselineVersion) return latest;
             return !latest || Number(plan.version) > Number(latest.version) ? plan : latest;
         }, null);
         return { baseline, latestRevision };
@@ -610,7 +614,7 @@
             return;
         }
         const plans = legacyPlans(project);
-        const { baseline, latestRevision } = projectScheduleComparisonPlans(plans);
+        const { baseline, latestRevision } = projectScheduleComparisonPlans(project, plans);
         const latest = latestRevision || baseline;
         const draft = hasDraft(project);
         const editable = canManageSchedule();

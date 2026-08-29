@@ -868,6 +868,7 @@
                 expectedRevision: input.expectedRevision,
                 kind: input.kind,
                 revisionName: String(input.revisionName || '').trim(),
+                setAsBaseline: input.setAsBaseline === true,
                 directChangeCount: Number(input.directChangeCount) || 0
             });
             publishStatus('ready', 'editor');
@@ -2597,6 +2598,10 @@
             stepId: input.stepId,
             stepSchedule: input.stepSchedule,
             workItems: input.workItems,
+            ...(input.projectStartDate && input.projectEndDate ? {
+                projectStartDate: input.projectStartDate,
+                projectEndDate: input.projectEndDate
+            } : {}),
             ...(input.acceptDeadlineConflicts === true ? { acceptDeadlineConflicts: true } : {})
         });
     }

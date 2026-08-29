@@ -1,8 +1,13 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 28/08/2026
+- Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Luồng thiết lập Kế hoạch gốc/Ban đầu (`tracker.js`, `projects.js`, `work-item-schedules.js`, `schedule-manager.js`):
+  - Dự án mới chỉ giữ khung Mẫu tiến độ gồm thời lượng và dependency; chưa tự sinh ngày thực hiện, Baseline hoặc Revision.
+  - Popup `Áp dụng tiến độ chuẩn?` nhận Ngày bắt đầu/Ngày kết thúc dự án và lựa chọn Kế hoạch gốc. Lần thiết lập đầu bật sẵn; các lần sau mặc định tắt nhưng người dùng vẫn có thể chọn Revision mới làm Baseline hiện hành.
+  - Khoảng ngày dự án được lưu cùng lịch canonical và sống sau reload. Baseline cũ vẫn giữ trong lịch sử; Gantt so sánh dùng Baseline hiện hành theo `baselinePlanId` và Revision mới nhất sau đó.
+  - Auth RPC bổ sung trường hẹp `projectStartDate`, `projectEndDate`, `setAsBaseline`; không mở rộng quyền hoặc cho phép client ghi trực tiếp Firestore.
 - Đồng bộ thanh cuộn và bố cục modal **Phân công đầu việc** (`assets/css/90-project-workflow.css`):
   - Khắc phục lỗi danh sách đầu việc áp dụng ở cột bên phải bị tràn dài xuống dưới, che khuất và đẩy footer (nút "Lưu phân công", "Hủy") ra ngoài màn hình.
   - Cố định chiều cao và kích hoạt thanh cuộn dọc mượt mà (`height: 328px; max-height: 328px; overflow-y: auto`) cho `.pwi-assignee-item-list`, cân bằng chuẩn xác với cột bên trái (280px danh sách + 48px thanh tìm kiếm).

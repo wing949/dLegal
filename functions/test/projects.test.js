@@ -990,6 +990,46 @@ test("không thể tạo Revision trước Baseline hoặc xác lập Baseline l
   );
 });
 
+test("Revision mới có thể được chọn làm Kế hoạch gốc hiện hành mà không xóa lịch sử", async () => {
+  const projectId = "rebaseline-1";
+  const project = {
+    id: projectId,
+    workflowStepIds: [1],
+    startDates: { 1: "2026-01-05" },
+    deadlines: { 1: "2026-01-09" },
+    stepDurations: { 1: 5 },
+    schedule: { tasks: { 1: { plannedStart: "2026-01-05", plannedFinish: "2026-01-09", durationWorkingDays: 5, dependencies: [] } }, planVersions: [] },
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([project], 4) });
+  const initial = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline",
+  });
+  const stored = db.docs.get(APP_STATE_PATH).projects[0];
+  stored.startDates[1] = "2026-01-12";
+  stored.deadlines[1] = "2026-01-16";
+  stored.schedule.tasks[1].plannedStart = "2026-01-12";
+  stored.schedule.tasks[1].plannedFinish = "2026-01-16";
+
+  const rebased = await saveProjectScheduleVersion({
+    db,
+    actor: scheduleActor,
+    projectId,
+    expectedRevision: 5,
+    kind: "revision",
+    revisionName: "Kế hoạch ban đầu cập nhật",
+    setAsBaseline: true,
+    directChangeCount: 1,
+  });
+
+  assert.equal(rebased.plan.version, 1);
+  assert.equal(rebased.plan.kind, "revision");
+  assert.equal(rebased.plan.setAsBaseline, true);
+  assert.equal(rebased.project.schedule.planVersions.length, 2, "Baseline cũ phải được giữ trong lịch sử.");
+  assert.equal(rebased.project.schedule.baselinePlanId, rebased.plan.id, "Revision được chọn phải trở thành Baseline hiện hành.");
+  assert.equal(rebased.project.schedule.activePlanId, rebased.plan.id);
+  assert.equal(initial.plan.id === rebased.plan.id, false, "Không được ghi đè bản Kế hoạch gốc trước đó.");
+});
+
 test("khung mẫu cũ kèm điều chỉnh cũ vẫn chưa được coi là Baseline", async () => {
   const project = {
     id: "legacy-frame",

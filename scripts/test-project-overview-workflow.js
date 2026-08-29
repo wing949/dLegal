@@ -1504,6 +1504,9 @@ function testProjectCreationScheduleBehavior() {
     const result = JSON.parse(vm.runInContext(`(() => {
         const template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
         template.revision = 7;
+        const scheduled = DLegalScheduleTemplate.instantiateScheduleTemplate(template, '2026-06-29', {
+            calendar: getProjectCreationScheduleCalendar('2026-06-29')
+        });
         const applied = buildProjectCreationScheduleSetup({
             mode: 'template',
             template,
@@ -1511,14 +1514,16 @@ function testProjectCreationScheduleBehavior() {
             appliedAt: '2026-08-10T00:00:00.000Z'
         });
         template.tasks['5'].dependencies[0].lagWorkingDays = 99;
-        return JSON.stringify({ applied });
+        return JSON.stringify({ applied, scheduled });
     })()`, context));
 
     assert.deepEqual(result.applied.workflowStepIds, [1, 2, 3, 4, 5, 6, 7, 8], 'Áp dụng mẫu phải nhận đúng tập thủ tục của mẫu');
-    assert.equal(result.applied.startDates['2'], '2026-06-29', 'Ngày mốc neo phải là ngày bắt đầu của Bước 2');
-    assert.equal(result.applied.startDates['1'], '2026-04-22', 'Bước tiền nhiệm phải được tính lùi theo FS từ mốc neo và ngày nghỉ Việt Nam');
-    assert.equal(result.applied.startDates['3'], '2026-06-29', 'Liên kết SS+0 phải cho phép bắt đầu song song');
-    assert.equal(result.applied.startDates['5'], '2026-07-20', 'Liên kết SS+15 phải dùng ngày làm việc');
+    assert.equal(result.scheduled.tasks.find(task => task.id === '2').plannedStart, '2026-06-29', 'Bộ máy mẫu vẫn phải tính đúng ngày mốc neo của Bước 2');
+    assert.equal(result.scheduled.tasks.find(task => task.id === '1').plannedStart, '2026-04-22', 'Bộ máy mẫu vẫn phải tính lùi tiền nhiệm theo FS và ngày nghỉ Việt Nam');
+    assert.equal(result.scheduled.tasks.find(task => task.id === '3').plannedStart, '2026-06-29', 'Liên kết SS+0 vẫn phải cho phép bắt đầu song song');
+    assert.equal(result.scheduled.tasks.find(task => task.id === '5').plannedStart, '2026-07-20', 'Liên kết SS+15 vẫn phải dùng ngày làm việc');
+    assert.deepEqual(result.applied.startDates, {}, 'Tạo dự án chỉ giữ khung mẫu, chưa xác lập lịch thực hiện.');
+    assert.deepEqual(result.applied.deadlines, {}, 'Tạo dự án không được tự gán ngày kết thúc thủ tục.');
     assert.equal(result.applied.schedule.template.revision, 7, 'Dự án phải lưu revision mẫu đã áp dụng');
     assert.equal(result.applied.schedule.tasks['5'].dependencies[0].lagWorkingDays, 15, 'Snapshot dự án phải độc lập với lần sửa mẫu về sau');
     assert.deepEqual(result.applied.schedule.planVersions, [], 'Khung tiến độ mẫu không được tự động trở thành Kế hoạch gốc');
@@ -1626,7 +1631,7 @@ function testProjectCreationCarriesCustomTemplateProcedure() {
     assert.equal(result.emptyCustomProjection.progress, 0, 'Thủ tục bổ sung rỗng phải đóng góp một đơn vị chưa hoàn thành vào tiến độ.');
 }
 
-async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
+async function testCreateNewProjectKeepsScheduleUnconfirmed() {
     async function createProject() {
         const { context, elements } = createTrackerContext();
         const input = value => ({ value, files: [] });
@@ -1657,14 +1662,80 @@ async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
 
     const templated = await createProject();
     assert.equal(templated.schedule.mode, 'template');
-    const expectedAnchor = vm.runInContext(
-        'DLegalScheduleTemplate.instantiateScheduleTemplate(DLegalScheduleTemplate.createDefaultScheduleTemplate(), formatDateInputValue(getLocalToday()), { calendar: getProjectCreationScheduleCalendar(formatDateInputValue(getLocalToday())) }).anchorDate',
-        createTrackerContext().context,
-    );
-    assert.equal(templated.startDates['2'], expectedAnchor, 'Tạo dự án phải lấy ngày hiện tại làm mốc chuẩn rồi chuẩn hóa sang ngày làm việc');
+    assert.deepEqual(templated.startDates, {}, 'Dự án mới chưa được tự gán ngày bắt đầu thủ tục.');
+    assert.deepEqual(templated.deadlines, {}, 'Dự án mới chưa được tự gán ngày kết thúc thủ tục.');
+    assert.deepEqual(templated.stepDurations, {}, 'Dự án mới chưa được coi là đã thiết lập thời lượng thực hiện.');
+    assert.equal(templated.startDate, '', 'Dự án mới chưa có ngày bắt đầu dự án.');
     assert.equal(templated.schedule.template.revision, 3);
     assert.deepEqual(templated.schedule.planVersions, [], 'Dự án mới chỉ có Khung tiến độ mẫu, chưa có Baseline');
+    assert.equal(
+        Object.values(templated.schedule.tasks).every(task => !task.plannedStart && !task.plannedFinish),
+        true,
+        'Snapshot mẫu chỉ giữ duration/dependency, không được giả lập lịch đã xác nhận.'
+    );
     assert.equal(templated.startDates['9'], undefined, 'Không được giữ logic cũ tạo hạn cho Bước 9 không tồn tại');
+}
+
+function testProjectScheduleSetupDefaultsAndVersionIntent() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const fresh = {
+            id: 'fresh',
+            workflowStepIds: [1, 2],
+            startDates: {},
+            deadlines: {},
+            schedule: { planVersions: [] }
+        };
+        const planned = {
+            id: 'planned',
+            workflowStepIds: [1, 2],
+            startDates: { 1: '2026-09-01', 2: '2026-09-08' },
+            deadlines: { 1: '2026-09-07', 2: '2026-09-18' },
+            schedule: {
+                baselinePlanId: 'planned_v0',
+                planVersions: [{ id: 'planned_v0', schemaVersion: 2, kind: 'baseline', version: 0 }]
+            }
+        };
+        const unversioned = {
+            id: 'unversioned',
+            workflowStepIds: [1],
+            startDates: { 1: '2026-09-01' },
+            deadlines: { 1: '2026-09-07' },
+            schedule: { planVersions: [] }
+        };
+        return JSON.stringify({
+            freshDefaults: getProjectScheduleSetupDefaults(fresh, '2026-08-29'),
+            unversionedDefaults: getProjectScheduleSetupDefaults(unversioned, '2026-08-29'),
+            plannedDefaults: getProjectScheduleSetupDefaults(planned, '2026-08-29'),
+            freshWithoutBaseline: resolveProjectScheduleVersionIntent(fresh, false),
+            freshBaseline: resolveProjectScheduleVersionIntent(fresh, true),
+            plannedRevision: resolveProjectScheduleVersionIntent(planned, false),
+            plannedRebaseline: resolveProjectScheduleVersionIntent(planned, true)
+        });
+    })()`, context));
+
+    assert.deepEqual(result.freshDefaults, {
+        projectStartDate: '2026-08-29',
+        projectEndDate: '',
+        markAsBaseline: true,
+        hasBaseline: false
+    }, 'Lần thiết lập đầu phải gợi ý ngày bắt đầu nhưng chưa tự xác định ngày kết thúc, đồng thời bật Kế hoạch gốc.');
+    assert.deepEqual(result.unversionedDefaults, {
+        projectStartDate: '2026-09-01',
+        projectEndDate: '2026-09-07',
+        markAsBaseline: false,
+        hasBaseline: false
+    }, 'Sau lần thiết lập đầu, nút Kế hoạch gốc phải mặc định tắt kể cả khi người dùng chưa xác nhận Baseline.');
+    assert.deepEqual(result.plannedDefaults, {
+        projectStartDate: '2026-09-01',
+        projectEndDate: '2026-09-18',
+        markAsBaseline: false,
+        hasBaseline: true
+    }, 'Từ lần chỉnh sửa sau phải giữ khoảng ngày hiện tại và mặc định tắt Kế hoạch gốc.');
+    assert.equal(result.freshWithoutBaseline, null, 'Lần đầu tắt Kế hoạch gốc phải lưu lịch chưa phiên bản hóa, không tạo Revision giả.');
+    assert.deepEqual(result.freshBaseline, { kind: 'baseline', setAsBaseline: true, version: 0 }, 'Lần đầu bật phải xác lập Baseline.');
+    assert.deepEqual(result.plannedRevision, { kind: 'revision', setAsBaseline: false, version: 1 }, 'Lần sau mặc định phải tạo Revision.');
+    assert.deepEqual(result.plannedRebaseline, { kind: 'revision', setAsBaseline: true, version: 1 }, 'Người dùng được chủ động chọn Revision mới làm Kế hoạch gốc mà không xóa lịch sử.');
 }
 
 async function testCreateNewProjectUsesToastWhenMediaUploadFails() {
@@ -5552,6 +5623,16 @@ function testProjectScheduleComparesOnlyBaselineAndLatestRevision() {
 
     vm.runInContext(`(() => {
         const project = projects[0];
+        project.schedule.baselinePlanId = 'project-gantt_v1';
+        window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
+    })()`, Object.assign(context, { __scheduleHost: host }));
+    includes(host.innerHTML, 'data-plan-version="1"', 'Revision được người dùng chọn phải trở thành Kế hoạch gốc hiện hành.');
+    includes(host.innerHTML, 'data-plan-version="2"', 'Revision mới nhất sau Kế hoạch gốc hiện hành vẫn phải được so sánh.');
+    assert.equal(host.innerHTML.includes('data-plan-version="0"'), false, 'Kế hoạch gốc cũ chỉ được giữ trong lịch sử, không tiếp tục dùng để so sánh.');
+
+    vm.runInContext(`(() => {
+        const project = projects[0];
+        project.schedule.baselinePlanId = 'project-gantt_v0';
         project.schedule.planVersions = project.schedule.planVersions.slice(0, 1);
         window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
     })()`, Object.assign(context, { __scheduleHost: host }));
@@ -5618,7 +5699,8 @@ async function run() {
     testProjectCreationScheduleBehavior();
     testDashboardGanttDependencyLinksBehavior();
     testProjectCreationCarriesCustomTemplateProcedure();
-    await testCreateNewProjectAlwaysUsesScheduleTemplate();
+    await testCreateNewProjectKeepsScheduleUnconfirmed();
+    testProjectScheduleSetupDefaultsAndVersionIntent();
     await testCreateNewProjectUsesToastWhenMediaUploadFails();
     testTemplateCascadeProposalBehavior();
     testTemplateCascadeKeepsProjectTemplateSnapshot();

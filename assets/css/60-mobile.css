@@ -3165,10 +3165,15 @@
     }
 
     .tracker-template-revision-field select,
+    .tracker-project-schedule-window input,
     .tracker-schedule-version-summary input,
     .tracker-template-cascade-box .comment-modal-actions button,
     .tracker-schedule-version-box .comment-modal-actions button {
         min-height: var(--control-height-touch);
+    }
+
+    .tracker-project-schedule-window {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .tracker-schedule-version-summary > div {

@@ -608,6 +608,7 @@ async function run() {
     expectedRevision: 1,
     kind: "baseline",
     revisionName: "",
+    setAsBaseline: false,
     directChangeCount: 0,
   });
 
