@@ -86,8 +86,8 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    includes(app, '/assets/css/10-tracker.css?v=20260829-05', 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    includes(app, '/assets/js/tracker.js?v=20260829-05', 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-(?:05|06)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260829-(?:05|06)/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');

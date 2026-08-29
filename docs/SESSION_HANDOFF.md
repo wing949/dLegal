@@ -3,6 +3,13 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Nâng cấp và chuẩn hóa **Gantt So sánh Kế hoạch gốc và Điều chỉnh** (`schedule-manager.js`, `10-tracker.css`, `app.html`):
+  - **Cố định thanh công cụ và chú thích**: Tách thanh topbar (`.plan-comparison-gantt-topbar`) ra ngoài vùng cuộn ngang (`.plan-comparison-gantt-wrap`), gom chung vào container `.plan-comparison-gantt-container`. Khi người dùng kéo trượt ngang timeline, thanh công cụ, bộ chọn thang đo và chú thích luôn được ghim cố định ở đầu biểu đồ, hoàn toàn không bị trượt hay lệch giao diện.
+  - **Hỗ trợ kéo trượt tự do & cuộn ngang con trỏ**: Tích hợp engine kéo trượt pointer drag scroll (`initScheduleGanttPan` với `setPointerCapture`, `onpointermove`) và cuộn ngang `onwheel`, trạng thái con trỏ trực quan `grab`/`grabbing`.
+  - **Bộ lọc thang đo 3 chế độ (Ngày / Tuần / Tháng)**: Chuyển đổi linh hoạt giữa Ngày (28px/ngày nhóm theo Tháng, highlight Thứ/Lễ/Cuối tuần/Hôm nay), Tuần (92px/tuần ISO nhóm theo Tháng với ngày định dạng `dd/MM`), Tháng (144px/tháng nhóm theo Năm).
+  - **Làm gọn các cột thông tin**: Căn chỉnh độ rộng các cột STT (46px), Thủ tục (260px), Số ngày (52px), Bắt đầu (80px), Kết thúc (80px) với các ô STT và Ngày/Số ngày được ghim sticky mép trái, căn giữa và font chữ `var(--font-size-xs)` thanh mảnh, tối ưu diện tích cho timeline Gantt.
+  - **Hiển thị đầy đủ Tên thủ tục**: Tra cứu tự động tên thủ tục chuẩn tiếng Việt thay vì hiển thị fallback "Bước 1", "Bước 2".
+  - **Tăng cỡ chữ tab dự án**: Nâng cỡ chữ của 3 tab thông tin chi tiết dự án (Kết quả thủ tục, So sánh kế hoạch, Nhật ký) lên 14px (`var(--font-size-base)`) in đậm sắc nét.
 - Popup **Điều chỉnh Tiến độ của thủ tục pháp lý** (`tracker.js`, `10-tracker.css`):
   - Tiêu đề đã đổi từ `Áp dụng tiến độ chuẩn?` để phản ánh đúng thao tác điều chỉnh lịch.
   - Ngày bắt đầu/kết thúc luôn hiển thị `dd/MM/yyyy`; dữ liệu lưu/RPC vẫn là ISO `yyyy-MM-dd`. Ô hiển thị và native date picker ẩn đi cùng nhau, do đó định dạng không bị đổi theo cài đặt vùng của máy người dùng.

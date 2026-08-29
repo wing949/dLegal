@@ -214,91 +214,279 @@
         return { baseline, latestRevision };
     }
 
-    function projectScheduleComparisonRange(plans) {
-        const timestamps = plans.flatMap(plan => (plan?.tasks || []).flatMap(task => [
-            isoDayTimestamp(task?.plannedStart),
-            isoDayTimestamp(task?.plannedFinish)
-        ])).filter(Number.isFinite);
-        if (!timestamps.length) return null;
-        const first = Math.min(...timestamps) - DAY_MS;
-        const last = Math.max(...timestamps) + DAY_MS;
-        const dayCount = Math.max(1, Math.round((last - first) / DAY_MS) + 1);
-        return { first, last, dayCount };
+    function parseLocalDate(value) {
+        if (!value) return null;
+        if (value instanceof Date && !isNaN(value.getTime())) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+        const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!match) return null;
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
     }
 
-    function projectScheduleComparisonMonthSegments(range) {
-        if (!range) return [];
-        const firstDate = new Date(range.first);
-        let cursor = Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth(), 1);
-        const segments = [];
-        while (cursor <= range.last) {
-            const date = new Date(cursor);
-            const nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
-            const segmentStart = Math.max(cursor, range.first);
-            const segmentEnd = Math.min(nextMonth - DAY_MS, range.last);
-            const left = ((segmentStart - range.first) / DAY_MS / range.dayCount) * 100;
-            const width = ((segmentEnd - segmentStart) / DAY_MS + 1) / range.dayCount * 100;
-            segments.push({
-                label: `${date.getUTCMonth() + 1}/${date.getUTCFullYear()}`,
-                left,
-                width
-            });
-            cursor = nextMonth;
-        }
-        return segments;
+    function diffDays(d1, d2) {
+        const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+        const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+        return Math.round((utc2 - utc1) / 86400000);
     }
 
-    function projectScheduleComparisonBar(task, plan, range, variant) {
-        const version = Math.max(0, Number(plan?.version) || 0);
-        const planName = planDisplayName(plan);
-        const rowLabel = variant === 'baseline'
-            ? uiText('projectWorkflow.plan.comparisonBaseline', 'Kế hoạch gốc')
-            : planName;
-        if (!task || !range) {
-            return `<div class="plan-comparison-row plan-comparison-row--${variant}" data-plan-version="${version}">
-                <span class="plan-comparison-row-label">${escapeHtml(rowLabel)}</span>
-                <div class="plan-comparison-track"><span class="plan-comparison-missing">${escapeHtml(uiText('schedule.notScheduled', 'Chưa đặt'))}</span></div>
-                <span class="plan-comparison-dates">—</span>
-            </div>`;
+    function addDays(date, days) {
+        const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        result.setDate(result.getDate() + days);
+        return result;
+    }
+
+    function clampPercent(val) {
+        return Math.max(0, Math.min(100, val));
+    }
+
+    function startOfWeek(date) {
+        const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        return start;
+    }
+
+    function endOfWeek(date) {
+        return addDays(startOfWeek(date), 6);
+    }
+
+    function getMonthLabel(date) {
+        return `Tháng ${date.getMonth() + 1}/${date.getFullYear()}`;
+    }
+
+    function getDayLabel(date) {
+        const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        return dayNames[date.getDay()];
+    }
+
+    function formatGanttDate(date) {
+        if (!date) return '—';
+        if (typeof date === 'string') return formatDate(date);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
+    }
+
+    function buildVietnamHolidayMap(years) {
+        const map = new Map();
+        years.forEach(year => {
+            map.set(`${year}-01-01`, 'Tết Dương lịch');
+            map.set(`${year}-04-30`, 'Ngày Giải phóng miền Nam');
+            map.set(`${year}-05-01`, 'Ngày Quốc tế Lao động');
+            map.set(`${year}-09-02`, 'Quốc khánh');
+            map.set(`${year}-09-03`, 'Nghỉ Quốc khánh');
+        });
+        const lunar = {
+            2026: [['2026-02-16','Nghỉ Tết'],['2026-02-17','Tết Nguyên đán'],['2026-02-18','Nghỉ Tết'],['2026-02-19','Nghỉ Tết'],['2026-02-20','Nghỉ Tết'],['2026-04-26','Giỗ Tổ Hùng Vương']],
+            2027: [['2027-02-05','Nghỉ Tết'],['2027-02-06','Tết Nguyên đán'],['2027-02-07','Nghỉ Tết'],['2027-02-08','Nghỉ Tết'],['2027-02-09','Nghỉ Tết'],['2027-04-16','Giỗ Tổ Hùng Vương']]
+        };
+        years.forEach(y => (lunar[y] || []).forEach(([d, n]) => map.set(d, n)));
+        return map;
+    }
+
+    function resolveStepTitle(project, taskId, rawName) {
+        if (rawName && !/^Bước\s+\d+$/i.test(String(rawName).trim())) {
+            return String(rawName).trim();
         }
-        const start = isoDayTimestamp(task.plannedStart);
-        const finish = isoDayTimestamp(task.plannedFinish);
-        if (!Number.isFinite(start) || !Number.isFinite(finish)) {
-            return projectScheduleComparisonBar(null, plan, range, variant);
+        if (rawName === '') {
+            return uiText('projectWorkflow.plan.stepFallback', `Bước ${taskId}`, { id: taskId });
         }
-        const left = Math.max(0, ((start - range.first) / DAY_MS / range.dayCount) * 100);
-        const rawWidth = ((finish - start) / DAY_MS + 1) / range.dayCount * 100;
-        const width = Math.min(100 - left, Math.max(1.2, rawWidth));
-        const duration = Math.max(1, Number(task.durationWorkingDays) || 1);
-        const dateRange = formatRange(task.plannedStart, task.plannedFinish);
-        const taskName = task.name || uiText('projectWorkflow.plan.stepFallback', `Bước ${task.id || ''}`, { id: task.id || '' });
-        const title = `${rowLabel} · ${taskName} · ${dateRange}`;
-        return `<div class="plan-comparison-row plan-comparison-row--${variant}" data-plan-version="${version}">
-            <span class="plan-comparison-row-label" title="${escapeHtml(planName)}">${escapeHtml(rowLabel)}</span>
-            <div class="plan-comparison-track" style="--plan-comparison-divisions:${Math.min(31, range.dayCount)}">
-                <span class="plan-comparison-bar" style="--plan-bar-left:${left.toFixed(4)}%;--plan-bar-width:${width.toFixed(4)}%" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
-                    <span>${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${duration} ngày làm việc`, { count: duration }))}</span>
-                </span>
-            </div>
-            <span class="plan-comparison-dates">${escapeHtml(dateRange)}</span>
-        </div>`;
+        const steps = typeof global.getTrackerSteps === 'function' ? global.getTrackerSteps(project) : [];
+        const matched = steps.find(s => String(s.id) === String(taskId));
+        if (matched) {
+            const title = typeof global.getTrackerStepTitle === 'function'
+                ? global.getTrackerStepTitle(matched)
+                : (matched.title || matched.name);
+            if (title && !/^Bước\s+\d+$/i.test(String(title).trim())) return String(title).trim();
+        }
+        const catalog = global.dLegalProjectWorkflowCatalog;
+        if (catalog?.steps) {
+            const stepDef = catalog.steps.find(s => String(s.id) === String(taskId));
+            if (stepDef?.title) return stepDef.title;
+        }
+        return rawName || uiText('projectWorkflow.plan.stepFallback', `Bước ${taskId}`, { id: taskId });
+    }
+
+    let scheduleGanttScale = 'day';
+    try {
+        const savedScale = localStorage.getItem('schedule_comparison_gantt_scale');
+        if (['day', 'week', 'month'].includes(savedScale)) scheduleGanttScale = savedScale;
+    } catch (_) {}
+
+    function initScheduleGanttPan(wrap) {
+        if (!wrap) return;
+        let isPanning = false;
+        let startX = 0;
+        let startScrollLeft = 0;
+
+        const stopPan = () => {
+            if (!isPanning) return;
+            isPanning = false;
+            wrap.classList.remove('is-panning');
+        };
+
+        wrap.onpointerdown = event => {
+            if (event.button !== 0 || event.target.closest('button, input, select, a, .plan-clear-actual')) return;
+            isPanning = true;
+            startX = event.clientX;
+            startScrollLeft = wrap.scrollLeft;
+            wrap.classList.add('is-panning');
+            wrap.setPointerCapture?.(event.pointerId);
+        };
+
+        wrap.onpointermove = event => {
+            if (!isPanning) return;
+            event.preventDefault();
+            wrap.scrollLeft = startScrollLeft - (event.clientX - startX);
+        };
+
+        wrap.onpointerup = stopPan;
+        wrap.onpointercancel = stopPan;
+        wrap.onlostpointercapture = stopPan;
+
+        wrap.onwheel = event => {
+            if (Math.abs(event.deltaX) > 0) return;
+            if (event.shiftKey || Math.abs(event.deltaY) > 0) {
+                wrap.scrollLeft += event.deltaY;
+            }
+        };
     }
 
     function renderProjectScheduleComparisonGantt(project, baseline, latestRevision) {
         if (!baseline) return '';
-        const visiblePlans = latestRevision ? [baseline, latestRevision] : [baseline];
-        const range = projectScheduleComparisonRange(visiblePlans);
         const baselineTasks = new Map((baseline.tasks || []).map(task => [String(task.id), task]));
         const revisionTasks = new Map((latestRevision?.tasks || []).map(task => [String(task.id), task]));
         const taskIds = [...new Set([...baselineTasks.keys(), ...revisionTasks.keys()])];
-        const monthSegments = projectScheduleComparisonMonthSegments(range).map(segment => `
-            <span style="--plan-month-left:${segment.left.toFixed(4)}%;--plan-month-width:${segment.width.toFixed(4)}%">${escapeHtml(segment.label)}</span>
-        `).join('');
-        const tasks = taskIds.map((taskId, index) => {
+        if (!taskIds.length) {
+            return `<div class="plan-empty-state">${escapeHtml(uiText('projectWorkflow.plan.noProcedure', 'Chưa có thủ tục để hiển thị.'))}</div>`;
+        }
+
+        const allDates = [];
+        taskIds.forEach(id => {
+            const b = baselineTasks.get(id);
+            const r = revisionTasks.get(id);
+            if (b?.plannedStart) allDates.push(parseLocalDate(b.plannedStart));
+            if (b?.plannedFinish) allDates.push(parseLocalDate(b.plannedFinish));
+            if (r?.plannedStart) allDates.push(parseLocalDate(r.plannedStart));
+            if (r?.plannedFinish) allDates.push(parseLocalDate(r.plannedFinish));
+        });
+        const validDates = allDates.filter(Boolean);
+        const today = parseLocalDate(vietnamToday()) || new Date();
+        const fallbackMin = addDays(today, -7);
+        const ganttMin = validDates.length ? new Date(Math.min(...validDates.map(d => d.getTime()))) : fallbackMin;
+        const ganttMax = validDates.length ? new Date(Math.max(...validDates.map(d => d.getTime()))) : addDays(fallbackMin, 120);
+
+        const scale = ['day', 'week', 'month'].includes(scheduleGanttScale) ? scheduleGanttScale : 'day';
+        const startOfMonth = d => new Date(d.getFullYear(), d.getMonth(), 1);
+        const endOfMonth = d => new Date(d.getFullYear(), d.getMonth() + 1, 0);
+
+        let ganttRangeStart, ganttRangeEnd, ganttCellWidth;
+        if (scale === 'month') {
+            ganttRangeStart = startOfMonth(ganttMin);
+            ganttRangeEnd = endOfMonth(ganttMax);
+            ganttCellWidth = 144;
+        } else if (scale === 'week') {
+            ganttRangeStart = startOfWeek(ganttMin);
+            ganttRangeEnd = endOfWeek(ganttMax);
+            ganttCellWidth = 92;
+        } else {
+            ganttRangeStart = addDays(startOfWeek(ganttMin), -2);
+            ganttRangeEnd = addDays(endOfWeek(ganttMax), 4);
+            ganttCellWidth = 28;
+        }
+
+        const ganttTimelineDaySpan = Math.max(1, diffDays(ganttRangeStart, addDays(ganttRangeEnd, 1)));
+        const holidayYears = [ganttRangeStart.getFullYear(), ganttRangeEnd.getFullYear(), ganttRangeEnd.getFullYear() + 1];
+        const holidayMap = buildVietnamHolidayMap(holidayYears);
+        const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
+        const toDateKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const getHolidayName = d => holidayMap.get(toDateKey(d)) || '';
+
+        const getIsoWeek = date => {
+            const value = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const day = value.getUTCDay() || 7;
+            value.setUTCDate(value.getUTCDate() + 4 - day);
+            const yearStart = new Date(Date.UTC(value.getUTCFullYear(), 0, 1));
+            return Math.ceil((((value - yearStart) / 86400000) + 1) / 7);
+        };
+
+        const ganttPeriods = [];
+        if (scale === 'month') {
+            for (let cursor = new Date(ganttRangeStart); cursor <= ganttRangeEnd; cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)) {
+                const isCurrentMonth = cursor.getFullYear() === today.getFullYear() && cursor.getMonth() === today.getMonth();
+                ganttPeriods.push({
+                    start: cursor,
+                    end: endOfMonth(cursor),
+                    label: `Tháng ${cursor.getMonth() + 1}`,
+                    detail: String(cursor.getFullYear()),
+                    className: isCurrentMonth ? 'today' : '',
+                    holiday: ''
+                });
+            }
+        } else if (scale === 'week') {
+            for (let cursor = new Date(ganttRangeStart); cursor <= ganttRangeEnd; cursor = addDays(cursor, 7)) {
+                const weekEnd = addDays(cursor, 6);
+                const isCurrentWeek = today >= cursor && today <= weekEnd;
+                ganttPeriods.push({
+                    start: cursor,
+                    end: weekEnd,
+                    label: `Tuần ${getIsoWeek(cursor)}`,
+                    detail: `${String(cursor.getDate()).padStart(2, '0')}/${String(cursor.getMonth() + 1).padStart(2, '0')}`,
+                    className: isCurrentWeek ? 'today' : '',
+                    holiday: ''
+                });
+            }
+        } else {
+            for (let cursor = new Date(ganttRangeStart); cursor <= ganttRangeEnd; cursor = addDays(cursor, 1)) {
+                const holiday = getHolidayName(cursor);
+                const weekend = isWeekend(cursor);
+                const isTodayDate = diffDays(cursor, today) === 0;
+                const periodClasses = [];
+                if (weekend) periodClasses.push('weekend');
+                if (holiday) periodClasses.push('holiday');
+                if (isTodayDate) periodClasses.push('today');
+
+                ganttPeriods.push({
+                    start: cursor,
+                    end: cursor,
+                    label: getDayLabel(cursor),
+                    detail: String(cursor.getDate()),
+                    className: periodClasses.join(' '),
+                    holiday: holiday || ''
+                });
+            }
+        }
+
+        const ganttDayCount = ganttPeriods.length;
+        const ganttTodayVisible = today >= ganttRangeStart && today <= ganttRangeEnd;
+        const ganttTodayOffset = ((diffDays(ganttRangeStart, today) + 0.5) / ganttTimelineDaySpan) * 100;
+
+        const ganttMonthGroups = scale === 'month'
+            ? ganttPeriods.reduce((groups, period) => {
+                const key = String(period.start.getFullYear());
+                const lastGroup = groups[groups.length - 1];
+                if (lastGroup && lastGroup.key === key) {
+                    lastGroup.span += 1;
+                } else {
+                    groups.push({ key, label: `Năm ${period.start.getFullYear()}`, span: 1 });
+                }
+                return groups;
+            }, [])
+            : ganttPeriods.reduce((groups, period) => {
+                const key = `${period.start.getFullYear()}-${period.start.getMonth()}`;
+                const lastGroup = groups[groups.length - 1];
+                if (lastGroup && lastGroup.key === key) {
+                    lastGroup.span += 1;
+                } else {
+                    groups.push({ key, label: getMonthLabel(period.start), span: 1 });
+                }
+                return groups;
+            }, []);
+
+        const rowsData = taskIds.map((taskId, index) => {
             const baselineTask = baselineTasks.get(taskId);
             const revisionTask = revisionTasks.get(taskId);
             const displayTask = revisionTask || baselineTask || {};
-            const taskName = displayTask.name || uiText('projectWorkflow.plan.stepFallback', `Bước ${taskId}`, { id: taskId });
+            const taskName = resolveStepTitle(project, taskId, displayTask.name);
             const changed = Boolean(latestRevision) && (
                 !baselineTask || !revisionTask
                 || baselineTask.plannedStart !== revisionTask.plannedStart
@@ -311,27 +499,164 @@
                 : uiText('projectWorkflow.plan.actualInProgress', 'Đang thực hiện');
             const canClearActual = canEditWorkspace() && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[taskId]?.actualFinish;
             const changeBadge = latestRevision
-                ? `<span class="plan-comparison-change ${changed ? 'is-changed' : ''}"><i class="fa-solid ${changed ? 'fa-arrow-right-arrow-left' : 'fa-check'}" aria-hidden="true"></i>${escapeHtml(changed ? uiText('projectWorkflow.plan.changed', 'Có thay đổi') : uiText('projectWorkflow.plan.unchanged', 'Không thay đổi'))}</span>`
+                ? `<span class="plan-comparison-change ${changed ? 'is-changed' : ''}"><i class="fa-solid ${changed ? 'fa-arrow-right-arrow-left' : 'fa-check'}" aria-hidden="true"></i>${escapeHtml(changed ? uiText('projectWorkflow.plan.changed', 'Có thay đổi') : uiText('projectWorkflow.plan.unchanged', 'Không đổi'))}</span>`
                 : '';
-            return `<div class="plan-comparison-task">
-                <div class="plan-comparison-task-name"><span>${index + 1}</span><div><strong>${escapeHtml(taskName)}</strong><small>${escapeHtml(actualText)}</small>${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(taskId)}">${escapeHtml(uiText('projectWorkflow.plan.clearActual', 'Xóa ngày'))}</button>` : ''}${changeBadge}</div></div>
-                <div class="plan-comparison-task-lanes">
-                    ${projectScheduleComparisonBar(baselineTask, baseline, range, 'baseline')}
-                    ${latestRevision ? projectScheduleComparisonBar(revisionTask, latestRevision, range, 'revision') : ''}
+
+            // Baseline coordinates
+            let bLeft = 0, bWidth = 0, bDays = 0, bStart = null, bFinish = null;
+            if (baselineTask?.plannedStart && baselineTask?.plannedFinish) {
+                bStart = parseLocalDate(baselineTask.plannedStart);
+                bFinish = parseLocalDate(baselineTask.plannedFinish);
+                if (bStart && bFinish) {
+                    bLeft = clampPercent((diffDays(ganttRangeStart, bStart) / ganttTimelineDaySpan) * 100);
+                    const rawW = (Math.max(1, diffDays(bStart, addDays(bFinish, 1))) / ganttTimelineDaySpan) * 100;
+                    bWidth = Math.max(1.5, Math.min(100 - bLeft, rawW));
+                    bDays = Math.max(1, Number(baselineTask.durationWorkingDays) || diffDays(bStart, bFinish) + 1);
+                }
+            }
+
+            // Revision coordinates
+            let rLeft = 0, rWidth = 0, rDays = 0, rStart = null, rFinish = null;
+            if (revisionTask?.plannedStart && revisionTask?.plannedFinish) {
+                rStart = parseLocalDate(revisionTask.plannedStart);
+                rFinish = parseLocalDate(revisionTask.plannedFinish);
+                if (rStart && rFinish) {
+                    rLeft = clampPercent((diffDays(ganttRangeStart, rStart) / ganttTimelineDaySpan) * 100);
+                    const rawW = (Math.max(1, diffDays(rStart, addDays(rFinish, 1))) / ganttTimelineDaySpan) * 100;
+                    rWidth = Math.max(1.5, Math.min(100 - rLeft, rawW));
+                    rDays = Math.max(1, Number(revisionTask.durationWorkingDays) || diffDays(rStart, rFinish) + 1);
+                }
+            }
+
+            return {
+                taskId, index, taskName, changed, actual, actualText, canClearActual, changeBadge,
+                baselineTask, bStart, bFinish, bLeft, bWidth, bDays,
+                revisionTask, rStart, rFinish, rLeft, rWidth, rDays
+            };
+        });
+
+        const latestName = latestRevision ? planDisplayName(latestRevision) : uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh');
+        const taskCount = rowsData.length;
+
+        return `<div class="plan-comparison-gantt-container">
+            <div class="tracker-chart-gantt-topbar plan-comparison-gantt-topbar">
+                <div class="plan-comparison-scale-group" role="group" aria-label="${escapeHtml(uiText('projectWorkflow.plan.timeScale', 'Thang đo'))}">
+                    <span class="plan-comparison-scale-label"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> ${escapeHtml(uiText('projectWorkflow.plan.timeScaleLabel', 'Thang đo:'))}</span>
+                    <div class="plan-gantt-scale-pills">
+                        <button type="button" class="plan-gantt-scale-pill ${scale === 'day' ? 'is-active' : ''}" data-schedule-scale="day">${escapeHtml(uiText('projectWorkflow.plan.scaleDay', 'Ngày'))}</button>
+                        <button type="button" class="plan-gantt-scale-pill ${scale === 'week' ? 'is-active' : ''}" data-schedule-scale="week">${escapeHtml(uiText('projectWorkflow.plan.scaleWeek', 'Tuần'))}</button>
+                        <button type="button" class="plan-gantt-scale-pill ${scale === 'month' ? 'is-active' : ''}" data-schedule-scale="month">${escapeHtml(uiText('projectWorkflow.plan.scaleMonth', 'Tháng'))}</button>
+                    </div>
                 </div>
-            </div>`;
-        }).join('');
-        const latestName = latestRevision ? planDisplayName(latestRevision) : '';
-        return `<div class="plan-comparison-gantt-scroll" tabindex="0" role="region" aria-label="${escapeHtml(uiText('projectWorkflow.plan.ganttComparison', 'Gantt so sánh Kế hoạch gốc và Revision mới nhất'))}">
-            <div class="plan-comparison-gantt">
-                <div class="plan-comparison-legend">
-                    <span><i class="plan-comparison-legend-bar is-baseline" aria-hidden="true"></i>${escapeHtml(uiText('projectWorkflow.plan.comparisonBaseline', 'Kế hoạch gốc'))}</span>
-                    ${latestRevision ? `<span><i class="plan-comparison-legend-bar is-revision" aria-hidden="true"></i>${escapeHtml(latestName)}</span>` : `<span>${escapeHtml(uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh'))}</span>`}
+                <div class="tracker-chart-gantt-legend">
+                    <span><i class="plan-comparison-legend-bar is-baseline" aria-hidden="true"></i> ${escapeHtml(uiText('projectWorkflow.plan.comparisonBaseline', 'Kế hoạch gốc'))}</span>
+                    <span><i class="plan-comparison-legend-bar is-revision" aria-hidden="true"></i> ${escapeHtml(latestName)}</span>
                 </div>
-                <div class="plan-comparison-axis"><span>${escapeHtml(uiText('projectWorkflow.plan.procedure', 'Thủ tục'))}</span><span>${escapeHtml(uiText('projectWorkflow.plan.planLine', 'Kế hoạch'))}</span><div>${monthSegments}</div><span>${escapeHtml(uiText('projectWorkflow.plan.period', 'Thời gian'))}</span></div>
-                ${tasks || `<div class="plan-empty-state">${escapeHtml(uiText('projectWorkflow.plan.noProcedure', 'Chưa có thủ tục để hiển thị.'))}</div>`}
             </div>
-        </div>`;
+            <div class="tracker-chart-gantt-wrap plan-comparison-gantt-wrap" tabindex="0" role="region" aria-label="${escapeHtml(uiText('projectWorkflow.plan.ganttComparison', 'Gantt so sánh Kế hoạch gốc và Điều chỉnh'))}">
+                <div class="tracker-chart-gantt-table plan-comparison-gantt-table gantt-scale-${scale}" style="--gantt-day-count:${ganttDayCount};--gantt-day-min:${ganttCellWidth}px;--gantt-time-width:${ganttDayCount * ganttCellWidth}px;--gantt-today-offset:${ganttTodayOffset}%;--gantt-task-count:${taskCount};">
+                    <div class="tracker-chart-gantt-head project">${escapeHtml(uiText('projectWorkflow.plan.stt', 'STT'))}</div>
+                    <div class="tracker-chart-gantt-head tasks">${escapeHtml(uiText('projectWorkflow.plan.procedure', 'Thủ tục'))}</div>
+                    <div class="tracker-chart-gantt-head duration">${escapeHtml(uiText('projectWorkflow.plan.workingDaysShort', 'Số ngày'))}</div>
+                    <div class="tracker-chart-gantt-head start">${escapeHtml(uiText('projectWorkflow.plan.start', 'Bắt đầu'))}</div>
+                    <div class="tracker-chart-gantt-head finish">${escapeHtml(uiText('projectWorkflow.plan.finish', 'Kết thúc'))}</div>
+                <div class="tracker-chart-gantt-head timeline">
+                    <div class="tracker-chart-gantt-months">
+                        ${ganttMonthGroups.map(group => `<span style="grid-column: span ${group.span};">${escapeHtml(group.label)}</span>`).join('')}
+                    </div>
+                    <div class="tracker-chart-gantt-days">
+                        ${ganttPeriods.map(period => `
+                            <span class="${period.className}" title="${escapeHtml(period.holiday || `${formatGanttDate(period.start)} - ${formatGanttDate(period.end)}`)}">
+                                <b>${escapeHtml(period.label)}</b>
+                                <em>${escapeHtml(period.detail)}</em>
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="tracker-chart-gantt-project plan-comparison-col">
+                    ${rowsData.map(r => `
+                        <div class="plan-comparison-dual-cell plan-comparison-dual-cell--stt">
+                            <span>${r.index + 1}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="tracker-chart-gantt-tasks plan-comparison-col">
+                    ${rowsData.map(r => `
+                        <div class="plan-comparison-dual-cell plan-comparison-dual-cell--task">
+                            <strong title="${escapeHtml(r.taskName)}">${escapeHtml(r.taskName)}</strong>
+                            <div class="plan-comparison-task-sub">
+                                <small>${escapeHtml(r.actualText)}</small>
+                                ${r.canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(r.taskId)}">${escapeHtml(uiText('projectWorkflow.plan.clearActual', 'Xóa ngày'))}</button>` : ''}
+                                ${r.changeBadge}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="tracker-chart-gantt-meta duration plan-comparison-col">
+                    ${rowsData.map(r => `
+                        <div class="plan-comparison-dual-cell plan-comparison-dual-cell--meta">
+                            <span class="plan-meta-lane is-baseline" title="KH gốc">${r.bDays ? `${r.bDays} ngày` : '—'}</span>
+                            <span class="plan-meta-lane is-revision" title="${escapeHtml(latestName)}">${latestRevision ? (r.rDays ? `${r.rDays} ngày` : '—') : '—'}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="tracker-chart-gantt-meta start plan-comparison-col">
+                    ${rowsData.map(r => `
+                        <div class="plan-comparison-dual-cell plan-comparison-dual-cell--meta">
+                            <span class="plan-meta-lane is-baseline" title="KH gốc: Bắt đầu">${formatGanttDate(r.bStart)}</span>
+                            <span class="plan-meta-lane is-revision" title="${escapeHtml(latestName)}: Bắt đầu">${latestRevision ? formatGanttDate(r.rStart) : '—'}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="tracker-chart-gantt-meta finish plan-comparison-col">
+                    ${rowsData.map(r => `
+                        <div class="plan-comparison-dual-cell plan-comparison-dual-cell--meta">
+                            <span class="plan-meta-lane is-baseline" title="KH gốc: Kết thúc">${formatGanttDate(r.bFinish)}</span>
+                            <span class="plan-meta-lane is-revision" title="${escapeHtml(latestName)}: Kết thúc">${latestRevision ? formatGanttDate(r.rFinish) : '—'}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="tracker-chart-gantt-bars plan-comparison-bars-col">
+                    <div class="tracker-chart-gantt-calendar-bg">
+                        ${ganttPeriods.map(period => `<span class="${period.className}" title="${escapeHtml(period.holiday || '')}"></span>`).join('')}
+                    </div>
+                    ${ganttTodayVisible ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
+                    ${rowsData.map(r => {
+                        const baselineTitle = r.bStart ? `KH gốc · ${r.taskName} · ${r.bDays} ngày (${formatGanttDate(r.bStart)} → ${formatGanttDate(r.bFinish)})` : 'KH gốc: Chưa đặt';
+                        const revisionTitle = latestRevision ? (r.rStart ? `${latestName} · ${r.taskName} · ${r.rDays} ngày (${formatGanttDate(r.rStart)} → ${formatGanttDate(r.rFinish)})` : `${latestName}: Chưa đặt`) : 'Chưa có kế hoạch điều chỉnh';
+                        return `
+                            <div class="plan-comparison-dual-bar-row">
+                                <div class="plan-comparison-bar-lane is-baseline">
+                                    ${r.bStart ? `
+                                        <div class="tracker-chart-gantt-bar is-baseline" data-plan-version="${baseline.version}" style="--left:${r.bLeft.toFixed(4)}%;--width:${r.bWidth.toFixed(4)}%;--fill:100%;" title="${escapeHtml(baselineTitle)}" aria-label="${escapeHtml(baselineTitle)}">
+                                            <i aria-hidden="true"></i>
+                                            <span>${escapeHtml(uiText('projectWorkflow.plan.versionOriginal', 'KH gốc'))} (${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${r.bDays} ngày làm việc`, { count: r.bDays }))})</span>
+                                        </div>
+                                    ` : '<span class="plan-comparison-missing">—</span>'}
+                                </div>
+                                <div class="plan-comparison-bar-lane is-revision">
+                                    ${latestRevision ? (r.rStart ? `
+                                        <div class="tracker-chart-gantt-bar is-revision ${r.changed ? 'is-changed' : ''}" data-plan-version="${latestRevision.version}" style="--left:${r.rLeft.toFixed(4)}%;--width:${r.rWidth.toFixed(4)}%;--fill:100%;" title="${escapeHtml(revisionTitle)}" aria-label="${escapeHtml(revisionTitle)}">
+                                            <i aria-hidden="true"></i>
+                                            <span>${escapeHtml(latestName)} (${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${r.rDays} ngày làm việc`, { count: r.rDays }))})</span>
+                                        </div>
+                                    ` : '<span class="plan-comparison-missing">—</span>') : `
+                                        <span class="plan-comparison-empty-lane">${escapeHtml(uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh'))}</span>
+                                    `}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        </div>
+    </div>`;
     }
 
     function planFromSchedule(project, schedule, version, reason, createdBy) {
@@ -502,6 +827,7 @@
             expectedRevision: versionRevision,
             kind: versionIntent.kind,
             revisionName: versionIntent.revisionName,
+            setAsBaseline: versionIntent.setAsBaseline === true,
             directChangeCount: Math.max(1, Number(proposal.changes?.length) || 0)
         });
         if (!versionResult?.ok || !global.applyDLegalProjectAggregateMutation?.(versionResult)) {
@@ -621,11 +947,16 @@
         const workflowManaged = typeof global.saveStepScheduleDraft === 'function';
         const hasWorkItemPlan = Number(project.schedule?.workItemScheduleRevision || 0) > 0;
         const allActual = completedFinish(project, schedule.tasks);
-        const headerSummary = latest
-            ? `${escapeHtml(uiText('projectWorkflow.plan.deadlineFor', 'Hạn theo'))} ${escapeHtml(planDisplayName(latest))}: <strong>${formatDate(latest.projectFinish)}</strong> · ${escapeHtml(allActual ? uiText('projectWorkflow.plan.actualCompletion', 'Thực tế hoàn thành') : uiText('projectWorkflow.plan.forecast', 'Dự báo tạm tính'))}: <strong>${formatDate(allActual || schedule.forecastProjectFinish)}</strong>`
-            : hasWorkItemPlan
-                ? uiText('projectWorkflow.plan.deadlinesManaged', `Kế hoạch deadline đang được quản lý tại từng thủ tục · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) })
-                : uiText('projectWorkflow.plan.notSavedForecast', `Chưa có kế hoạch đã lưu · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) });
+        const statusLabel = draft
+            ? uiText('projectWorkflow.plan.unsavedChanges', 'Có thay đổi chưa lưu')
+            : (latestRevision
+                ? uiText('projectWorkflow.plan.comparisonStatus', `Kế hoạch gốc + ${planDisplayName(latestRevision)}`, { name: planDisplayName(latestRevision) })
+                : (baseline
+                    ? uiText('projectWorkflow.plan.baselineOnlyStatus', 'Chỉ có Kế hoạch gốc')
+                    : (hasWorkItemPlan
+                        ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Đã chốt deadline')
+                        : uiText('projectWorkflow.plan.notSavedForecast', `Chưa có kế hoạch · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) }))));
+
         const comparisonDelta = baseline && latestRevision
             ? workingDaysBetween(schedule.calendar, baseline.projectFinish, latestRevision.projectFinish, global.ProjectScheduleEngine)
             : 0;
@@ -642,7 +973,6 @@
                         ? uiText('projectWorkflow.plan.earlyVariance', `sớm ${Math.abs(comparisonDelta)} ngày (${Math.abs(comparisonPercent)}%)`, { days: Math.abs(comparisonDelta), percent: Math.abs(comparisonPercent) })
                         : uiText('projectWorkflow.plan.onTimeVariance', 'đúng hạn (0%)');
         const comparisonState = comparisonDelta > 0 ? 'late' : 'on-time';
-        const comparisons = `<span class="plan-variance ${comparisonState}">${latestRevision ? `<b>${escapeHtml(planDisplayName(latestRevision))}:</b> ` : ''}${escapeHtml(comparisonText)}</span>`;
         const draftProposal = pendingProposal(project);
         const latestOutcome = latest ? outcomeFor(latest, schedule, project) : null;
         const startupSuggestion = !plans.length && !hasWorkItemPlan && project.schedule?.planningChoice !== 'manual' && !draftProposal
@@ -651,12 +981,43 @@
         const proposalContent = draftProposal
             ? renderProposalCard(draftProposal, editable)
             : latestOutcome?.delta > 0
-                ? `<section class="plan-proposal-card plan-proposal-card--late"><div><strong>${escapeHtml(uiText('projectWorkflow.plan.forecastProposal', 'Đề xuất điều chỉnh theo thực tế'))}</strong><p>${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustment', `Dự báo hiện tại trễ ${latestOutcome.delta} ngày làm việc so với ${latest.name}.`, { days: latestOutcome.delta, name: planDisplayName(latest) }))} ${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustmentDescription', 'Hệ thống chưa thay đổi lịch; hãy tạo đề xuất để xem các bước cần điều chỉnh.'))}</p></div>${editable ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="forecast-proposal">${escapeHtml(uiText('projectWorkflow.plan.createForecastProposal', 'Tạo đề xuất điều chỉnh'))}</button></div>` : `<p class="plan-proposal-readonly">${escapeHtml(uiText('projectWorkflow.plan.scheduleManageRequired', 'Cần quyền quản lý lịch để tạo đề xuất điều chỉnh.'))}</p>`}</section>`
+                ? `<div class="plan-proposal-compact-strip">
+                    <div class="plan-proposal-strip-text">
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                        <strong>${escapeHtml(uiText('projectWorkflow.plan.forecastProposal', 'Đề xuất điều chỉnh theo thực tế:'))}</strong>
+                        <span>${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustment', `Dự báo hiện tại trễ ${latestOutcome.delta} ngày làm việc so với ${planDisplayName(latest)}.`, { days: latestOutcome.delta, name: planDisplayName(latest) }))} ${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustmentDescription', 'Hệ thống chưa thay đổi lịch; hãy tạo đề xuất để xem các bước cần điều chỉnh.'))}</span>
+                    </div>
+                    ${editable ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary btn-sm plan-proposal-btn" data-plan-action="forecast-proposal"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> ${escapeHtml(uiText('projectWorkflow.plan.createForecastProposal', 'Tạo đề xuất điều chỉnh'))}</button></div>` : `<p class="plan-proposal-readonly">${escapeHtml(uiText('projectWorkflow.plan.scheduleManageRequired', 'Cần quyền quản lý lịch để tạo đề xuất.'))}</p>`}
+                </div>`
                 : '';
+
+        const summaryKpiChips = baseline
+            ? `<div class="plan-kpi-chip-group">
+                <div class="plan-kpi-chip">
+                    <span class="plan-kpi-label">${escapeHtml(uiText('projectWorkflow.plan.baselineDeadline', 'Hạn KH gốc'))}:</span>
+                    <strong class="plan-kpi-val">${formatDate(baseline.projectFinish)}</strong>
+                </div>
+                ${latestRevision ? `
+                    <div class="plan-kpi-chip">
+                        <span class="plan-kpi-label">${escapeHtml(planDisplayName(latestRevision))}:</span>
+                        <strong class="plan-kpi-val">${formatDate(latestRevision.projectFinish)}</strong>
+                    </div>
+                    <div class="plan-kpi-chip plan-kpi-chip--variance ${comparisonState}">
+                        <span class="plan-kpi-label">${escapeHtml(uiText('projectWorkflow.plan.compareWithBaseline', 'Độ lệch'))}:</span>
+                        <strong class="plan-kpi-val">${escapeHtml(comparisonText)}</strong>
+                    </div>
+                ` : ''}
+                <div class="plan-kpi-chip plan-kpi-chip--forecast">
+                    <span class="plan-kpi-label">${escapeHtml(allActual ? uiText('projectWorkflow.plan.actualCompletion', 'Thực tế') : uiText('projectWorkflow.plan.forecast', 'Dự báo'))}:</span>
+                    <strong class="plan-kpi-val">${formatDate(allActual || schedule.forecastProjectFinish)}</strong>
+                </div>
+            </div>`
+            : '';
+
         const historyContent = baseline
             ? renderProjectScheduleComparisonGantt(project, baseline, latestRevision)
             : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>${escapeHtml(hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Kế hoạch deadline đã được chốt') : uiText('projectWorkflow.plan.notConfirmed', 'Chưa có kế hoạch được chốt'))}</strong><p>${escapeHtml(workflowManaged ? uiText('projectWorkflow.plan.managedHint', 'Dùng Sửa kế hoạch và Lưu lịch tại thủ tục đang mở để quản lý đồng thời lịch thủ tục và deadline từng đầu việc.') : uiText('projectWorkflow.plan.commitCurrent', 'Chốt lịch hiện tại thành Kế hoạch ban đầu để theo dõi các lần điều chỉnh và kết quả thực tế.'))}</p></div></div>`;
-        const summaryContent = baseline ? `<div class="plan-summary ${latestRevision ? '' : 'plan-summary--baseline-only'}"><div><span>${escapeHtml(uiText('projectWorkflow.plan.baselineDeadline', 'Hạn Kế hoạch gốc'))}</span><strong>${formatDate(baseline.projectFinish)}</strong></div>${latestRevision ? `<div><span>${escapeHtml(uiText('projectWorkflow.plan.latestRevisionDeadline', 'Hạn Revision mới nhất'))}</span><strong>${formatDate(latestRevision.projectFinish)}</strong></div><div class="plan-variance-list"><span>${escapeHtml(uiText('projectWorkflow.plan.compareWithBaseline', 'So với Kế hoạch gốc'))}</span>${comparisons}</div>` : ''}</div>` : '';
+
         const planTools = workflowManaged
             ? `<span class="plan-draft-status">${escapeHtml(uiText('projectWorkflow.plan.toolsStoredAbove', 'Lưu tại thủ tục phía trên'))}</span>`
             : editable
@@ -664,10 +1025,20 @@
                 : '';
 
         host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-head"><div><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'So sánh kế hoạch gốc và điều chỉnh'))}</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(draft ? uiText('projectWorkflow.plan.unsavedChanges', 'Có thay đổi chưa lưu') : (latestRevision ? uiText('projectWorkflow.plan.comparisonStatus', `Kế hoạch gốc + ${planDisplayName(latestRevision)}`, { name: planDisplayName(latestRevision) }) : baseline ? uiText('projectWorkflow.plan.baselineOnlyStatus', 'Chỉ có Kế hoạch gốc') : hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Đã chốt deadline') : uiText('projectWorkflow.plan.noPlanStatus', 'Chưa chốt kế hoạch')))}</span>${planTools}</div></div>
-            ${summaryContent}
-            ${startupSuggestion}
-            ${proposalContent}
+            <div class="project-schedule-compact-header">
+                <div class="project-schedule-topline">
+                    <div class="project-schedule-title-area">
+                        <h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'So sánh kế hoạch gốc và điều chỉnh'))}</h3>
+                        <span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(statusLabel)}</span>
+                    </div>
+                    ${summaryKpiChips}
+                    <div class="project-schedule-tools">
+                        ${planTools}
+                    </div>
+                </div>
+                ${startupSuggestion}
+                ${proposalContent}
+            </div>
             ${historyContent}
         </section>`;
 
@@ -707,6 +1078,23 @@
             global.saveProjectsState?.();
             global.selectProject?.(project.id);
         }));
+
+        host.querySelectorAll('[data-schedule-scale]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.preventDefault();
+                const scale = button.dataset.scheduleScale;
+                if (['day', 'week', 'month'].includes(scale)) {
+                    scheduleGanttScale = scale;
+                    try { localStorage.setItem('schedule_comparison_gantt_scale', scale); } catch (_) {}
+                    render(project, host, Engine);
+                }
+            });
+        });
+
+        const comparisonGanttWrap = host.querySelector('.plan-comparison-gantt-wrap');
+        if (comparisonGanttWrap) {
+            initScheduleGanttPan(comparisonGanttWrap);
+        }
     }
 
     function recordActualCompletion(project, stepId) {

@@ -10828,7 +10828,7 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
     const hasBaseline = plans.some(plan => plan.kind === 'baseline' || Number(plan.version) === 0);
     const nextVersion = plans.reduce((highest, plan) => Math.max(highest, Number(plan.version) || 0), 0) + 1;
     if (typeof document === 'undefined' || !document.body?.appendChild) {
-        return Promise.resolve({ kind: hasBaseline ? 'revision' : 'baseline', revisionName: '', version: hasBaseline ? nextVersion : 0 });
+        return Promise.resolve({ kind: hasBaseline ? 'revision' : 'baseline', revisionName: '', version: hasBaseline ? nextVersion : 0, setAsBaseline: !hasBaseline });
     }
     let modal = document.getElementById('trackerScheduleVersionModal');
     if (!modal) {
@@ -10850,6 +10850,12 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
                         <div><dt>Số mốc bị ảnh hưởng</dt><dd class="tracker-schedule-affected-count"></dd></div>
                         <div><dt>Ngày lưu</dt><dd class="tracker-schedule-save-date"></dd></div>
                     </dl>
+                    <label class="tracker-baseline-toggle" for="trackerScheduleBaselineToggle" data-version-baseline-row hidden>
+                        <span class="tracker-baseline-toggle__summary">
+                            <span class="tracker-baseline-toggle__heading"><strong>Đây có phải là Kế hoạch gốc/Ban đầu không?</strong><input id="trackerScheduleBaselineToggle" type="checkbox" role="switch"></span>
+                            <small>Bật để ghi nhận Revision này là Kế hoạch gốc hiện hành của dự án.</small>
+                        </span>
+                    </label>
                 </div>
                 <div class="comment-modal-actions">
                     <button type="button" class="comment-secondary-btn" data-schedule-version-action="cancel">Hủy</button>
@@ -10867,10 +10873,12 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
     const affectedCountElement = modal.querySelector?.('.tracker-schedule-affected-count');
     const saveDateElement = modal.querySelector?.('.tracker-schedule-save-date');
     const nameInput = modal.querySelector?.('#trackerScheduleRevisionName');
+    const baselineToggle = modal.querySelector?.('#trackerScheduleBaselineToggle');
+    const baselineRow = modal.querySelector?.('[data-version-baseline-row]');
     const confirmButton = modal.querySelector?.('[data-schedule-version-action="confirm"]');
     if (!titleElement || !messageElement || !summaryElement || !codeElement || !directCountElement
         || !affectedCountElement || !saveDateElement || !nameInput || !confirmButton) {
-        return Promise.resolve({ kind, revisionName: '', version: hasBaseline ? nextVersion : 0 });
+        return Promise.resolve({ kind, revisionName: '', version: hasBaseline ? nextVersion : 0, setAsBaseline: !hasBaseline });
     }
     titleElement.textContent = hasBaseline
         ? 'LƯU THAY ĐỔI TIẾN ĐỘ'
@@ -10880,6 +10888,8 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
         : 'Bạn có muốn sử dụng tiến độ hiện tại làm Kế hoạch gốc (Baseline) của dự án? Sau khi xác nhận, các thay đổi về sau sẽ được ghi nhận thành Revision để so sánh.';
     summaryElement.hidden = !hasBaseline;
     modal.querySelectorAll('[data-version-row]').forEach(row => row.hidden = !hasBaseline);
+    if (baselineRow) baselineRow.hidden = !hasBaseline;
+    if (baselineToggle) baselineToggle.checked = false;
     codeElement.textContent = `R${nextVersion}`;
     directCountElement.textContent = `${Math.max(0, Number(directChangeCount) || 0)} mốc`;
     affectedCountElement.textContent = `${Math.max(0, Number(affectedMilestoneCount) || 0)} mốc`;
@@ -10922,7 +10932,8 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
         confirmButton.onclick = () => finish({
             kind,
             revisionName: hasBaseline ? String(nameInput.value || '').trim() : '',
-            version: hasBaseline ? nextVersion : 0
+            version: hasBaseline ? nextVersion : 0,
+            setAsBaseline: hasBaseline ? baselineToggle?.checked === true : true
         });
         modal.onclick = event => { if (event.target === modal) finish(null); };
         modal.addEventListener('keydown', onKeydown);
