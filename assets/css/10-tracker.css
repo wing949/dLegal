@@ -7773,14 +7773,29 @@
 .plan-comparison-gantt-topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    justify-content: flex-end;
+    gap: 16px;
     padding: 6px 12px;
     background: var(--card-bg);
     border-bottom: 1px solid var(--panel-border);
     width: 100%;
     box-sizing: border-box;
     flex-shrink: 0;
+}
+
+.plan-comparison-gantt-topbar .tracker-chart-gantt-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.plan-comparison-gantt-topbar .tracker-chart-gantt-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .plan-comparison-gantt-wrap {
@@ -7801,13 +7816,14 @@
     cursor: grabbing !important;
 }
 
-.plan-comparison-scale-group {
+.plan-gantt-scale-selector {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
 }
 
-.plan-comparison-scale-label {
+.plan-gantt-scale-label {
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
     color: var(--text-secondary);
@@ -7852,8 +7868,8 @@
 }
 
 .plan-comparison-legend-bar {
-    width: 18px;
-    height: 8px;
+    width: 14px;
+    height: 6px;
     flex: 0 0 auto;
     display: inline-block;
     border-radius: var(--radius-pill);
