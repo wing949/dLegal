@@ -8935,12 +8935,45 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
 
 .tracker-template-cascade-box,
 .tracker-schedule-version-box {
-    width: min(560px, 100%);
+    width: min(540px, 100%);
+}
+
+.tracker-template-cascade-box .comment-modal-head {
+    padding: 10px 16px;
+    align-items: center;
+}
+
+.tracker-template-cascade-box .comment-modal-head strong {
+    font-size: var(--font-size-base);
+    margin-bottom: 1px;
+}
+
+.tracker-template-cascade-box .comment-modal-head span {
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    line-height: 1.2;
 }
 
 .tracker-template-cascade-box .comment-modal-body {
+    padding: 12px 16px;
     display: grid;
     gap: var(--space-2);
+}
+
+.tracker-template-cascade-box .comment-modal-actions {
+    padding: 8px 16px 10px;
+    gap: 8px;
+    border-top: 1px solid var(--panel-border);
+}
+
+.tracker-template-cascade-box .comment-secondary-btn,
+.tracker-template-cascade-box .comment-primary-btn {
+    height: var(--control-height-md);
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
 }
 
 .tracker-schedule-version-box .comment-modal-body {
@@ -8950,6 +8983,9 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
 
 .tracker-template-cascade-message {
     margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    line-height: var(--line-height-normal);
 }
 
 .tracker-template-revision-field {

@@ -13,7 +13,10 @@
   - **Khắc phục lỗi hiển thị tiêu đề Tháng ở đầu biểu đồ Gantt**:
     - Căn chỉnh mốc bắt đầu `ganttRangeStart` đồng bộ về `startOfWeek(ganttMin)` (Thứ 2), loại bỏ phần ngày lẻ của tháng trước gây co ép cột tháng đầu tiên.
     - Bổ sung định dạng nhãn tháng thông minh dựa trên độ rộng cột `span` và thêm `white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` ngăn chặn hoàn toàn việc rớt dòng / tràn viền chữ.
-  - **Chuẩn hóa ô nhập Thông tin mốc tiến độ điều chỉnh trong Popup**:
+  - **Chuẩn hóa & Làm gọn Popup Điều chỉnh tiến độ**:
+    - Thu gọn vùng tiêu đề (`.comment-modal-head`: 10px 16px) và vùng nút hành động footer (`.comment-modal-actions`: 8px 16px 10px), loại bỏ khoảng trống thừa.
+    - Bổ sung bộ **Gợi ý nhanh 6 lý do điều chỉnh** (`.tracker-note-suggestions-list`) dàn đều dạng lưới 3 cột cân xứng (`grid-template-columns: repeat(3, 1fr)`), tự động điền vào ô ghi chú khi click.
+    - Tích hợp **Cảnh báo thiếu Kế hoạch gốc** (`.tracker-baseline-missing-warning`): Khi dự án chưa có Baseline, hiển thị cảnh báo giải thích rõ ràng lý do cần thiết lập mốc chuẩn cho dự án.
     - Tích hợp chuẩn form control `--control-height-md: 38px`, single sharp focus ring và dòng hướng dẫn 1 dòng gọn gàng, đồng bộ phong cách với toàn bộ hệ thống.
   - **Tạo Revision kế hoạch dự án (`R1`, `R2`...) cho MỌI bước thủ tục (Bước 1–8)**:
     - Sửa `resolveProjectScheduleVersionIntent` và `saveStepScheduleDraft`: Khi dự án đã có Baseline, mọi thao tác điều chỉnh lịch ở bất kỳ bước nào (1 đến 8) đều được ghi nhận tạo Revision kế hoạch dự án (`R1`, `R2`...) với ghi chú mốc điều chỉnh tương ứng, giúp tab "So sánh kế hoạch gốc và điều chỉnh" phản ánh đúng và đủ tất cả các đợt thay đổi.
