@@ -7787,7 +7787,7 @@
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     color: var(--text-secondary);
     white-space: nowrap;
 }
@@ -7868,19 +7868,21 @@
 }
 
 .plan-comparison-legend-bar {
-    width: 14px;
-    height: 6px;
+    width: 16px;
+    height: 7px;
     flex: 0 0 auto;
     display: inline-block;
     border-radius: var(--radius-pill);
 }
 
 .plan-comparison-legend-bar.is-baseline {
-    background: #64748b;
+    background: var(--accent-blue, #2563eb);
+    opacity: 0.82;
 }
 
 .plan-comparison-legend-bar.is-revision {
-    background: var(--accent-blue);
+    background: var(--accent-green, #16a34a);
+    opacity: 0.82;
 }
 
 .plan-comparison-gantt-table {
@@ -8060,11 +8062,11 @@
 }
 
 .plan-meta-lane.is-baseline {
-    color: var(--text-secondary);
+    color: var(--accent-blue, #2563eb);
 }
 
 .plan-meta-lane.is-revision {
-    color: var(--accent-blue);
+    color: var(--accent-green, #16a34a);
 }
 
 .plan-comparison-bars-col {
@@ -8100,14 +8102,14 @@
 }
 
 .tracker-chart-gantt-bar.is-baseline {
-    background: color-mix(in srgb, #64748b 24%, var(--panel-bg));
-    border: 1px solid color-mix(in srgb, #64748b 60%, transparent);
-    box-shadow: 0 2px 6px rgba(100, 116, 139, 0.12);
+    background: color-mix(in srgb, var(--accent-blue, #2563eb) 20%, var(--panel-bg));
+    border: 1px solid color-mix(in srgb, var(--accent-blue, #2563eb) 70%, transparent);
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+    opacity: 0.82;
 }
 
 .tracker-chart-gantt-bar.is-baseline i {
-    background: linear-gradient(90deg, #64748b, #475569);
-    opacity: 0.8;
+    background: linear-gradient(90deg, #3b82f6, #1d4ed8);
 }
 
 .tracker-chart-gantt-bar.is-baseline span {
@@ -8120,17 +8122,18 @@
 }
 
 .tracker-chart-gantt-bar.is-revision {
-    background: color-mix(in srgb, var(--accent-blue) 25%, var(--panel-bg));
-    border: 1px solid var(--accent-blue);
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+    background: color-mix(in srgb, var(--accent-green, #16a34a) 20%, var(--panel-bg));
+    border: 1px solid color-mix(in srgb, var(--accent-green, #16a34a) 70%, transparent);
+    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.15);
+    opacity: 0.82;
 }
 
 .tracker-chart-gantt-bar.is-revision i {
-    background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+    background: linear-gradient(90deg, #22c55e, #15803d);
 }
 
 .tracker-chart-gantt-bar.is-revision.is-changed i {
-    background: linear-gradient(90deg, #f59e0b, #d97706);
+    background: linear-gradient(90deg, #22c55e, #15803d);
 }
 
 .tracker-chart-gantt-bar.is-revision span {
