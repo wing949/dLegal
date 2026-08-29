@@ -3,6 +3,10 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Thay thế icon Header bằng Logo DINCO (`app.html`, `00-base.css`, `50-workflow-theme.css`, `60-mobile.css`):
+  - Thay thế icon chiếc cân cũ bằng Logo DINCO (`/assets/images/logo-dinco.png`).
+  - Thiết kế logo không viền (borderless, transparent background), hiển thị tự nhiên và liền mạch trên thanh header.
+  - Tối ưu kích thước hiển thị cân đối (+10% chiều cao, 35px trên Desktop và 26px trên Mobile) giúp bộ nhận diện thương hiệu rõ nét, đồng bộ với tiêu đề và thanh công cụ.
 - Luồng thiết lập Kế hoạch gốc/Ban đầu (`tracker.js`, `projects.js`, `work-item-schedules.js`, `schedule-manager.js`):
   - Dự án mới chỉ giữ khung Mẫu tiến độ gồm thời lượng và dependency; chưa tự sinh ngày thực hiện, Baseline hoặc Revision.
   - Popup `Áp dụng tiến độ chuẩn?` nhận Ngày bắt đầu/Ngày kết thúc dự án và lựa chọn Kế hoạch gốc. Lần thiết lập đầu bật sẵn; các lần sau mặc định tắt nhưng người dùng vẫn có thể chọn Revision mới làm Baseline hiện hành.

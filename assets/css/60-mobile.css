@@ -37,7 +37,7 @@
 
     .header-home-link .header-logo {
         width: auto;
-        height: 32px;
+        height: 35px;
         padding: 0;
         background: transparent;
         border: none;
@@ -46,7 +46,7 @@
 
     .header-home-link .header-logo img,
     .header-logo-img {
-        height: 24px;
+        height: 26px;
         width: auto;
     }
 

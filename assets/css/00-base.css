@@ -141,7 +141,7 @@
 
         .header-home-link .header-logo {
             width: auto;
-            height: 38px;
+            height: 42px;
             padding: 0;
             background: transparent;
             border: none;
@@ -152,7 +152,7 @@
 
         .header-home-link .header-logo img,
         .header-logo-img {
-            height: 32px;
+            height: 35px;
             width: auto;
             max-width: 100%;
             object-fit: contain;
