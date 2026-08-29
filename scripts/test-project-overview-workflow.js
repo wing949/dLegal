@@ -86,8 +86,8 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    includes(app, '/assets/css/10-tracker.css?v=20260829-04', 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    includes(app, '/assets/js/tracker.js?v=20260829-04', 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    includes(app, '/assets/css/10-tracker.css?v=20260829-05', 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    includes(app, '/assets/js/tracker.js?v=20260829-05', 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -201,6 +201,8 @@ function testContracts() {
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'Điều chỉnh Tiến độ của thủ tục pháp lý', 'Popup chỉnh lịch phải có tiêu đề phản ánh đúng nghiệp vụ.');
+    includes(tracker, '<span>Ngày bắt đầu</span><span class="tracker-template-date-picker">', 'Popup chỉnh lịch phải dùng nhãn Ngày bắt đầu.');
+    includes(tracker, '<span>Ngày kết thúc</span><span class="tracker-template-date-picker">', 'Popup chỉnh lịch phải dùng nhãn Ngày kết thúc.');
     includes(tracker, 'id="trackerProjectScheduleStart" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"', 'Ngày bắt đầu trong popup phải hiển thị theo dd/MM/yyyy.');
     includes(tracker, 'id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"', 'Ngày kết thúc trong popup phải hiển thị theo dd/MM/yyyy.');
     includes(tracker, 'id="trackerProjectScheduleStartNative" type="date"', 'Ngày bắt đầu phải giữ input ISO kỹ thuật để mở lịch.');
@@ -1729,7 +1731,7 @@ function testProjectScheduleSetupDefaultsAndVersionIntent() {
         return JSON.stringify({
             freshDefaults: getProjectScheduleSetupDefaults(fresh, '2026-08-29'),
             unversionedDefaults: getProjectScheduleSetupDefaults(unversioned, '2026-08-29'),
-            plannedDefaults: getProjectScheduleSetupDefaults(planned, '2026-08-29'),
+            plannedDefaults: getProjectScheduleSetupDefaults(planned, '1', '2026-08-29'),
             freshWithoutBaseline: resolveProjectScheduleVersionIntent(fresh, false),
             freshBaseline: resolveProjectScheduleVersionIntent(fresh, true),
             plannedRevision: resolveProjectScheduleVersionIntent(planned, false),
@@ -1751,10 +1753,10 @@ function testProjectScheduleSetupDefaultsAndVersionIntent() {
     }, 'Sau lần thiết lập đầu, nút Kế hoạch gốc phải mặc định tắt kể cả khi người dùng chưa xác nhận Baseline.');
     assert.deepEqual(result.plannedDefaults, {
         projectStartDate: '2026-09-01',
-        projectEndDate: '2026-09-18',
+        projectEndDate: '2026-09-07',
         markAsBaseline: false,
         hasBaseline: true
-    }, 'Từ lần chỉnh sửa sau phải giữ khoảng ngày hiện tại và mặc định tắt Kế hoạch gốc.');
+    }, 'Popup phải lấy đúng ngày hiện tại của thủ tục đang sửa, không lấy nhầm ngày kết thúc toàn dự án.');
     assert.equal(result.freshWithoutBaseline, null, 'Lần đầu tắt Kế hoạch gốc phải lưu lịch chưa phiên bản hóa, không tạo Revision giả.');
     assert.deepEqual(result.freshBaseline, { kind: 'baseline', setAsBaseline: true, version: 0 }, 'Lần đầu bật phải xác lập Baseline.');
     assert.deepEqual(result.plannedRevision, { kind: 'revision', setAsBaseline: false, version: 1 }, 'Lần sau mặc định phải tạo Revision.');

@@ -6,6 +6,7 @@
 - Popup **Điều chỉnh Tiến độ của thủ tục pháp lý** (`tracker.js`, `10-tracker.css`):
   - Tiêu đề đã đổi từ `Áp dụng tiến độ chuẩn?` để phản ánh đúng thao tác điều chỉnh lịch.
   - Ngày bắt đầu/kết thúc luôn hiển thị `dd/MM/yyyy`; dữ liệu lưu/RPC vẫn là ISO `yyyy-MM-dd`. Ô hiển thị và native date picker ẩn đi cùng nhau, do đó định dạng không bị đổi theo cài đặt vùng của máy người dùng.
+  - Hai ngày trong popup là ngày của **thủ tục đang sửa**, lấy trực tiếp từ `startDates[stepId]` và `deadlines[stepId]`; tuyệt đối không dùng ngày kết thúc của toàn dự án làm giá trị hiển thị. Khi áp dụng Mẫu tiến độ, lịch các thủ tục còn lại được tính từ thủ tục mốc sau khi lưu.
   - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
   - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
 - Thay thế icon Header bằng Logo DINCO (`app.html`, `00-base.css`, `50-workflow-theme.css`, `60-mobile.css`):
