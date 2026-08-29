@@ -9,10 +9,10 @@
   - Hai ngày trong popup là ngày của **thủ tục đang sửa**, lấy trực tiếp từ `startDates[stepId]` và `deadlines[stepId]`; tuyệt đối không dùng ngày kết thúc của toàn dự án làm giá trị hiển thị. Khi áp dụng Mẫu tiến độ, lịch các thủ tục còn lại được tính từ thủ tục mốc sau khi lưu.
   - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
   - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
-- Tối ưu tỷ lệ chiều cao và giãn hàng 2 thẻ Tổng quan Dashboard (`assets/css/10-tracker.css`, `scripts/test-project-overview-workflow.js`):
-  - Phân bổ lại chiều cao lưới của cột bên phải (`.tracker-chart-focus-side`): Chuyển từ tỷ lệ cứng 50%/50% (`repeat(2, minmax(0, 1fr))`) sang `grid-template-rows: auto minmax(0, 1fr)`.
-  - **Thẻ Điểm nghẽn dự án (trên)**: Co gọn chiều cao theo nội dung thực tế (Donut chart 106px, khoảng cách giữa 4 dòng chú giải giảm xuống `5px`), xóa bỏ hiện tượng thừa khoảng trắng hay giãn hàng rỗng.
-  - **Thẻ Lịch sắp tới (3 mục) (dưới)**: Tăng chiều cao và không gian đọc thoải mái. Giãn cách mỗi sự kiện (`padding: 8px 0`), nâng kích thước hộp ngày tháng lên `36px × 36px` với số ngày to rõ, tiêu đề thủ tục dùng cỡ chữ chuẩn `var(--font-size-sm)` (13px, font-weight 600) nổi bật, tên dự án màu phụ `var(--font-size-xs)` (12px, line-height 1.35) hiển thị thoáng đãng và dễ theo dõi.
+- Tối ưu tỷ lệ chiều cao, độ giãn hàng và cỡ chữ 2 thẻ Tổng quan Dashboard (`assets/css/10-tracker.css`, `scripts/test-project-overview-workflow.js`):
+  - Phân bổ lại chiều cao lưới của cột bên phải (`.tracker-chart-focus-side`): Chuyển từ tỷ lệ cứng 50%/50% sang `grid-template-rows: auto minmax(0, 1fr)`.
+  - **Thẻ Điểm nghẽn dự án (trên)**: Donut chart đường kính 104px, danh sách 4 điểm nghẽn dùng `justify-content: space-between; height: 104px` phân bổ đều và cân đối từ mép trên đến mép dưới mà không làm tăng chiều cao tổng thể của thẻ.
+  - **Thẻ Lịch sắp tới (3 mục) (dưới)**: Tinh chỉnh cỡ chữ chuẩn (`var(--font-size-sm)` 13px cho tiêu đề thủ tục và `var(--font-size-xs)` 12px cho tên dự án), hộp ngày `34px × 34px`, khoảng giãn dòng `padding: 5px 0; gap: 9px;` giúp hiển thị trọn vẹn cả 3 mục (bao gồm mục thứ 3 `2/10`) mà không bị cắt mép dưới hay tràn khung.
 - Đồng bộ Logo DINCO và Tiêu đề chuẩn trên thanh Header Quản trị hệ thống (`admin-users.html`, `assets/css/auth-portal.css`):
   - Thay thế icon chiếc cân cũ bằng Logo DINCO không viền (`/assets/images/logo-dinco.png`) với chiều cao `35px` (desktop), `26px` (mobile).
   - Đồng bộ tiêu đề cấp 1 và cấp 2 giống hệt trang chính: `Thông tin pháp lý dự án đầu tư xây dựng` và `Quản lý văn bản, quy trình, tiến độ và cảnh báo pháp lý dự án`.
