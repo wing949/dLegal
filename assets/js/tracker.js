@@ -7604,8 +7604,8 @@ function renderPriorityActionCenter() {
             ? `${row.activeStep.title}: ${row.firstTask?.task || trackerLifecycleText('tracker.priority.stepTaskFallback', 'Rà soát hồ sơ bước hiện tại')}`
             : trackerLifecycleText('tracker.priority.taskFallback', 'Rà soát hồ sơ');
         return `
-                    <tr role="button" tabindex="0" onclick="selectProject(${row.proj.id})"
-                        onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${row.proj.id}); }">
+                    <tr role="button" tabindex="0" onclick="selectProject(${getInlineJavaScriptLiteral(row.proj.id)})"
+                        onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${getInlineJavaScriptLiteral(row.proj.id)}); }">
                         <td><span class="status-badge ${getStatusBadgeClass(row.status)}">${urgency}</span></td>
                         <td><strong>${escapeHtml(row.proj.name)}</strong></td>
                         <td>${renderTaskCell(taskText)}</td>
