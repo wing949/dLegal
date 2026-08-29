@@ -13,6 +13,8 @@
     - Thu gọn khung `.pwi-date-picker` bên trong `.pwi-deadline-editor` còn 100px (chiều cao 26px, font size `var(--font-size-xs)`), hiển thị trọn vẹn `dd/MM/yyyy` không bị tràn viền.
   - **Căn giữa nội dung cột Deadline**:
     - Thiết lập `text-align: center;` cho `.pwi-work-deadline-cell` và `justify-items: center; text-align: center;` cho `.pwi-deadline-display`, giúp ngày deadline và nhãn trạng thái hạn (ví dụ: *Trễ 14 ngày*) căn giữa đồng bộ với tiêu đề cột.
+  - **Bỏ thẻ gợi ý mẫu tiến độ ("Chưa có kế hoạch / Dùng mẫu làm gợi ý")**:
+    - Loại bỏ thẻ gợi ý khởi tạo mẫu (`renderTemplateSuggestionCard`) trong tab *So sánh kế hoạch gốc và điều chỉnh*, giúp giao diện sạch sẽ, tập trung trực tiếp vào biểu đồ và trạng thái kế hoạch.
   - **Đồng bộ hóa điều hướng Tab & Bước thủ tục**:
     - Đảm bảo chuyển đổi qua lại giữa các bước thủ tục và các tab *Kết quả*, *So sánh kế hoạch*, *Nhật ký* luôn cố định đúng dự án Freetex mà không nhảy sang dự án khác.
 - **Hoàn thiện & Tinh chỉnh giao diện Phân hệ Quản lý Tiến độ & So sánh Kế hoạch** (`assets/js/tracker.js`, `assets/js/schedule-manager.js`, `assets/css/10-tracker.css`, `app.html`):
