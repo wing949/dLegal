@@ -10249,6 +10249,7 @@ async function showTemplateCascadeChoice(project, stepId) {
                 nativeInput.value = formatDateInputValue(parsed);
                 return true;
             };
+            displayInput?.addEventListener('input', () => syncDateValue(displayInput.value));
             displayInput?.addEventListener('change', () => syncDateValue(displayInput.value));
             nativeInput?.addEventListener('change', () => syncDateValue(nativeInput.value));
             pickerButton?.addEventListener('click', () => {

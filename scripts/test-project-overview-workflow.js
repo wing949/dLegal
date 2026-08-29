@@ -86,8 +86,8 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    includes(app, '/assets/css/10-tracker.css?v=20260829-03', 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    includes(app, '/assets/js/tracker.js?v=20260829-03', 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    includes(app, '/assets/css/10-tracker.css?v=20260829-04', 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    includes(app, '/assets/js/tracker.js?v=20260829-04', 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -205,6 +205,7 @@ function testContracts() {
     includes(tracker, 'id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"', 'Ngày kết thúc trong popup phải hiển thị theo dd/MM/yyyy.');
     includes(tracker, 'id="trackerProjectScheduleStartNative" type="date"', 'Ngày bắt đầu phải giữ input ISO kỹ thuật để mở lịch.');
     includes(tracker, 'id="trackerProjectScheduleEndNative" type="date"', 'Ngày kết thúc phải giữ input ISO kỹ thuật để mở lịch.');
+    includes(tracker, "displayInput?.addEventListener('input', () => syncDateValue(displayInput.value));", 'Khi gõ ngày, giá trị ISO kỹ thuật phải đồng bộ ngay với ngày hiển thị.');
     includes(agentRules, '**Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.', 'Rules chung phải khóa định dạng ngày Việt Nam.');
     includes(uiRules, '**Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.', 'Rules UI phải khóa định dạng ngày Việt Nam.');
     includes(tracker, 'tracker-baseline-toggle__heading', 'Nút gạt Kế hoạch gốc phải nằm cạnh câu hỏi để nhận biết trực quan.');
