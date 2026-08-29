@@ -915,7 +915,7 @@
         document.documentElement.setAttribute('data-theme', currentTheme);
         updateThemeUI();
 
-        document.getElementById('themeBtn').addEventListener('click', () => {
+        document.getElementById('themeBtn')?.addEventListener('click', () => {
             currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', currentTheme);
             localStorage.setItem('theme', currentTheme);
@@ -925,6 +925,7 @@
         function updateThemeUI() {
             const themeIcon = document.getElementById('themeIcon');
             const themeText = document.getElementById('themeText');
+            if (!themeIcon) return;
             if (currentTheme === 'dark') {
                 themeIcon.className = 'fa-solid fa-sun';
                 if (themeText) themeText.innerText = 'Chế độ Sáng';
