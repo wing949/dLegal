@@ -9396,19 +9396,25 @@ function getProjectById(projId) {
     if (!projId) return null;
     const list = typeof projects !== 'undefined' && Array.isArray(projects) ? projects : [];
     const target = String(projId).trim().toLowerCase();
-    return list.find(p => {
-        if (!p) return false;
-        if (String(p.id) === String(projId)) return true;
-        if (p.code && String(p.code).trim().toLowerCase() === target) return true;
-        if (p.shortName && String(p.shortName).trim().toLowerCase() === target) return true;
-        if (p.code && p.shortName) {
-            const combined = `${String(p.code).trim()}_${String(p.shortName).trim()}`.toLowerCase();
-            if (combined === target) return true;
-            const hyphenated = `${String(p.code).trim()}-${String(p.shortName).trim()}`.toLowerCase();
-            if (hyphenated === target) return true;
-        }
-        return false;
-    }) || null;
+    const exactIdMatch = list.find(p => p && String(p.id) === String(projId));
+    if (exactIdMatch) return exactIdMatch;
+
+    const combinedMatch = list.find(p => {
+        if (!p || !p.code || !p.shortName) return false;
+        const combined = `${String(p.code).trim()}_${String(p.shortName).trim()}`.toLowerCase();
+        if (combined === target) return true;
+        const hyphenated = `${String(p.code).trim()}-${String(p.shortName).trim()}`.toLowerCase();
+        return hyphenated === target;
+    });
+    if (combinedMatch) return combinedMatch;
+
+    const codeMatch = list.find(p => p && p.code && String(p.code).trim().toLowerCase() === target);
+    if (codeMatch) return codeMatch;
+
+    const shortNameMatch = list.find(p => p && p.shortName && String(p.shortName).trim().toLowerCase() === target);
+    if (shortNameMatch) return shortNameMatch;
+
+    return null;
 }
 window.getProjectSlug = getProjectSlug;
 window.getProjectById = getProjectById;
