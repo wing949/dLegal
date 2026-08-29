@@ -9202,16 +9202,17 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
 }
 
 .tracker-note-suggestions-list {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
 }
 
 .tracker-note-pill {
     display: inline-flex;
     align-items: center;
-    height: 26px;
-    padding: 0 10px;
+    justify-content: center;
+    height: 28px;
+    padding: 0 6px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--panel-border) 20%, var(--card-bg));
@@ -9221,6 +9222,7 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
+    text-align: center;
 }
 
 .tracker-note-pill:hover {
