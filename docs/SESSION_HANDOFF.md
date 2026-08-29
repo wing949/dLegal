@@ -3,6 +3,11 @@
 - Cập nhật: 29/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Popup **Điều chỉnh Tiến độ của thủ tục pháp lý** (`tracker.js`, `10-tracker.css`):
+  - Tiêu đề đã đổi từ `Áp dụng tiến độ chuẩn?` để phản ánh đúng thao tác điều chỉnh lịch.
+  - Ngày bắt đầu/kết thúc luôn hiển thị `dd/MM/yyyy`; dữ liệu lưu/RPC vẫn là ISO `yyyy-MM-dd`. Ô hiển thị và native date picker ẩn đi cùng nhau, do đó định dạng không bị đổi theo cài đặt vùng của máy người dùng.
+  - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
+  - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
 - Thay thế icon Header bằng Logo DINCO (`app.html`, `00-base.css`, `50-workflow-theme.css`, `60-mobile.css`):
   - Thay thế icon chiếc cân cũ bằng Logo DINCO (`/assets/images/logo-dinco.png`).
   - Thiết kế logo không viền (borderless, transparent background), hiển thị tự nhiên và liền mạch trên thanh header.
