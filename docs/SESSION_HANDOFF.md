@@ -9,6 +9,14 @@
   - Hai ngày trong popup là ngày của **thủ tục đang sửa**, lấy trực tiếp từ `startDates[stepId]` và `deadlines[stepId]`; tuyệt đối không dùng ngày kết thúc của toàn dự án làm giá trị hiển thị. Khi áp dụng Mẫu tiến độ, lịch các thủ tục còn lại được tính từ thủ tục mốc sau khi lưu.
   - Bất cứ sửa đổi Tracker UI nào cũng phải tăng phiên bản tệp CSS/JS trong `app.html`, tránh Production giữ cache giao diện cũ.
   - Quy tắc bắt buộc này nằm trong `AGENTS.md` và `.agents/rules/ui-consistency-rules.md`, có test hồi quy tại `scripts/test-project-overview-workflow.js`.
+- Tối ưu tỷ lệ chiều cao và giãn hàng 2 thẻ Tổng quan Dashboard (`assets/css/10-tracker.css`, `scripts/test-project-overview-workflow.js`):
+  - Phân bổ lại chiều cao lưới của cột bên phải (`.tracker-chart-focus-side`): Chuyển từ tỷ lệ cứng 50%/50% (`repeat(2, minmax(0, 1fr))`) sang `grid-template-rows: auto minmax(0, 1fr)`.
+  - **Thẻ Điểm nghẽn dự án (trên)**: Co gọn chiều cao theo nội dung thực tế (Donut chart 106px, khoảng cách giữa 4 dòng chú giải giảm xuống `5px`), xóa bỏ hiện tượng thừa khoảng trắng hay giãn hàng rỗng.
+  - **Thẻ Lịch sắp tới (3 mục) (dưới)**: Tăng chiều cao và không gian đọc thoải mái. Giãn cách mỗi sự kiện (`padding: 8px 0`), nâng kích thước hộp ngày tháng lên `36px × 36px` với số ngày to rõ, tiêu đề thủ tục dùng cỡ chữ chuẩn `var(--font-size-sm)` (13px, font-weight 600) nổi bật, tên dự án màu phụ `var(--font-size-xs)` (12px, line-height 1.35) hiển thị thoáng đãng và dễ theo dõi.
+- Đồng bộ Logo DINCO và Tiêu đề chuẩn trên thanh Header Quản trị hệ thống (`admin-users.html`, `assets/css/auth-portal.css`):
+  - Thay thế icon chiếc cân cũ bằng Logo DINCO không viền (`/assets/images/logo-dinco.png`) với chiều cao `35px` (desktop), `26px` (mobile).
+  - Đồng bộ tiêu đề cấp 1 và cấp 2 giống hệt trang chính: `Thông tin pháp lý dự án đầu tư xây dựng` và `Quản lý văn bản, quy trình, tiến độ và cảnh báo pháp lý dự án`.
+  - Giữ chuẩn i18n đa ngôn ngữ (VI/EN/ZH) tự động cập nhật theo ngôn ngữ đã chọn.
 - Thay thế icon Header bằng Logo DINCO (`app.html`, `00-base.css`, `50-workflow-theme.css`, `60-mobile.css`):
   - Thay thế icon chiếc cân cũ bằng Logo DINCO (`/assets/images/logo-dinco.png`).
   - Thiết kế logo không viền (borderless, transparent background), hiển thị tự nhiên và liền mạch trên thanh header.
