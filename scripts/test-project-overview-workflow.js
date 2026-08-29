@@ -197,6 +197,10 @@ function testContracts() {
     includes(tracker, 'tracker-baseline-toggle__heading', 'Nút gạt Kế hoạch gốc phải nằm cạnh câu hỏi để nhận biết trực quan.');
     const baselineToggleHeadingRule = getCssRuleBody(trackerCss, '.tracker-baseline-toggle__heading');
     assert.match(baselineToggleHeadingRule, /justify-content:\s*space-between\s*;/, 'Nút gạt Kế hoạch gốc phải căn về mép phải của hàng câu hỏi.');
+    const baselineToggleSummaryRule = getCssRuleBody(trackerCss, '.tracker-baseline-toggle__summary');
+    assert.match(baselineToggleSummaryRule, /width:\s*100%\s*;/, 'Khối Kế hoạch gốc phải chiếm toàn bộ chiều ngang thẻ để nút gạt bám mép phải.');
+    const baselineToggleInputRule = getCssRuleBody(trackerCss, '.tracker-baseline-toggle input');
+    assert.match(baselineToggleInputRule, /margin-left:\s*auto\s*;/, 'Nút gạt Kế hoạch gốc phải luôn nằm ở mép phải của thẻ.');
     assert.match(getCssRuleBody(trackerCss, '.tracker-template-cascade-box .comment-modal-body,\n.tracker-schedule-version-box .comment-modal-body'), /gap:\s*var\(--space-3\)\s*;/, 'Các hàng trong popup phải có nhịp dọc gọn và đồng đều.');
     includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');
     includes(tracker, 'cascadeRequested && anchorSaved', 'Chỉ được báo đã lưu bước mốc khi RPC lưu lịch đã xác nhận thành công');
