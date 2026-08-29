@@ -8839,6 +8839,7 @@ function renderComplianceRoadmap(project, status) {
     const planVersions = getConfirmedProjectSchedulePlans(project);
     const baselinePlan = planVersions.find(plan => plan.kind === 'baseline' || Number(plan.version) === 0);
     const latestPlan = planVersions.at(-1);
+    const latestPlanVersion = Number(latestPlan?.version ?? 0);
     const hasInitialPlan = Boolean(baselinePlan)
         || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
     const isStepProcedureAdjusting = Boolean(project.schedule?.draft?.adjustingSteps?.[selectedStep.id] && !project.schedule?.draft?.adjustingSteps?.[selectedStep.id]?.isWorkItemBatchEdit);
@@ -9359,6 +9360,7 @@ function getScheduleDraft(project) {
 }
 
 function getPlanningView(project) {
+    if (!project) return null;
     const draft = project.schedule?.draft || {};
     return {
         ...project,
