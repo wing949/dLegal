@@ -139,14 +139,36 @@
             box-shadow: 0 0 15px rgba(47, 109, 246, 0.24);
         }
 
+        .header-home-link .header-logo {
+            width: auto;
+            height: 38px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            border-radius: 0;
+            flex-shrink: 0;
+        }
+
+        .header-home-link .header-logo img,
+        .header-logo-img {
+            height: 32px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
         .header-title h1 {
             font-size: var(--font-size-lg);
             letter-spacing: var(--tracking-normal);
+            white-space: nowrap;
         }
 
         .header-title p {
             font-size: var(--font-size-xs);
             color: var(--text-secondary);
+            white-space: nowrap;
         }
 
         /* Navigation Tab system */
@@ -305,7 +327,7 @@
         }
 
         .global-search-box {
-            width: min(520px, 42vw);
+            width: min(440px, 32vw);
             height: 38px;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);

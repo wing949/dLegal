@@ -791,6 +791,13 @@ body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-
     box-shadow: none;
 }
 
+[data-theme="light"] .header-home-link .header-logo,
+[data-theme="dark"] .header-home-link .header-logo {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
 [data-theme="light"] .tab-nav {
     background: #f2f6fa;
     border: 1px solid #cbd8e6;
