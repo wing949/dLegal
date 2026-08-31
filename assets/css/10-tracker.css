@@ -2867,8 +2867,10 @@
         }
 
         .tracker-dashboard-select-trigger:focus-visible {
-            outline: 2px solid var(--accent-blue);
-            outline-offset: 2px;
+            outline: 2px solid transparent;
+            outline-offset: 0;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
         }
 
         .tracker-dashboard-select-leading-icon {
@@ -2963,8 +2965,13 @@
         .tracker-dashboard-select-option:hover,
         .tracker-dashboard-select-option:focus-visible {
             background: rgba(47, 109, 246, 0.08);
-            outline: 2px solid rgba(47, 109, 246, 0.42);
-            outline-offset: -2px;
+        }
+
+        .tracker-dashboard-select-option:focus-visible {
+            outline: 2px solid transparent;
+            outline-offset: 0;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
         }
 
         .tracker-dashboard-select-option.is-selected {

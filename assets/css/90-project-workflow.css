@@ -48,8 +48,10 @@
     box-sizing: border-box;
 }
 .pwi-iteration-select:focus {
+    outline: 2px solid transparent;
+    outline-offset: 0;
     border-color: var(--accent-blue);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 14%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
 }
 
 .pwi-iteration-btn {
@@ -300,6 +302,8 @@
     line-height: var(--line-height-body);
 }
 
+.pwi-mobile-work-cards { display: none; }
+
 .pwi-work-col-index { width: 46px; }
 .pwi-work-col-select { width: 44px; }
 .pwi-work-col-title { width: auto; }
@@ -547,6 +551,13 @@
     font: inherit;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-semibold);
+}
+.pwi-edit-item-title-input:focus,
+.pwi-edit-item-title-input:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
 }
 
 .pwi-work-action-group,
@@ -924,7 +935,13 @@
     font-variant-numeric: tabular-nums;
 }
 
-.pwi-deadline-date-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 14%, transparent); }
+.pwi-deadline-date-input:focus,
+.pwi-deadline-date-input:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
+}
 .pwi-deadline-date-input:disabled { cursor: not-allowed; background: color-mix(in srgb, var(--text-muted) 8%, var(--card-bg)); color: var(--text-muted); opacity: 1; }
 .pwi-deadline-editor.has-conflict .pwi-date-display-input,
 .pwi-deadline-editor.has-conflict .pwi-deadline-date-input { border-color: color-mix(in srgb, var(--accent-red) 55%, var(--panel-border)); }
@@ -2117,7 +2134,15 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-field textarea { min-height: 82px; resize: vertical; line-height: var(--line-height-body); }
 .pwi-field input:focus,
 .pwi-field select:focus,
-.pwi-field textarea:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent); }
+.pwi-field textarea:focus,
+.pwi-field input:focus-visible,
+.pwi-field select:focus-visible,
+.pwi-field textarea:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
+}
 .pwi-checkin-date-picker { position: relative; width: 100%; min-width: 0; height: 38px; }
 .pwi-field .pwi-checkin-date-input { height: 38px; min-height: 38px; padding-right: 42px; box-sizing: border-box; }
 .pwi-field .pwi-checkin-date-native-picker { position: absolute; top: 0; right: 0; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
@@ -2471,7 +2496,12 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 .pwi-assignee-select:focus-visible,
 .pwi-deadline-mode-select:focus-visible,
 .pwi-deadline-date-input:focus-visible,
-.pwi-schedule-edit-link:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+.pwi-schedule-edit-link:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
+}
 
 @container compliance-roadmap (max-width: 1180px) {
     .compliance-split-layout { grid-template-columns: minmax(0, 1fr); }
@@ -2551,24 +2581,43 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     .pwi-result-next-step { align-items: stretch; flex-direction: column; }
     .pwi-quick-confirm > div { width: 100%; flex-direction: column; }
     .pwi-record-card-heading { flex-direction: column; gap: 4px; }
-    /* Giữ bảng dạng bảng trên điện thoại: chỉ cuộn ngang trong bảng,
-       không được co cột Đầu việc đến mức từng ký tự xuống một dòng. */
+    /* Mobile dùng card dọc để toàn bộ thông tin đầu việc tự giãn theo nội dung. */
     .pwi-work-table-wrap {
-        overflow-x: auto;
+        overflow-x: hidden;
         overflow-y: visible;
-        scrollbar-width: none;
+        scrollbar-width: auto;
     }
-    .pwi-work-table-wrap::-webkit-scrollbar { display: none; }
-    .pwi-work-table,
-    .pwi-work-table.is-schedule-editing {
-        width: 1080px;
-        min-width: 1080px;
+    .pwi-work-table-wrap .pwi-work-table { display: none; }
+    .pwi-mobile-work-cards { display: grid; gap: 10px; min-width: 0; width: 100%; }
+    .pwi-work-card {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 1px solid var(--panel-border);
+        border-radius: var(--radius-card);
+        background: var(--card-bg);
+        overflow-wrap: anywhere;
     }
-    .pwi-work-col-title,
-    .pwi-work-title-cell {
-        width: 320px;
-        min-width: 320px;
-    }
+    .pwi-work-card--locked { background: color-mix(in srgb, var(--table-head-bg) 70%, var(--card-bg)); }
+    .pwi-work-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+    .pwi-work-card-index { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap; }
+    .pwi-work-card-title { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text-primary); text-align: left; overflow-wrap: anywhere; }
+    .pwi-work-card-title strong { display: block; white-space: normal; overflow-wrap: anywhere; }
+    .pwi-work-card-select { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height-touch); }
+    .pwi-work-card-meta { display: grid; gap: 8px; margin: 12px 0 0; }
+    .pwi-work-card-meta > div { display: grid; grid-template-columns: minmax(104px, 0.7fr) minmax(0, 1.3fr); gap: 8px; align-items: center; min-width: 0; }
+    .pwi-work-card-meta dt { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+    .pwi-work-card-meta dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .pwi-work-card-meta .pwi-status-badge,
+    .pwi-work-card-meta .pwi-assignee,
+    .pwi-work-card-meta .pwi-deadline-display { max-width: 100%; }
+    .pwi-work-card-meta .pwi-status-badge,
+    .pwi-work-card-meta .pwi-assignee--button { min-height: var(--control-height-touch); }
+    .pwi-work-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pwi-work-card-actions .pwi-work-action { min-height: var(--control-height-touch); }
+    .pwi-work-card .pwi-work-comment-trigger,
+    .pwi-work-card .pwi-work-comment-note button { min-height: var(--control-height-touch); }
     .pwi-work-table:not(.is-schedule-editing) .pwi-work-col-deadline,
     .pwi-work-table:not(.is-delete-mode):not(.is-schedule-editing) thead th:nth-child(6),
     .pwi-work-table:not(.is-delete-mode):not(.is-schedule-editing) tbody td:nth-child(6),

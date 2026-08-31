@@ -70,6 +70,13 @@
     const CLIENT_APP_NAME = 'dlegal-client';
     const ALLOWED_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
     const ACTIVE_ROLES = new Set(['owner', 'admin', 'moderator', 'editor', 'viewer']);
+
+    function isProjectArchivedRecord(project) {
+        const lifecycleStatus = String(project?.lifecycleStatus || '').trim().toLowerCase();
+        if (lifecycleStatus === 'archived') return true;
+        if (lifecycleStatus === 'active') return false;
+        return project?.archived === true;
+    }
     const MEMBER_RECORD_KEYS = Object.freeze([
         'schemaVersion', 'uid', 'email', 'normalizedEmail', 'displayName',
         'role', 'status', 'emailVerified', 'mfaRequired', 'mfaEnrolled',
@@ -1333,7 +1340,7 @@
         const reconcileProjects = snapshot => {
             if (closed) return;
             const activeProjects = (Array.isArray(snapshot.data()?.projects) ? snapshot.data().projects : [])
-                .filter(project => project && project.lifecycleStatus !== 'archived' && !project.archived);
+                .filter(project => project && !isProjectArchivedRecord(project));
             const projectIds = new Set(
                 activeProjects
                     .map(project => String(project?.id || '').normalize('NFC').trim())

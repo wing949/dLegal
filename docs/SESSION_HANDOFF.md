@@ -3,6 +3,12 @@
 - Cập nhật: 31/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Khắc phục archived edit, bảo toàn media, card checklist mobile và dedupe kết quả** (`assets/js/tracker.js`, `assets/js/firebase-sync.js`, `functions/src/projects.js`, `assets/css/10-tracker.css`, `assets/css/90-project-workflow.css`):
+  - Đồng bộ quy tắc lifecycle: `lifecycleStatus` hợp lệ là nguồn chính, `archived` chỉ fallback cho dữ liệu legacy; archive/restore ghi cả hai marker nhất quán.
+  - Owner/Admin sửa metadata dự án archived qua `archivedProjectIds`; không cho thay logo/ảnh phối cảnh khi chưa khôi phục; sửa lỗi catch tham chiếu nhầm `drawer` và rollback snapshot khi đồng bộ thất bại.
+  - Archived aggregate edit giữ nguyên logo, ảnh phối cảnh, lịch, workflow và lịch sử; resolver media hỗ trợ URL trực tiếp và `storagePath` qua Firebase SDK.
+  - Thoát chế độ sửa deadline đầu việc có xác nhận dirty draft; checklist mobile dùng card dọc tự giãn, desktop giữ nguyên bảng.
+  - Chuẩn hóa single sharp focus ring và cache/dedupe request kết quả thủ tục; tăng cache-buster các asset liên quan.
 - **Rà soát & Hoàn thiện Pipeline Tab "Tổng quan & Chi tiết dự án"** (`assets/js/core.js`, `assets/js/tracker.js`, `app.html`, `scripts/`):
   - **Bảo toàn Scope `mine` khi xem chi tiết**:
     - Ngăn chặn ghi đè `trackerDashboardScope` khi người dùng mở chi tiết dự án từ danh sách "Công việc của tôi" (`scope = 'mine'`). Nút quay lại trên Toolbar tự động đổi nhãn *"Quay lại Công việc của tôi"* và điều hướng về đúng danh sách cá nhân.

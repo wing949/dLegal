@@ -86,7 +86,7 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-(?:0[5-9]|[12][0-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
@@ -598,11 +598,8 @@ function testContracts() {
         'Bảng không được chừa dải scrollbar cố định làm mép phải lệch mép trái'
     );
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
-    const mobileWorkTableRule = getCssRuleBody(workflowCss, '.pwi-work-table,\n    .pwi-work-table.is-schedule-editing');
-    assert.match(mobileWorkTableRule, /width:\s*1080px\s*;/, 'Bảng đầu việc mobile phải giữ bề rộng đủ đọc thay vì ép cột thành từng ký tự');
-    assert.match(mobileWorkTableRule, /min-width:\s*1080px\s*;/, 'Bảng đầu việc mobile phải cuộn ngang cục bộ khi không đủ chỗ');
-    const mobileTitleColumnRule = getCssRuleBody(workflowCss, '.pwi-work-col-title,\n    .pwi-work-title-cell');
-    assert.match(mobileTitleColumnRule, /min-width:\s*320px\s*;/, 'Cột Đầu việc mobile phải luôn đủ rộng để nội dung xuống dòng bình thường');
+    includes(workflowCss, '.pwi-mobile-work-cards', 'Mobile checklist phải có vùng card dọc riêng, không ép bảng rộng 1080px');
+    includes(workflowCss, '.pwi-work-card-meta', 'Card mobile phải có vùng metadata dọc cho trạng thái, revision, người phụ trách và deadline');
     const workTableWrapRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap');
     assert.match(workTableWrapRule, /overscroll-behavior-x:\s*contain\s*;/, 'Vùng cuộn bảng phải cô lập cuộn ngang trên màn hình cảm ứng');
     assert.match(workTableWrapRule, /-webkit-overflow-scrolling:\s*touch\s*;/, 'Bảng mobile phải hỗ trợ vuốt ngang mượt');
@@ -3382,7 +3379,8 @@ function testWorkItemPresentationBehavior() {
     const headers = Array.from(thead[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi), match => normalizeHtmlText(match[1]));
     assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline', 'Check-in']);
 
-    const tableClasses = getHtmlClassTokens(rendered.table);
+    const desktopTableMarkup = rendered.table.match(/<table\b[\s\S]*?<\/table>/i)?.[0] || '';
+    const tableClasses = getHtmlClassTokens(desktopTableMarkup);
     assert.equal(
         tableClasses.filter(className => className === 'pwi-work-row').length,
         rendered.itemCount,
@@ -4038,6 +4036,36 @@ function testChartUpcomingDatePresentationContract() {
     includes(renderer, 'const dateLabel = date ? `${date.getDate()}/${date.getMonth() + 1}` : \'--/--\';', 'Lịch sắp tới trong biểu đồ phải hiển thị ngày theo dạng ngày/tháng như 27/8.');
     includes(renderer, '<strong>${dateLabel}</strong>', 'Ô ngày trong biểu đồ phải dùng một nhãn ngày/tháng duy nhất.');
     assert.equal(renderer.includes('formatProjectWorkflowMonthShort(date)'), false, 'Lịch sắp tới trong biểu đồ không được tách tháng thành dòng tiếng Việt riêng.');
+}
+
+function testConfirmedPlanRegressionContracts() {
+    const tracker = readUtf8('assets/js/tracker.js');
+    const workflowCss = readUtf8('assets/css/90-project-workflow.css');
+    const trackerCss = readUtf8('assets/css/10-tracker.css');
+    const editStart = tracker.indexOf('async function saveProjectEditModal(projId)');
+    const editEnd = tracker.indexOf('\nfunction getProjectWorkflowCurrentUserId', editStart);
+    assert.ok(editStart >= 0 && editEnd > editStart, 'Phải tìm được luồng lưu popup sửa dự án');
+    const editFlow = tracker.slice(editStart, editEnd);
+    includes(editFlow, 'const syncOptions = getProjectSyncOptions(project);', 'Popup sửa dự án phải tạo syncOptions theo trạng thái lifecycle canonical.');
+    assert.match(editFlow, /flushProjectChanges\(syncOptions\)/g, 'Popup sửa dự án phải truyền syncOptions cho mọi lần flush.');
+    assert.equal(editFlow.includes('drawer.querySelectorAll'), false, 'Catch popup sửa dự án không được tham chiếu drawer không tồn tại.');
+    includes(editFlow, 'Khôi phục dự án trước khi thay logo hoặc ảnh phối cảnh.', 'Dự án archived không được tải media mới khi chưa khôi phục.');
+    includes(editFlow, 'rollbackProjectEditSnapshot(project, projectSnapshot, syncOptions, flushProjectChanges)', 'Lỗi media sau khi lưu metadata phải đồng bộ rollback cùng quyền archived.');
+    includes(tracker, 'function rollbackProjectEditSnapshot(', 'Luồng sửa dự án phải có rollback đồng bộ để tránh lệch local/server.');
+    includes(tracker, 'function hasUnsavedProjectWorkItemDeadlineDraft(', 'Chế độ sửa lịch phải có predicate dirty draft dùng chung.');
+    includes(tracker, 'if (isProjectArchived(targetProject))', 'Dự án lưu trữ không được mở listener lịch/đầu việc yêu cầu active marker.');
+    assert.match(tracker, /function exitProjectWorkItemDeadlineEditMode[\s\S]*?hasUnsavedProjectWorkItemDeadlineDraft[\s\S]*?window\.confirm/, 'Thoát sửa lịch phải hỏi xác nhận khi có draft thay đổi.');
+    includes(tracker, 'class="pwi-mobile-work-cards"', 'Checklist phải có biến thể card dọc dành riêng cho mobile.');
+    includes(tracker, 'toggleChecklistCommentDone', 'Card mobile phải giữ thao tác comment hiện có.');
+    includes(tracker, 'deleteChecklistComment', 'Card mobile phải hiển thị thao tác xóa comment hiện có.');
+    includes(workflowCss, '.pwi-mobile-work-cards', 'Checklist mobile phải có stylesheet thuộc component sở hữu.');
+    includes(workflowCss, '.pwi-work-table-wrap .pwi-work-table { display: none;', 'Mobile phải ẩn bảng rộng và hiển thị card dọc.');
+    includes(tracker, 'function resolveProjectMediaUrl(', 'Media phải dùng resolver thống nhất cho URL và storagePath.');
+    includes(tracker, 'function hasProjectLogo(', 'Form phải nhận diện logo legacy chỉ có storagePath.');
+    includes(tracker, 'async function exportProjectReport(', 'Báo cáo phải resolve logo storagePath qua SDK trước khi mở.');
+    includes(tracker, 'acceptanceLoadPromise', 'Kết quả thủ tục phải dedupe request đang chạy.');
+    includes(workflowCss, 'outline: 2px solid transparent;', 'Focus ring workflow phải dùng contract single sharp.');
+    includes(trackerCss, 'outline: 2px solid transparent;', 'Focus ring dashboard phải dùng contract single sharp.');
 }
 
 function testProjectAcceptanceResultDraftFileRemoval() {
@@ -4897,17 +4925,18 @@ async function testProjectAcceptanceResultRequestOrdering() {
         window.dLegalCloudStore.loadProjectAcceptanceResults = () => new Promise(resolve => pending.push(resolve));
         const first = refreshProjectAcceptanceResults(projectId);
         const second = refreshProjectAcceptanceResults(projectId);
-        pending[1]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 2, subject: 'Mới nhất' }]);
+        await Promise.resolve();
+        pending[0]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 2, subject: 'Mới nhất' }]);
         await second;
-        pending[0]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 1, subject: 'Phản hồi cũ' }]);
         await first;
         const afterOverlappingLoads = getProjectAcceptanceResult(projectId, 'procedure-1-initial')?.subject;
 
-        const third = refreshProjectAcceptanceResults(projectId);
+        const third = refreshProjectAcceptanceResults(projectId, { force: true });
         applyProjectAcceptanceResultLocally(projectId, 'procedure-1-initial', {
             projectId, itemId: 'procedure-1-initial', stateRevision: 3, subject: 'Vừa lưu'
         });
-        pending[2]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 2, subject: 'Tải trước lúc lưu' }]);
+        await Promise.resolve();
+        pending[1]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 2, subject: 'Tải trước lúc lưu' }]);
         await third;
         return JSON.stringify({
             afterOverlappingLoads,
@@ -5766,6 +5795,7 @@ async function run() {
     await testCompletedProjectAdjustmentRemovalUsesDedicatedMutation();
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
+    testConfirmedPlanRegressionContracts();
     testCompletedDashboardChartLifecycleIsolation();
     testCompletedDashboardShowsOnlyProjectInformationAndResults();
     testCompletedWorkspaceRendersElevenProcedureResultColumns();
