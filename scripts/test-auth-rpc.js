@@ -1003,6 +1003,44 @@ function workspaceHandler({ db, auth, tokenProvider, ...dependencies }) {
   });
 }
 
+test("bootstrapSession công bố cờ schema v2 theo cấu hình server", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT = "true";
+  try {
+    const active = member("editor-1", "editor@dinco.com.vn", "editor", "active");
+    const handler = workspaceHandler({
+      db: new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": active } }),
+      auth: new FakeAuth({
+        "editor-1": {
+          email: active.email,
+          emailVerified: true,
+          customClaims: {
+            dlegalWorkspaceMember: true,
+            dlegalRole: "editor",
+            dlegalStatus: "active",
+          },
+        },
+      }),
+      tokenProvider: () => decodedToken({
+        uid: "editor-1",
+        sub: "editor-1",
+        email: active.email,
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+      }),
+      writeAudit: async () => undefined,
+    });
+    const response = new MockResponse();
+    await handler(request(), response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().data.featureFlags, { projectDataSplit: true });
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT = previous;
+  }
+});
+
 test("manager phải active, đúng role, email xác minh và đăng nhập gần đây", async () => {
   const ownerData = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
   const ownerAuth = new FakeAuth({
@@ -1216,6 +1254,7 @@ test("bootstrapSession active dùng fast path không đọc/ghi lặp", async ()
     activationRequired: false,
     refreshTokenRequired: false,
     mfaEnrollmentRequired: false,
+    featureFlags: { projectDataSplit: false },
   });
   assert.strictEqual(db._get(COLLECTIONS.members, "editor-1"), originalDocument);
   assert.equal(auth.calls.length, 0);

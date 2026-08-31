@@ -89,6 +89,7 @@ const {
   saveProjectSchedule: saveProjectScheduleRecord,
   saveProjectResult: saveProjectResultRecord,
   loadProjectHistory: loadProjectHistoryRecord,
+  isSplitEnabled,
 } = require("../functions/src/project-data-split");
 const {
   createWorkItemDownloadUrl,
@@ -943,6 +944,12 @@ function authSettings() {
   };
 }
 
+function runtimeFeatureFlags() {
+  return {
+    projectDataSplit: isSplitEnabled(process.env),
+  };
+}
+
 async function buildActiveActivationSession(
   dependencies,
   target,
@@ -994,6 +1001,7 @@ async function buildActiveActivationSession(
       claimsState.refreshTokenRequired,
     mfaEnrollmentRequired: roleRequiresTotp(target.role),
     alreadyActivated,
+    featureFlags: runtimeFeatureFlags(),
   };
 }
 
@@ -2891,6 +2899,7 @@ function createActionExecutor(overrides = {}) {
           activationRequired: true,
           refreshTokenRequired: false,
           mfaEnrollmentRequired: false,
+          featureFlags: runtimeFeatureFlags(),
         };
       }
       const claimsState = await ensureDlegalClaims(
@@ -2922,6 +2931,7 @@ function createActionExecutor(overrides = {}) {
         activationRequired: target.status === "pending",
         refreshTokenRequired: claimsState.refreshTokenRequired,
         mfaEnrollmentRequired: false,
+        featureFlags: runtimeFeatureFlags(),
       };
     }
 

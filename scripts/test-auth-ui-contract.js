@@ -75,8 +75,8 @@ assert.match(application, /id="authAvatarUploadBtn"/);
 assert.match(application, /id="authAvatarRemoveBtn"/);
 assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
-assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
-assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
+assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260831-02/);
+assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260831-02/);
 assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260827-01/);
 
 assert.match(authClient, /browserLocalPersistence/);
@@ -94,6 +94,7 @@ assert.match(authClient, /AUTH_PERSISTENCE_TIMEOUT_MS\s*=\s*5\s*\*\s*1000/);
 assert.match(authClient, /AUTH_TOKEN_TIMEOUT_MS\s*=\s*8\s*\*\s*1000/);
 assert.match(authClient, /AUTH_RPC_TIMEOUT_MS\s*=\s*12\s*\*\s*1000/);
 assert.match(authClient, /AUTH_SESSION_ACTIONS\s*=\s*new Set\(\[['"]bootstrapSession['"],\s*['"]completeFirstActivation['"]\]\)/);
+assert.match(authClient, /session[?][.]featureFlags[?][.]projectDataSplit\s*===\s*true/);
 assert.match(authClient, /AUTH_SESSION_ACTIONS[.]has\(action\)\s*[?]\s*new AbortController\(\)\s*:\s*null/);
 assert.match(authClient, /if \(controller\) requestOptions[.]signal = controller[.]signal/);
 assert.match(authClient, /if \(timeoutId !== null\) globalThis[.]clearTimeout\(timeoutId\)/);

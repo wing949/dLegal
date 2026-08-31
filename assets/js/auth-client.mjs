@@ -395,6 +395,12 @@ function consumeRecentBootstrap(uid) {
 
 function cacheMemberFromSession(session) {
     currentMember = session?.member || session?.profile || session?.user || null;
+    // Feature flags are issued by the authenticated server session.  Keep the
+    // project split opt-in and clear any stale value when the session does not
+    // enable it (including logout or a legacy response).
+    if (typeof window !== 'undefined') {
+        window.DLEGAL_PROJECT_DATA_SPLIT = session?.featureFlags?.projectDataSplit === true ? 'true' : '';
+    }
     return session;
 }
 
