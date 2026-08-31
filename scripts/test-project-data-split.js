@@ -12,6 +12,7 @@ const {
   buildProjectIndexEntry,
   buildProjectDetail,
   splitProjectAggregate,
+  mergeProjectWorkItems,
   indexByteSize,
   migrateAppState,
   saveProjectDetails,
@@ -41,8 +42,8 @@ function run() {
   assert.equal(INDEX_SCHEMA_VERSION, 2);
   assert.equal(INDEX_WARNING_BYTES, 350 * 1024);
   assert.equal(INDEX_MAX_BYTES, 450 * 1024);
-  assert.equal(projectDocumentPath("D2503"), "dlegal_projects/D2503");
-  assert.equal(projectSubcollectionPath("D2503", "workItems"), "dlegal_projects/D2503/workItems");
+  assert.equal(projectDocumentPath(2503), "dlegal_projects/2503");
+  assert.equal(projectSubcollectionPath(2503, "workItems"), "dlegal_projects/2503/workItems");
   assert.equal(isSplitEnabled({}), false);
   assert.equal(isSplitEnabled({ DLEGAL_PROJECT_DATA_SPLIT: "true" }), true);
 
@@ -68,9 +69,21 @@ function run() {
   const split = splitProjectAggregate(project);
   assert.equal(split.project.id, project.id);
   assert.equal(split.index.id, project.id);
-  assert.equal(split.schedule.projectId, "D2503");
-  assert.equal(split.workItems[0].projectId, "D2503");
-  assert.equal(split.workItems[0].id, "D2503:1:a");
+  assert.equal(split.schedule.projectId, "2503");
+  assert.equal(split.workItems[0].projectId, "2503");
+  assert.equal(split.workItems[0].id, "2503:1:a");
+  const merged = mergeProjectWorkItems(project, [{
+    id: "2503__s1__a",
+    projectId: "2503",
+    stepId: 1,
+    itemKey: "a",
+    status: "completed",
+    latestRevision: 3,
+  }]);
+  assert.equal(merged.items.length, 1);
+  assert.equal(merged.items[0].id, "2503__s1__a");
+  assert.equal(merged.items[0].projectId, "2503");
+  assert.equal(merged.items[0].status, "completed");
   assert.equal(split.results.some(result => result.id === "amendment_1" && result.kind === "iteration"), true);
   assert.equal(indexByteSize([index]) < INDEX_WARNING_BYTES, true);
   assert.equal(indexByteSize([index]) < INDEX_MAX_BYTES, true);
@@ -97,10 +110,10 @@ function run() {
     assert.equal(report.dryRun, true);
     assert.equal(report.sourceRevision, 3);
     assert.equal(report.projectCount, 1);
-    assert.equal(report.projects[0].projectId, "D2503");
+    assert.equal(report.projects[0].projectId, "2503");
     const records = {
       "dlegal/app_state": { schemaVersion: 2, revision: 7, projects: [index] },
-      "dlegal_projects/D2503": { id: "D2503", code: "D2503", name: "Cũ", lifecycleStatus: "archived", archived: true, revision: 2, logo: { storagePath: "private/logo.png" } },
+      "dlegal_projects/2503": { id: 2503, code: "D2503", name: "Cũ", lifecycleStatus: "archived", archived: true, revision: 2, logo: { storagePath: "private/logo.png" } },
     };
     const writeDb = {
       doc(path) {
@@ -124,11 +137,11 @@ function run() {
       expectedRevision: 2,
     });
     assert.equal(ownerResult.ok, true);
-    assert.equal(records["dlegal_projects/D2503"].name, "Đã cập nhật");
+    assert.equal(records["dlegal_projects/2503"].name, "Đã cập nhật");
     await assert.rejects(() => saveProjectDetails({
       db: writeDb,
       actor: { uid: "viewer-1", role: "viewer", permissions: [] },
-      projectId: "D2503",
+      projectId: 2503,
       payload: { name: "Không được sửa" },
       expectedRevision: 3,
     }), error => error?.code === "permission-denied");

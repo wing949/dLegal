@@ -1302,7 +1302,15 @@ async function saveProjectsAggregate({
       for (const project of splitTargets) {
         const splitId = projectIdentity(project);
         const detailRef = db.doc(projectDocumentPath(splitId));
-        splitSnapshots.push({ project, splitId, snapshot: await transaction.get(detailRef) });
+        const split = splitProjectAggregate(project);
+        const itemSnapshots = [];
+        for (const item of split.workItems) {
+          itemSnapshots.push({
+            item,
+            snapshot: await transaction.get(db.doc(`${projectSubcollectionPath(splitId, "workItems")}/${item.id}`)),
+          });
+        }
+        splitSnapshots.push({ project, splitId, split, snapshot: await transaction.get(detailRef), itemSnapshots });
       }
     }
     const persistedStateProjects = isCutoverEnabled(process.env)
@@ -1316,16 +1324,19 @@ async function saveProjectsAggregate({
       updatedAt: now,
     }, { merge: false });
     if (splitWrite) {
-      for (const { project, splitId, snapshot } of splitSnapshots) {
-        const split = splitProjectAggregate(project);
+      for (const { project, splitId, split, snapshot, itemSnapshots } of splitSnapshots) {
         const projectRevision = Number(snapshot?.exists ? snapshot.data()?.revision : 0) + 1;
         split.project.revision = projectRevision;
         split.project.updatedAt = now;
         split.project.updatedBy = normalizedActor.uid;
         transaction.set(db.doc(projectDocumentPath(splitId)), split.project, { merge: false });
         transaction.set(db.doc(`${projectSubcollectionPath(splitId, "schedules")}/current`), split.schedule, { merge: false });
-        for (const item of split.workItems) {
-          transaction.set(db.doc(`${projectSubcollectionPath(splitId, "workItems")}/${item.id}`), item, { merge: false });
+        for (const { item, snapshot: itemSnapshot } of itemSnapshots) {
+          const existing = itemSnapshot?.exists ? itemSnapshot.data() || {} : null;
+          const nextItem = existing
+            ? { ...existing, ...item, id: item.id, projectId: splitId, projectLifecycleStatus: split.project.lifecycleStatus }
+            : item;
+          transaction.set(db.doc(`${projectSubcollectionPath(splitId, "workItems")}/${item.id}`), nextItem, { merge: false });
         }
         for (const entry of split.history) {
           transaction.set(db.doc(`${projectSubcollectionPath(splitId, "history")}/${entry.id}`), entry, { merge: false });

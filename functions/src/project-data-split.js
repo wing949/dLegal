@@ -37,8 +37,17 @@ function projectDocumentPath(projectId) {
 }
 
 function projectIdentity(project) {
+  const id = String(project?.id ?? "").trim();
   const code = String(project?.code || "").trim();
-  return normalizeProjectId(code || project?.id);
+  return normalizeProjectId(id || code);
+}
+
+function projectIdentityAliases(project) {
+  const values = [project?.id, project?.code]
+    .map(value => String(value ?? "").trim())
+    .filter(Boolean)
+    .map(normalizeProjectId);
+  return [...new Set(values)];
 }
 
 function projectSubcollectionPath(projectId, subcollection) {
@@ -55,6 +64,22 @@ function childDocumentPath(projectId, subcollection, documentId) {
     fail("invalid-argument", "Mã dữ liệu dự án không hợp lệ.");
   }
   return `${projectSubcollectionPath(projectId, subcollection)}/${id}`;
+}
+
+function scheduleVersionDocumentPath(projectId, versionId) {
+  const id = String(versionId || "").trim();
+  if (!id || id.length > 180 || /[\/\u0000-\u001F\u007F]/.test(id)) {
+    fail("invalid-argument", "Mã phiên bản lịch không hợp lệ.");
+  }
+  return childDocumentPath(projectId, "schedules", `version_${id}`);
+}
+
+function scheduleBaselineDocumentPath(projectId, baselineId) {
+  const id = String(baselineId || "").trim();
+  if (!id || id.length > 180 || /[\/\u0000-\u001F\u007F]/.test(id)) {
+    fail("invalid-argument", "Mã kế hoạch gốc không hợp lệ.");
+  }
+  return childDocumentPath(projectId, "schedules", `baseline_${id}`);
 }
 
 function isSplitEnabled(env = process.env) {
@@ -296,32 +321,63 @@ async function readProjectIndex(db) {
   const data = snapshot.data() || {};
   if (Number(data.schemaVersion) >= INDEX_SCHEMA_VERSION && Array.isArray(data.projects)) {
     assertIndexSize(data.projects);
-    return { exists: true, revision: Number(data.revision) || 0, projects: clone(data.projects), schemaVersion: data.schemaVersion };
+    return {
+      exists: true,
+      revision: Number(data.revision) || 0,
+      sourceRevision: Number(data.sourceRevision) || 0,
+      projects: clone(data.projects),
+      schemaVersion: data.schemaVersion,
+    };
   }
   return { exists: true, revision: Number(data.revision) || 0, projects: Array.isArray(data.projects) ? clone(data.projects.map(buildProjectIndexEntry)) : [], schemaVersion: INDEX_SCHEMA_VERSION, legacy: true };
 }
 
 async function readProjectDetails(db, projectId, fallbackProject = null) {
-  const ref = db.doc(projectDocumentPath(projectId));
+  const ref = db.doc(projectDocumentPath(await resolveProjectDataId(db, projectId)));
   const snapshot = await ref.get();
-  if (snapshot.exists) return { ...clone(snapshot.data()), id: projectId };
+  if (snapshot.exists) return { ...clone(snapshot.data()), id: snapshot.id || projectId };
   return fallbackProject ? buildProjectDetail(fallbackProject) : null;
 }
 
-async function queryByProjectId(db, collectionName, projectId) {
+async function resolveProjectDataId(db, projectId) {
+  const normalized = normalizeProjectId(projectId);
+  if (!db?.doc) return normalized;
   try {
-    const snapshot = await db.collection(collectionName).where("projectId", "==", projectId).get();
-    return snapshot.docs || [];
+    const stateSnapshot = await db.doc(APP_STATE_PATH).get();
+    const projects = stateSnapshot.exists && Array.isArray(stateSnapshot.data()?.projects)
+      ? stateSnapshot.data().projects : [];
+    const match = projects.find(project => (
+      String(project?.id ?? "").trim() === normalized
+      || String(project?.code || "").trim() === normalized
+    ));
+    if (match?.id !== undefined && match?.id !== null && String(match.id).trim()) {
+      return normalizeProjectId(match.id);
+    }
   } catch (_error) {
-    // A missing legacy collection/index is a valid migration input.  The
-    // aggregate remains the source for the next retry and the report records
-    // the project with zero rows rather than failing the whole batch.
-    return [];
+    // Keep the caller's identifier when the index is temporarily unavailable;
+    // the transaction below will return a precise not-found/conflict error.
   }
+  return normalized;
+}
+
+async function queryByProjectIds(db, collectionName, projectIds) {
+  const seen = new Map();
+  for (const projectId of [...new Set((projectIds || []).map(value => String(value || "").trim()).filter(Boolean))]) {
+    try {
+      const snapshot = await db.collection(collectionName).where("projectId", "==", projectId).get();
+      (snapshot.docs || []).forEach(doc => seen.set(doc.ref?.path || doc.id, doc));
+    } catch (_error) {
+      // A missing legacy collection/index is a valid migration input.  The
+      // aggregate remains the source for the next retry and the report records
+      // the project with zero rows rather than failing the whole batch.
+    }
+  }
+  return [...seen.values()];
 }
 
 async function legacyProjectRows(db, project) {
   const projectId = projectIdentity(project);
+  const projectAliases = projectIdentityAliases(project);
   const rows = {
     workItems: [],
     revisions: [],
@@ -333,7 +389,7 @@ async function legacyProjectRows(db, project) {
     acceptanceResults: [],
     resultDocuments: [],
   };
-  const workItemSnapshotRows = await queryByProjectId(db, LEGACY_WORK_ITEM_COLLECTION, projectId);
+  const workItemSnapshotRows = await queryByProjectIds(db, LEGACY_WORK_ITEM_COLLECTION, projectAliases);
   for (const snapshot of workItemSnapshotRows) {
     const data = clone(snapshot.data() || {});
     const id = String(snapshot.id || data.id || "").trim();
@@ -356,9 +412,14 @@ async function legacyProjectRows(db, project) {
     }
   }
   try {
-    const current = await db.collection(LEGACY_SCHEDULE_COLLECTION)
-      .doc(projectMarkerIdForProject(projectId)).get();
-    if (current.exists) rows.schedule = { ...clone(current.data() || {}), id: "current", projectId, projectMarkerId: projectMarkerIdForProject(projectId) };
+    for (const alias of projectAliases) {
+      const markerId = projectMarkerIdForProject(alias);
+      const current = await db.collection(LEGACY_SCHEDULE_COLLECTION).doc(markerId).get();
+      if (current.exists) {
+        rows.schedule = { ...clone(current.data() || {}), id: "current", projectId, projectMarkerId: projectMarkerIdForProject(projectId) };
+        break;
+      }
+    }
   } catch (_error) {
     // Optional until the schedule has been created.
   }
@@ -367,10 +428,51 @@ async function legacyProjectRows(db, project) {
     [LEGACY_BASELINE_COLLECTION, "baselines"],
     [LEGACY_ACCEPTANCE_RESULT_COLLECTION, "acceptanceResults"],
   ]) {
-    const snapshots = await queryByProjectId(db, collectionName, projectId);
+    const snapshots = await queryByProjectIds(db, collectionName, projectAliases);
     snapshots.forEach(item => rows[key].push({ ...clone(item.data() || {}), id: item.id, projectId }));
   }
   return rows;
+}
+
+function workItemIdentityKey(item) {
+  const stepId = String(item?.stepId ?? "").trim();
+  const itemKey = String(item?.itemKey || item?.key || "").trim();
+  return stepId && itemKey ? `${stepId}:${itemKey}` : "";
+}
+
+function mergeProjectWorkItems(project, legacyItems) {
+  const projectId = projectIdentity(project);
+  const lifecycleStatus = canonicalLifecycleStatus(project);
+  const baseItems = itemRows(project);
+  const mergedByKey = new Map(baseItems.map(item => [workItemIdentityKey(item), item]));
+  const mergedById = new Map();
+  const unmatched = [];
+  (Array.isArray(legacyItems) ? legacyItems : []).forEach(raw => {
+    const legacy = clone(raw || {}) || {};
+    const legacyId = String(legacy.id || "").trim();
+    if (!legacyId) return;
+    const key = workItemIdentityKey(legacy);
+    const base = key ? mergedByKey.get(key) : null;
+    const merged = {
+      ...(base || {}),
+      ...legacy,
+      id: legacyId,
+      projectId,
+      projectLifecycleStatus: lifecycleStatus,
+    };
+    if (base && key) mergedByKey.set(key, merged);
+    else unmatched.push(merged);
+    mergedById.set(legacyId, legacyId);
+  });
+  const result = baseItems.map(item => mergedByKey.get(workItemIdentityKey(item)) || item);
+  const knownIds = new Set(result.map(item => String(item.id || "")));
+  unmatched.forEach(item => {
+    if (!knownIds.has(String(item.id || ""))) {
+      result.push(item);
+      knownIds.add(String(item.id || ""));
+    }
+  });
+  return { items: result, legacyIdMap: mergedById };
 }
 
 function normalizeExpectedRevision(value) {
@@ -390,7 +492,7 @@ function comparableProject(value) {
 
 async function saveProjectDetails({ db, actor, projectId, payload, expectedRevision, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc) fail("failed-precondition", "Firestore chưa sẵn sàng.");
-  const normalizedId = normalizeProjectId(projectId);
+  const normalizedId = await resolveProjectDataId(db, projectId);
   const revision = normalizeExpectedRevision(expectedRevision);
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     fail("invalid-argument", "Thông tin chi tiết dự án không hợp lệ.");
@@ -488,7 +590,7 @@ function assertProjectMutationActor(actor, { allowArchived = false } = {}) {
 
 async function saveProjectWorkItem({ db, actor, projectId, workItemId, payload, expectedRevision, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc) fail("failed-precondition", "Firestore chưa sẵn sàng.");
-  const normalizedId = normalizeProjectId(projectId);
+  const normalizedId = await resolveProjectDataId(db, projectId);
   const revision = normalizeExpectedRevision(expectedRevision);
   assertProjectMutationActor(actor);
   const projectRef = db.doc(projectDocumentPath(normalizedId));
@@ -508,7 +610,7 @@ async function saveProjectWorkItem({ db, actor, projectId, workItemId, payload, 
 
 async function saveProjectSchedule({ db, actor, projectId, payload, expectedScheduleRevision, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc) fail("failed-precondition", "Firestore chưa sẵn sàng.");
-  const normalizedId = normalizeProjectId(projectId);
+  const normalizedId = await resolveProjectDataId(db, projectId);
   const revision = normalizeExpectedRevision(expectedScheduleRevision);
   assertProjectMutationActor(actor);
   const projectRef = db.doc(projectDocumentPath(normalizedId));
@@ -528,7 +630,7 @@ async function saveProjectSchedule({ db, actor, projectId, payload, expectedSche
 
 async function saveProjectResult({ db, actor, projectId, resultId, payload, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc) fail("failed-precondition", "Firestore chưa sẵn sàng.");
-  const normalizedId = normalizeProjectId(projectId);
+  const normalizedId = await resolveProjectDataId(db, projectId);
   assertProjectMutationActor(actor);
   const projectRef = db.doc(projectDocumentPath(normalizedId));
   const resultRef = db.doc(childDocumentPath(normalizedId, "results", resultId));
@@ -543,7 +645,8 @@ async function saveProjectResult({ db, actor, projectId, resultId, payload, now 
 }
 
 async function loadProjectHistory(db, projectId) {
-  const snapshot = await db.collection(projectSubcollectionPath(projectId, "history")).get();
+  const normalizedId = await resolveProjectDataId(db, projectId);
+  const snapshot = await db.collection(projectSubcollectionPath(normalizedId, "history")).get();
   return (snapshot.docs || []).map(item => ({ id: item.id, ...(clone(item.data() || {})) }));
 }
 
@@ -567,9 +670,10 @@ async function migrateAppState({ db, dryRun = true, now = new Date() }) {
     const split = splitProjectAggregate(project);
     const projectId = projectIdentity(project);
     const legacy = await legacyProjectRows(db, project);
-    const workItems = legacy.workItems.length ? legacy.workItems : split.workItems;
+    const mergedWorkItems = mergeProjectWorkItems(project, legacy.workItems);
+    const workItems = mergedWorkItems.items;
     const schedule = legacy.schedule || split.schedule;
-    if (legacy.workItems.length) split.index.dashboardSummary = buildDashboardSummaryFromRows(project, legacy.workItems);
+    split.index.dashboardSummary = buildDashboardSummaryFromRows(project, workItems);
     const indexPosition = entries.findIndex(entry => String(entry?.id) === String(project?.id) || String(entry?.code) === String(project?.code));
     if (indexPosition >= 0) entries[indexPosition] = split.index;
     const itemCount = workItems.length;
@@ -585,12 +689,29 @@ async function migrateAppState({ db, dryRun = true, now = new Date() }) {
     writes.push({ path: `${projectSubcollectionPath(projectId, "schedules")}/current`, data: schedule });
     for (const item of workItems) writes.push({ path: `${projectSubcollectionPath(projectId, "workItems")}/${item.id}`, data: item });
     for (const child of ["revisions", "documents", "events"]) {
-      for (const row of legacy[child]) writes.push({ path: `${projectSubcollectionPath(projectId, "workItems")}/${row.workItemId}/${child}/${row.id}`, data: row });
+      for (const row of legacy[child]) {
+        const workItemId = mergedWorkItems.legacyIdMap.get(String(row.workItemId || "")) || String(row.workItemId || "");
+        const childData = { ...row, projectId, workItemId };
+        writes.push({ path: `${projectSubcollectionPath(projectId, "workItems")}/${workItemId}/${child}/${row.id}`, data: childData });
+      }
     }
-    for (const version of legacy.scheduleVersions) writes.push({ path: `${projectSubcollectionPath(projectId, "schedules")}/versions/${version.id}`, data: version });
-    for (const baseline of legacy.baselines) writes.push({ path: `${projectSubcollectionPath(projectId, "schedules")}/baselines/${baseline.id}`, data: baseline });
-    for (const entry of split.history.concat(legacy.events.map((event, index) => ({ id: `event_${event.workItemId}_${event.id || index}`, ...event })))) writes.push({ path: `${projectSubcollectionPath(projectId, "history")}/${entry.id}`, data: entry });
-    for (const entry of split.results.concat(legacy.acceptanceResults, legacy.resultDocuments.map(entry => ({ ...entry, id: `document_${entry.id}` })))) writes.push({ path: `${projectSubcollectionPath(projectId, "results")}/${entry.id}`, data: entry });
+    for (const version of legacy.scheduleVersions) writes.push({ path: scheduleVersionDocumentPath(projectId, version.id), data: version });
+    for (const baseline of legacy.baselines) writes.push({ path: scheduleBaselineDocumentPath(projectId, baseline.id), data: baseline });
+    for (const entry of split.history.concat(legacy.events.map((event, index) => ({
+      id: `event_${event.workItemId}_${event.id || index}`,
+      ...event,
+      projectId,
+      workItemId: mergedWorkItems.legacyIdMap.get(String(event.workItemId || "")) || String(event.workItemId || ""),
+    })))) writes.push({ path: `${projectSubcollectionPath(projectId, "history")}/${entry.id}`, data: entry });
+    for (const entry of split.results.concat(
+      legacy.acceptanceResults.map(result => ({ ...result, projectId })),
+      legacy.resultDocuments.map(entry => ({
+        ...entry,
+        id: `document_${entry.id}`,
+        projectId,
+        workItemId: mergedWorkItems.legacyIdMap.get(String(entry.workItemId || "")) || String(entry.workItemId || ""),
+      })),
+    )) writes.push({ path: `${projectSubcollectionPath(projectId, "results")}/${entry.id}`, data: entry });
   }
   const size = assertIndexSize(entries);
   report.indexBytes = size.bytes;
@@ -643,7 +764,12 @@ module.exports = {
   projectDocumentPath,
   projectSubcollectionPath,
   childDocumentPath,
+  scheduleVersionDocumentPath,
+  scheduleBaselineDocumentPath,
   projectIdentity,
+  projectIdentityAliases,
+  legacyProjectRows,
+  mergeProjectWorkItems,
   buildDashboardSummary,
   buildDashboardSummaryFromRows,
   buildProjectIndexEntry,

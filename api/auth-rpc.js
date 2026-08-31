@@ -83,6 +83,7 @@ const {
 const {
   readProjectIndex,
   readProjectDetails,
+  projectIdentity,
   saveProjectDetails: saveProjectDetailsRecord,
   saveProjectWorkItem: saveProjectWorkItemRecord,
   saveProjectSchedule: saveProjectScheduleRecord,
@@ -1999,7 +2000,10 @@ function createActionExecutor(overrides = {}) {
           String(project?.id || "") === projectId || String(project?.code || "") === projectId
         )) || fallback;
       }
-      const detailKey = String(fallback?.code || projectId).trim();
+      // Schema v2 uses the stable numeric project id as the document key.  A
+      // caller may still provide the human-readable code, so resolve it from
+      // the index before reading the detail document.
+      const detailKey = projectIdentity(fallback || { id: projectId });
       const project = await dependencies.loadProjectDetails(
         dependencies.db,
         detailKey,

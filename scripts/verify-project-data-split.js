@@ -5,7 +5,17 @@ const { applicationDefault, cert, getApps, initializeApp } = require("firebase-a
 const { getFirestore } = require("firebase-admin/firestore");
 const { Firestore } = require("@google-cloud/firestore");
 const { createFirebaseCliGoogleCredentials } = require("./firebase-cli-admin-credential");
-const { readProjectIndex, projectIdentity, projectDocumentPath, projectSubcollectionPath, canonicalLifecycleStatus } = require("../functions/src/project-data-split");
+const {
+  readProjectIndex,
+  projectIdentity,
+  projectDocumentPath,
+  projectSubcollectionPath,
+  canonicalLifecycleStatus,
+  splitProjectAggregate,
+  legacyProjectRows,
+  mergeProjectWorkItems,
+  MIGRATION_BACKUP_COLLECTION,
+} = require("../functions/src/project-data-split");
 
 function optionsFrom(argv) {
   const options = { projectId: process.env.FIREBASE_PROJECT_ID || "dlegal-7678-c7a28", firebaseCliAuth: false };
@@ -36,8 +46,13 @@ async function verify(options = optionsFrom(process.argv.slice(2))) {
   const index = await readProjectIndex(db);
   const mismatches = [];
   const projects = index.projects || [];
+  const backupSnapshot = index.sourceRevision === undefined
+    ? null
+    : await db.doc(`${MIGRATION_BACKUP_COLLECTION}/${Number(index.sourceRevision)}`).get();
+  const sourceProjects = backupSnapshot?.exists && Array.isArray(backupSnapshot.data()?.state?.projects)
+    ? backupSnapshot.data().state.projects : [];
   for (const entry of projects) {
-    const projectId = String(entry.code || entry.id || "").trim();
+    const projectId = String(entry.id || entry.code || "").trim();
     const detail = await db.doc(projectDocumentPath(projectId)).get();
     if (!detail.exists) {
       mismatches.push({ projectId, field: "project", legacy: "present", split: "missing" });
@@ -47,13 +62,19 @@ async function verify(options = optionsFrom(process.argv.slice(2))) {
     if (canonicalLifecycleStatus(entry) !== canonicalLifecycleStatus(split)) {
       mismatches.push({ projectId, field: "lifecycleStatus", legacy: canonicalLifecycleStatus(entry), split: canonicalLifecycleStatus(split) });
     }
-    const legacyItems = await rows(db.collection("dlegal_project_work_items").where("projectId", "==", projectId));
+    const sourceProject = sourceProjects.find(project => (
+      String(project?.id ?? "").trim() === projectId
+      || String(project?.code || "").trim() === String(entry.code || projectId).trim()
+    )) || entry;
+    const sourceSplit = splitProjectAggregate(sourceProject);
+    const legacy = await legacyProjectRows(db, sourceProject);
+    const expectedItems = mergeProjectWorkItems(sourceProject, legacy.workItems).items;
     const splitItems = await rows(db.collection(projectSubcollectionPath(projectId, "workItems")));
-    if (legacyItems.length !== splitItems.length) mismatches.push({ projectId, field: "workItems.count", legacy: legacyItems.length, split: splitItems.length });
-    const legacySchedule = await db.collection("dlegal_project_schedules").doc(`active_${Buffer.from(projectId, "utf8").toString("base64url")}`).get();
+    if (expectedItems.length !== splitItems.length) mismatches.push({ projectId, field: "workItems.count", expected: expectedItems.length, split: splitItems.length });
     const splitSchedule = await db.doc(`${projectSubcollectionPath(projectId, "schedules")}/current`).get();
-    if (legacySchedule.exists && splitSchedule.exists && Number(legacySchedule.data()?.scheduleRevision || legacySchedule.data()?.revision || 0) !== Number(splitSchedule.data()?.scheduleRevision || splitSchedule.data()?.revision || 0)) {
-      mismatches.push({ projectId, field: "schedule.revision", legacy: legacySchedule.data()?.scheduleRevision || legacySchedule.data()?.revision || 0, split: splitSchedule.data()?.scheduleRevision || splitSchedule.data()?.revision || 0 });
+    const expectedSchedule = legacy.schedule || sourceSplit.schedule;
+    if (expectedSchedule && splitSchedule.exists && Number(expectedSchedule.scheduleRevision || expectedSchedule.revision || 0) !== Number(splitSchedule.data()?.scheduleRevision || splitSchedule.data()?.revision || 0)) {
+      mismatches.push({ projectId, field: "schedule.revision", expected: expectedSchedule.scheduleRevision || expectedSchedule.revision || 0, split: splitSchedule.data()?.scheduleRevision || splitSchedule.data()?.revision || 0 });
     }
   }
   return { schemaVersion: 2, sourceRevision: index.revision, projectCount: projects.length, mismatchCount: mismatches.length, mismatches };

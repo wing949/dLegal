@@ -1375,3 +1375,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Script `scripts/verify-project-data-split.js` chỉ đọc để đối chiếu identity/lifecycle, số đầu việc và revision lịch giữa schema v1/v2 trước dual-read/cut-over.
 - Migration tạo snapshot nguyên aggregate tại `dlegal_project_split_backups/{sourceRevision}`; `scripts/rollback-project-data-split.js` phục hồi snapshot này (dry-run mặc định) nếu cần quay lại v1.
 - Rules đã thêm vùng đọc schema v2 và khóa toàn bộ create/update/delete trực tiếp. Kiểm thử hợp đồng: `npm run test:project-data-split`; kiểm tra cú pháp Functions và Auth RPC đều đạt.
+
+## 119. Backfill schema v2 có kiểm soát (31/08/2026)
+
+- Đã chạy dry-run trên Firebase Production (project `dlegal-7678-c7a28`): 3 dự án, source revision 173, index projection khoảng 2,4 KB; không vượt ngưỡng 350/450 KB.
+- Lần backfill đầu tiên được rollback ngay sau khi verifier phát hiện hai vấn đề: khóa document dùng `code` thay vì `id` số ổn định và các work item legacy không được gộp với danh sách item mẫu. Không có dữ liệu người dùng nào bị xóa; snapshot gốc được giữ tại `dlegal_project_split_backups/173`.
+- Migration đã được sửa để dùng `project.id` làm canonical key, truy vấn alias `id/code`, gộp trạng thái legacy theo `stepId + itemKey`, giữ liên kết child event/document, và dùng đường dẫn Firestore hợp lệ cho schedule version/baseline.
+- Backfill sửa đã tạo đủ 3 project document theo ID số; verifier đọc snapshot backup và báo `mismatchCount=0`. Ba document thử nghiệm theo mã `D250x` đã được xóa có điều kiện bảo vệ đúng `sourceRevision=173`.
+- Để bảo vệ bản demo trong khi client/server chưa bật dual-read, `dlegal/app_state` đã được phục hồi về schema v1 revision 173. Schema v2 hiện chỉ tồn tại song song để kiểm tra; `DLEGAL_PROJECT_DATA_SPLIT`, `DLEGAL_PROJECT_DATA_SPLIT_WRITE` và `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER` vẫn tắt. Chưa bật cut-over hoặc xóa dữ liệu legacy.
