@@ -212,6 +212,32 @@ async function run() {
   const authRpc = readUtf8("api/auth-rpc.js");
   const firestoreRules = readUtf8("firestore.rules");
 
+  const discardFlow = trackerContext();
+  vm.runInContext(`(() => {
+    const draft = projects[0].schedule.draft;
+    draft.startDates[2] = '2026-07-28';
+    draft.deadlines[2] = '2026-08-08';
+    draft.stepDurations[2] = 10;
+    draft.stepAssignees[2] = 'assignee-1';
+    draft.workItemTargets.item_2 = { stepId: 2, plannedDeadlineDate: '2026-08-08' };
+    draft.adjustingSteps[2] = { isWorkItemBatchEdit: true };
+    discardProjectWorkItemScheduleDraft(projects[0], 2);
+  })()`, discardFlow.context);
+  const discardedDraft = JSON.parse(vm.runInContext(`JSON.stringify({
+    start: projects[0].schedule.draft.startDates[2],
+    deadline: projects[0].schedule.draft.deadlines[2],
+    duration: projects[0].schedule.draft.stepDurations[2],
+    assignee: projects[0].schedule.draft.stepAssignees[2],
+    target: projects[0].schedule.draft.workItemTargets.item_2,
+    adjustment: projects[0].schedule.draft.adjustingSteps[2]
+  })`, discardFlow.context));
+  assert.equal(discardedDraft.start, undefined, 'Hủy draft phải xóa ngày bắt đầu của step.');
+  assert.equal(discardedDraft.deadline, undefined, 'Hủy draft phải xóa deadline của step.');
+  assert.equal(discardedDraft.duration, undefined, 'Hủy draft phải xóa thời lượng của step.');
+  assert.equal(discardedDraft.assignee, undefined, 'Hủy draft phải xóa người phụ trách của step.');
+  assert.equal(discardedDraft.target, undefined, 'Hủy draft phải xóa target đầu việc của step.');
+  assert.equal(discardedDraft.adjustment, undefined, 'Hủy draft phải xóa metadata điều chỉnh của step.');
+
   includes(
     tracker,
     "scheduleMode: target.mode",

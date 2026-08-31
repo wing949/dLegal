@@ -2418,39 +2418,43 @@
                     classification: 'internal'
                 }
             });
-            try {
-                const uploadedRef = uploadSnapshot?.ref || ref;
-                uploadResult = { downloadUrl: await uploadedRef.getDownloadURL() };
-            } catch (error) {
-                console.warn('Không thể lấy download URL từ Storage compat.', error);
+            const uploadedRef = uploadSnapshot?.ref || ref;
+            let downloadUrl = '';
+            let lastError = null;
+            for (let attempt = 0; attempt < 2 && !downloadUrl; attempt += 1) {
+                try {
+                    downloadUrl = await uploadedRef.getDownloadURL();
+                } catch (error) {
+                    lastError = error;
+                }
             }
+            if (!downloadUrl) {
+                try { await uploadedRef.delete(); } catch (cleanupError) {
+                    console.warn('Không thể dọn tệp Storage compat sau khi thiếu download URL.', cleanupError);
+                }
+                throw lastError || new Error('Không thể lấy liên kết tải ảnh từ Storage.');
+            }
+            uploadResult = { downloadUrl };
         }
 
         const downloadUrl = uploadResult?.downloadUrl || '';
-        let dataUrl = downloadUrl ? '' : (uploadResult?.dataUrl || '');
-        if (!downloadUrl && !dataUrl) {
+        if (!downloadUrl) {
             try {
-                dataUrl = await new Promise(resolve => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result || '');
-                    reader.onerror = () => resolve('');
-                    reader.readAsDataURL(file);
-                });
-            } catch (e) {
-                console.warn('Không thể tạo preview URL cho ảnh logo.', e);
+                await window.DLEGAL_STORAGE_CLIENT?.deleteFile?.(storagePath);
+            } catch (cleanupError) {
+                console.warn('Không thể dọn tệp Storage sau khi thiếu download URL.', cleanupError);
             }
+            throw new Error(`Không thể lấy liên kết tải ${label.toLowerCase()} từ Storage.`);
         }
-
-        const effectiveUrl = downloadUrl || dataUrl;
 
         return {
             name: String(file.name || targetFileName).slice(0, 240),
             storagePath,
             contentType: file.type,
             uploadedAt: new Date().toISOString(),
-            url: effectiveUrl,
-            src: effectiveUrl,
-            dataUrl: dataUrl,
+            url: downloadUrl,
+            src: downloadUrl,
+            dataUrl: '',
             downloadUrl: downloadUrl
         };
     }

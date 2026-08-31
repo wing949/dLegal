@@ -1373,6 +1373,41 @@ test("Comment có thể xóa và Viewer không thể cập nhật", async () => 
   );
 });
 
+test("Owner/Admin được sửa Comment archived còn Editor bị từ chối", async () => {
+  const archivedProject = {
+    id: "archived-comment-1",
+    lifecycleStatus: "archived",
+    itemComments: {},
+  };
+  const ownerDb = new Db({ [APP_STATE_PATH]: state([archivedProject]) });
+  const ownerResult = await saveProjectComment({
+    db: ownerDb,
+    actor: { uid: "owner-1", role: "owner" },
+    input: {
+      projectId: archivedProject.id,
+      stepId: 1,
+      itemIndex: 0,
+      comment: { text: "Đã rà soát dự án lưu trữ", done: false },
+    },
+  });
+  assert.equal(ownerResult.ok, true);
+  assert.equal(ownerDb.docs.get(APP_STATE_PATH).projects[0].itemComments["1"]["0"].text, "Đã rà soát dự án lưu trữ");
+
+  await assert.rejects(
+    saveProjectComment({
+      db: new Db({ [APP_STATE_PATH]: state([archivedProject]) }),
+      actor: { uid: "editor-1", role: "editor", permissions: ["workspace.access", "project.update"] },
+      input: {
+        projectId: archivedProject.id,
+        stepId: 1,
+        itemIndex: 0,
+        comment: { text: "Không được sửa", done: false },
+      },
+    }),
+    error => error.code === "permission-denied" && /Owner\/Admin/.test(error.message),
+  );
+});
+
 test("validation Comment chặn schema và nội dung không hợp lệ", () => {
   assert.deepEqual(normalizeProjectCommentInput({ text: "  Hợp lệ  ", done: false }), {
     text: "Hợp lệ",

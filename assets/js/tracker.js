@@ -697,6 +697,7 @@ const projectWorkflowState = {
     scheduleSubscriptionProjectId: '',
     scheduleSubscriptionPending: false,
     scheduleUnsubscribe: null,
+    scheduleSubscriptionToken: 0,
     members: [],
     membersLoading: false,
     membersLoaded: false,
@@ -1339,7 +1340,10 @@ function canPermanentlyDeleteProjects() {
 }
 
 function canManageProjectResults(projectId = '') {
-    return hasProjectWorkflowPermission('project.update', projectId);
+    const project = projects.find(item => String(item.id) === getProjectWorkflowPermissionProjectId(projectId));
+    if (!hasProjectWorkflowPermission('project.update', projectId)) return false;
+    if (!isProjectArchived(project)) return true;
+    return ['owner', 'admin'].includes(String(getProjectWorkflowAccessState().role || '').trim().toLowerCase());
 }
 
 function canEditProjectInfo(projectId = '') {
@@ -8102,8 +8106,9 @@ function showProjectDashboard(options = {}) {
     renderTracker();
 }
 
-function requireProjectEditAccess() {
-    if (typeof canEditProjectWorkspace === 'function' && canEditProjectWorkspace()) return true;
+function requireProjectEditAccess(projectId = '') {
+    if (projectId && canEditProjectInfo(projectId)) return true;
+    if (!projectId && typeof canEditProjectWorkspace === 'function' && canEditProjectWorkspace()) return true;
     window.dLegalAuthUI?.openModal?.();
     return false;
 }
@@ -8924,7 +8929,7 @@ function renderComplianceStepChecklist(project, step, state) {
         const statusMeta = getProjectWorkItemDisplayStatus(record, item);
         const revisionCycle = getProjectWorkItemRevisionCycle(record);
         const isLocked = item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
-        const canComment = getProjectWorkflowAccessState().canEdit === true;
+        const canComment = canManageProjectResults(project.id);
         const note = item.isAutoFromStep1
             ? '<span class="checklist-note-inline">Tự động liên kết từ Bước 1</span>'
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
@@ -10008,12 +10013,7 @@ function exitProjectWorkItemDeadlineEditMode(projId, stepId) {
     }
     projectWorkflowState.isDeadlineMode = false;
     projectWorkflowState.deadlineModeStepId = null;
-    if (proj?.schedule?.draft?.adjustingSteps?.[targetStepId]?.isWorkItemBatchEdit) {
-        delete proj.schedule.draft.adjustingSteps[targetStepId];
-    }
-    if (proj?.schedule?.draft?.workItems?.[targetStepId]) {
-        delete proj.schedule.draft.workItems[targetStepId];
-    }
+    discardProjectWorkItemScheduleDraft(proj, targetStepId);
     selectProject(projId, { stepId: targetStepId });
     return true;
 }
@@ -10248,6 +10248,65 @@ function hasUnsavedProjectWorkItemDeadlineDraft(project, stepId) {
             .some(field => String(target[field] ?? '') !== String(persisted[field] ?? ''));
     });
 }
+
+function discardProjectWorkItemScheduleDraft(project, stepId) {
+    if (!project) return false;
+    const normalizedStepId = Number(stepId);
+    if (!Number.isInteger(normalizedStepId)) return false;
+    const draft = project.schedule?.draft;
+    if (!draft) return false;
+    ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].forEach(field => {
+        const values = draft[field];
+        if (!values || typeof values !== 'object') return;
+        delete values[normalizedStepId];
+        delete values[String(normalizedStepId)];
+    });
+    Object.entries(draft.workItemTargets || {}).forEach(([workItemId, target]) => {
+        if (Number(target?.stepId) === normalizedStepId) delete draft.workItemTargets[workItemId];
+    });
+    if (draft.adjustingSteps) {
+        delete draft.adjustingSteps[normalizedStepId];
+        delete draft.adjustingSteps[String(normalizedStepId)];
+    }
+    if (draft.workItems) {
+        delete draft.workItems[normalizedStepId];
+        delete draft.workItems[String(normalizedStepId)];
+    }
+    return true;
+}
+
+function hasAnyUnsavedProjectWorkItemScheduleDraft(project) {
+    if (!project) return false;
+    const draft = project.schedule?.draft || {};
+    const stepIds = new Set([
+        ...['startDates', 'deadlines', 'stepDurations', 'stepAssignees']
+            .flatMap(field => Object.keys(draft[field] || {})),
+        ...Object.values(draft.workItemTargets || {}).map(target => String(target?.stepId || ''))
+    ].filter(Boolean));
+    return [...stepIds].some(stepId => hasUnsavedProjectWorkItemDeadlineDraft(project, stepId));
+}
+
+function confirmProjectScheduleDraftNavigation() {
+    const dirtyProjects = projects.filter(hasAnyUnsavedProjectWorkItemScheduleDraft);
+    if (!dirtyProjects.length && !projectWorkflowState.drawer.draftDirty) return true;
+    if (typeof window.confirm === 'function'
+        && !window.confirm('Bạn có thay đổi lịch chưa lưu. Bạn có chắc muốn bỏ thay đổi không?')) {
+        return false;
+    }
+    dirtyProjects.forEach(project => {
+        const draft = project.schedule?.draft || {};
+        const stepIds = new Set([
+            ...['startDates', 'deadlines', 'stepDurations', 'stepAssignees']
+                .flatMap(field => Object.keys(draft[field] || {})),
+            ...Object.values(draft.workItemTargets || {}).map(target => String(target?.stepId || ''))
+        ].filter(Boolean));
+        stepIds.forEach(stepId => discardProjectWorkItemScheduleDraft(project, stepId));
+    });
+    projectWorkflowState.drawer.draftDirty = false;
+    return true;
+}
+
+window.confirmProjectScheduleDraftNavigation = confirmProjectScheduleDraftNavigation;
 
 function requireProjectScheduleManageAccess() {
     if (canManageProjectSchedule()) return true;
@@ -10911,17 +10970,16 @@ function cancelStepScheduleAdjustment(projId, stepId, options = {}) {
     if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
-    const draft = getScheduleDraft(proj);
-    ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].forEach(field => {
-        if (draft[field]) delete draft[field][stepId];
-    });
-    getProjectWorkItemScheduleEntries(proj, stepId).forEach(({ record }) => {
-        delete draft.workItemTargets?.[String(record.id)];
-    });
-    if (draft.adjustingSteps) delete draft.adjustingSteps[stepId];
+    if (hasUnsavedProjectWorkItemDeadlineDraft(proj, stepId)
+        && typeof window.confirm === 'function'
+        && !window.confirm('Bạn có thay đổi lịch chưa lưu. Bạn có chắc muốn bỏ thay đổi không?')) {
+        return false;
+    }
+    discardProjectWorkItemScheduleDraft(proj, stepId);
     const isDrawerOpen = projectWorkflowState.drawer.open
         && projectWorkflowState.drawer.projectId === String(projId);
     refreshProjectScheduleViews(projId, { drawerOnly: options?.drawerOnly ?? isDrawerOpen });
+    return true;
 }
 
 function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
@@ -11736,6 +11794,7 @@ function stopProjectWorkItemsSubscription() {
 }
 
 function stopProjectWorkItemScheduleSubscription() {
+    projectWorkflowState.scheduleSubscriptionToken += 1;
     if (typeof projectWorkflowState.scheduleUnsubscribe === 'function') {
         try {
             projectWorkflowState.scheduleUnsubscribe();
@@ -11844,17 +11903,7 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
     const normalizedProjectId = String(projectId);
     const targetProject = projects.find(candidate => String(candidate?.id || '') === normalizedProjectId);
     if (isProjectArchived(targetProject)) {
-        if (projectWorkflowState.scheduleSubscriptionProjectId === normalizedProjectId
-            && typeof projectWorkflowState.scheduleUnsubscribe === 'function') {
-            try {
-                projectWorkflowState.scheduleUnsubscribe();
-            } catch (error) {
-                console.warn('Không thể dừng theo dõi kế hoạch deadline dự án lưu trữ.', error);
-            }
-            projectWorkflowState.scheduleUnsubscribe = null;
-        }
-        projectWorkflowState.scheduleSubscriptionProjectId = '';
-        projectWorkflowState.scheduleSubscriptionPending = false;
+        stopProjectWorkItemScheduleSubscription();
         projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'ready');
         return;
     }
@@ -11875,10 +11924,12 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
         projectWorkflowState.scheduleUnsubscribe = null;
         projectWorkflowState.scheduleSubscriptionProjectId = normalizedProjectId;
         projectWorkflowState.scheduleSubscriptionPending = true;
+        const scheduleSubscriptionToken = ++projectWorkflowState.scheduleSubscriptionToken;
         projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'loading');
         try {
             const unsubscribe = await subscribeSchedule(normalizedProjectId, canonical => {
-                if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId) return;
+                if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId
+                    || projectWorkflowState.scheduleSubscriptionToken !== scheduleSubscriptionToken) return;
                 const project = projects.find(candidate => String(candidate.id) === normalizedProjectId);
                 if (project && canonical) {
                     hydrateProjectWorkItemSchedule(project, canonical);
@@ -11892,7 +11943,8 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
                 projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'ready');
                 refreshProjectWorkflowView(normalizedProjectId);
             }, error => {
-                if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId) return;
+                if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId
+                    || projectWorkflowState.scheduleSubscriptionToken !== scheduleSubscriptionToken) return;
                 projectWorkflowState.scheduleSubscriptionPending = false;
                 if (typeof projectWorkflowState.scheduleUnsubscribe === 'function') {
                     try {
@@ -11907,7 +11959,8 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
                 refreshProjectWorkflowView(normalizedProjectId);
                 console.warn('Không thể theo dõi kế hoạch deadline đầu việc.', error);
             });
-            if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId) {
+            if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId
+                || projectWorkflowState.scheduleSubscriptionToken !== scheduleSubscriptionToken) {
                 if (typeof unsubscribe === 'function') unsubscribe();
                 return;
             }
@@ -11946,6 +11999,7 @@ async function ensureProjectWorkItemsSubscription(projectId) {
     const targetProject = projects.find(candidate => String(candidate?.id || '') === normalizedProjectId);
     if (isProjectArchived(targetProject)) {
         stopProjectWorkItemsSubscription();
+        stopProjectWorkItemScheduleSubscription();
         projectWorkflowState.projectStatus.set(normalizedProjectId, { status: 'legacy', message: '' });
         refreshProjectWorkflowView(normalizedProjectId);
         return;
@@ -15279,11 +15333,7 @@ window.addEventListener('dlegal:desktop-notification-click', event => {
 });
 
 window.addEventListener('beforeunload', event => {
-    const hasScheduleDraft = projects.some(project => {
-        const draft = project.schedule?.draft || {};
-        return ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].some(field => Object.keys(draft[field] || {}).length > 0)
-            || Object.keys(draft.workItemTargets || {}).length > 0;
-    });
+    const hasScheduleDraft = projects.some(hasAnyUnsavedProjectWorkItemScheduleDraft);
     if (!projectWorkflowState.drawer.draftDirty && !hasScheduleDraft) return;
     event.preventDefault();
     event.returnValue = '';
@@ -15796,10 +15846,10 @@ async function persistChecklistCommentChange(
 }
 
 async function saveChecklistCommentFromModal() {
-    if (!requireProjectEditAccess()) return;
     if (!activeCommentTarget) return;
 
     const { projId, stepId, itemIndex, iterationId } = activeCommentTarget;
+    if (!requireProjectEditAccess(projId)) return;
     const proj = getProjectById(projId);
     const input = document.getElementById('checklistCommentInput');
     if (!proj || !input) return;
@@ -15825,7 +15875,7 @@ async function saveChecklistCommentFromModal() {
 }
 
 async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectEditAccess(projId)) return;
     const proj = getProjectById(projId);
     if (!proj) return;
     const iterationId = getStepActiveIteration(proj, stepId);
@@ -15851,7 +15901,7 @@ async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
 }
 
 async function deleteChecklistComment(projId, stepId, itemIndex) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectEditAccess(projId)) return;
     const proj = getProjectById(projId);
     if (!proj) return;
     const iterationId = getStepActiveIteration(proj, stepId);
@@ -15871,16 +15921,38 @@ async function deleteChecklistComment(projId, stepId, itemIndex) {
     );
 }
 
-function updateAppraisalType(projId, type) {
-    if (!requireProjectEditAccess()) return;
+async function updateAppraisalType(projId, type) {
+    if (!requireProjectEditAccess(projId)) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
+    const previousType = proj.appraisalType;
     proj.appraisalType = type;
-
-    saveProjectsState();
     renderTracker();
     selectProject(projId);
+
+    const flushProjectChanges = window.flushDLegalProjectChanges;
+    if (typeof flushProjectChanges !== 'function') {
+        proj.appraisalType = previousType;
+        renderTracker();
+        selectProject(projId);
+        showProjectWorkflowToast('Chức năng lưu hình thức thẩm định chưa sẵn sàng.', 'error');
+        return;
+    }
+    let result;
+    try {
+        result = await flushProjectChanges(getProjectSyncOptions(proj));
+    } catch (error) {
+        result = { ok: false, error };
+    }
+    if (result?.ok) {
+        showProjectWorkflowToast('Đã cập nhật hình thức thẩm định.', 'success');
+        return;
+    }
+    proj.appraisalType = previousType;
+    renderTracker();
+    selectProject(projId);
+    showProjectWorkflowToast(result?.error?.message || 'Không thể cập nhật hình thức thẩm định.', 'error');
 }
 
 function restoreTrackerStateFromUrl(requestedState = null) {
@@ -15920,6 +15992,14 @@ function restoreTrackerStateFromUrl(requestedState = null) {
         if (!Array.isArray(projects) || projects.length === 0) {
             return false;
         }
+        window.DLegalUiState?.replaceUiState?.({
+            tab: 'tracker',
+            scope: typeof trackerDashboardScope !== 'undefined' ? trackerDashboardScope : 'portfolio',
+            project: '',
+            step: '',
+            item: '',
+            drawerTab: ''
+        });
     }
 
     closeProjectWorkItemDrawer({ force: true, syncHistory: false });

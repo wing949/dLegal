@@ -686,9 +686,10 @@
 }
 
 .pwi-checkin-sharepoint-row input:focus {
+    outline: 2px solid transparent;
+    outline-offset: 0;
     border-color: var(--accent-blue);
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-outline-offset);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
 }
 
 .pwi-checkin-remove-link {

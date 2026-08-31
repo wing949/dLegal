@@ -941,6 +941,11 @@
         function switchTab(tabId, options = {}) {
             currentTab = window.DLegalUiState?.normalizeMainTab?.(tabId) || 'tracker';
             tabId = currentTab;
+            if (tabId !== 'tracker'
+                && typeof window.confirmProjectScheduleDraftNavigation === 'function'
+                && !window.confirmProjectScheduleDraftNavigation()) {
+                return false;
+            }
             const syncHistory = options.syncHistory !== false;
             if (syncHistory) window.DLegalUiState?.pushUiState?.({ tab: currentTab });
 
@@ -956,6 +961,9 @@
             if (tabId !== 'tracker') {
                 if (typeof window.stopProjectWorkItemsSubscription === 'function') {
                     window.stopProjectWorkItemsSubscription();
+                }
+                if (typeof window.stopProjectWorkItemScheduleSubscription === 'function') {
+                    window.stopProjectWorkItemScheduleSubscription();
                 }
             }
 
@@ -983,7 +991,10 @@
         window.addEventListener('popstate', () => {
             const nextState = window.DLegalUiState?.readUiState?.();
             if (nextState?.tab && nextState.tab !== currentTab) {
-                switchTab(nextState.tab, { syncHistory: false });
+                if (switchTab(nextState.tab, { syncHistory: false }) === false) {
+                    window.history.forward?.();
+                    return;
+                }
                 if (nextState.tab === 'tracker' && typeof restoreTrackerStateFromUrl === 'function') {
                     restoreTrackerStateFromUrl(nextState);
                 }

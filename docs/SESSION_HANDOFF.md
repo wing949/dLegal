@@ -9,6 +9,13 @@
   - Archived aggregate edit giữ nguyên logo, ảnh phối cảnh, lịch, workflow và lịch sử; resolver media hỗ trợ URL trực tiếp và `storagePath` qua Firebase SDK.
   - Thoát chế độ sửa deadline đầu việc có xác nhận dirty draft; checklist mobile dùng card dọc tự giãn, desktop giữ nguyên bảng.
   - Chuẩn hóa single sharp focus ring và cache/dedupe request kết quả thủ tục; tăng cache-buster các asset liên quan.
+- **Xử lý các vấn đề audit còn tồn đọng** (`assets/js/core.js`, `assets/js/tracker.js`, `assets/js/firebase-sync.js`, `assets/js/storage-client.mjs`, `functions/src/projects.js`, `assets/css/90-project-workflow.css`):
+  - Draft lịch chỉ bị xóa sau khi người dùng xác nhận; helper dùng chung cho nút Hủy, thoát drawer, chuyển tab và Back, đồng thời `beforeunload` chỉ cảnh báo khi giá trị thực sự khác canonical.
+  - Listener lịch được hủy khi đổi project, chuyển archived hoặc rời Tracker; token vòng đời chặn callback cũ cập nhật project hiện tại.
+  - Owner/Admin được sửa Comment và Hình thức thẩm định của project archived; user khác chỉ xem, media archived vẫn yêu cầu khôi phục.
+  - Upload ảnh bắt buộc lấy được download URL sau tối đa hai lần thử; thất bại thì dọn file và không ghi Base64 vào Firestore.
+  - Deep link project không tồn tại được đóng drawer và dọn URL; focus ring SharePoint dùng đúng single-sharp contract.
+  - Cache-buster: `firebase-sync.js?v=20260831-02`, `core.js?v=20260831-02`, `tracker.js?v=20260831-03`, `90-project-workflow.css?v=20260831-02`, `storage-client.mjs?v=20260831-01`.
 - **Rà soát & Hoàn thiện Pipeline Tab "Tổng quan & Chi tiết dự án"** (`assets/js/core.js`, `assets/js/tracker.js`, `app.html`, `scripts/`):
   - **Bảo toàn Scope `mine` khi xem chi tiết**:
     - Ngăn chặn ghi đè `trackerDashboardScope` khi người dùng mở chi tiết dự án từ danh sách "Công việc của tôi" (`scope = 'mine'`). Nút quay lại trên Toolbar tự động đổi nhãn *"Quay lại Công việc của tôi"* và điều hướng về đúng danh sách cá nhân.

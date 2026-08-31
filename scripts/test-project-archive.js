@@ -23,6 +23,14 @@ assert.match(rpc, /archiveProject: \["projectId", "archived", "expectedRevision"
 assert.match(backend, /async function archiveProject\(/);
 assert.match(backend, /transaction[.]delete\(markerRef\)/);
 assert.match(backend, /Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa/);
+const saveCommentStart = backend.indexOf("async function saveProjectComment");
+const saveCommentEnd = backend.indexOf("\nasync function saveProjectsAggregate", saveCommentStart);
+assert.ok(saveCommentStart >= 0 && saveCommentEnd > saveCommentStart, "Phải tìm được luồng lưu Comment backend.");
+const saveCommentFlow = backend.slice(saveCommentStart, saveCommentEnd);
+assert.match(saveCommentFlow, /isProjectArchivedRecord\(project\)/, "Comment archived phải nhận diện trạng thái archived trong backend.");
+assert.match(saveCommentFlow, /owner.*admin/, "Comment archived phải giới hạn quyền theo Owner/Admin.");
+assert.match(tracker, /canManageProjectResults[\s\S]*isProjectArchived|canEditArchivedProject/, "UI phải dùng quyền theo project khi thao tác kết quả trên archived.");
+assert.match(tracker, /async function updateAppraisalType[\s\S]*getProjectSyncOptions\(proj\)/, "Cập nhật hình thức thẩm định phải truyền archivedProjectIds khi lưu dự án lưu trữ.");
 assert.equal(isProjectArchivedRecord({ lifecycleStatus: "active", archived: true }), false, "lifecycleStatus active phải thắng marker legacy archived");
 assert.equal(isProjectArchivedRecord({ lifecycleStatus: "archived", archived: false }), true, "lifecycleStatus archived phải là trạng thái chính");
 assert.equal(isProjectArchivedRecord({ archived: true }), true, "Dữ liệu legacy chỉ có archived=true phải được coi là archived");

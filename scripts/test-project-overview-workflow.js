@@ -4068,6 +4068,24 @@ function testConfirmedPlanRegressionContracts() {
     includes(trackerCss, 'outline: 2px solid transparent;', 'Focus ring dashboard phải dùng contract single sharp.');
 }
 
+function testAuditRemainingIssueContracts() {
+    const tracker = readUtf8('assets/js/tracker.js');
+    const sync = readUtf8('assets/js/firebase-sync.js');
+    const storageClient = readUtf8('assets/js/storage-client.mjs');
+    const workflowCss = readUtf8('assets/css/90-project-workflow.css');
+    const core = readUtf8('assets/js/core.js');
+
+    includes(tracker, 'function discardProjectWorkItemScheduleDraft(', 'Hủy lịch phải dùng helper xóa toàn bộ draft theo project và step.');
+    assert.match(tracker, /function cancelStepScheduleAdjustment[\s\S]*window\.confirm/, 'Hủy chỉnh lịch trong drawer phải hỏi xác nhận khi draft dirty.');
+    assert.match(tracker, /function stopProjectWorkItemScheduleSubscription[\s\S]*scheduleSubscriptionToken/, 'Listener lịch phải có token vòng đời để chặn callback cũ.');
+    assert.match(tracker, /if \(isProjectArchived\(targetProject\)\)[\s\S]*stopProjectWorkItemScheduleSubscription\(\)/, 'Chuyển sang archived phải luôn dừng listener lịch hiện tại.');
+    includes(tracker, 'replaceUiState', 'Deep link tới project không tồn tại phải dọn project/step/item khỏi URL.');
+    assert.equal(sync.includes('const dataUrl = downloadUrl ? \'\' : uploadResult?.dataUrl || \'\';'), false, 'Upload ảnh không được dùng Base64 làm fallback khi thiếu download URL.');
+    assert.equal(storageClient.includes('reader.readAsDataURL'), false, 'Storage client không được tạo Base64 để thay thế download URL.');
+    assert.match(workflowCss, /\.pwi-checkin-sharepoint-row input:focus[\s\S]*outline:\s*2px solid transparent[\s\S]*box-shadow:\s*0 0 0 3px color-mix/, 'Focus ring SharePoint phải dùng single sharp contract.');
+    includes(core, 'window.stopProjectWorkItemScheduleSubscription', 'Rời tab Tracker phải dừng cả listener lịch.');
+}
+
 function testProjectAcceptanceResultDraftFileRemoval() {
     const { context } = createTrackerContext();
     const result = JSON.parse(vm.runInContext(`(() => {
@@ -5796,6 +5814,7 @@ async function run() {
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
     testConfirmedPlanRegressionContracts();
+    testAuditRemainingIssueContracts();
     testCompletedDashboardChartLifecycleIsolation();
     testCompletedDashboardShowsOnlyProjectInformationAndResults();
     testCompletedWorkspaceRendersElevenProcedureResultColumns();

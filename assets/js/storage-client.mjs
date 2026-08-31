@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import { getDownloadURL, getStorage, ref, uploadBytes } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js';
+import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js';
 
 const CLIENT_APP_NAME = 'dlegal-client';
 
@@ -32,22 +32,19 @@ export async function uploadModularStorageFile({ storagePath, file, customMetada
 
     const snapshot = await uploadBytes(storageRef, file, metadata);
     let downloadUrl = '';
-    try {
-        downloadUrl = await getDownloadURL(snapshot.ref);
-    } catch (err) {
-        console.warn('Không thể lấy download URL từ Storage.', err);
+    let lastError = null;
+    for (let attempt = 0; attempt < 2 && !downloadUrl; attempt += 1) {
+        try {
+            downloadUrl = await getDownloadURL(snapshot.ref);
+        } catch (err) {
+            lastError = err;
+        }
     }
-
-    let dataUrl = '';
-    try {
-        dataUrl = await new Promise(resolve => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result || '');
-            reader.onerror = () => resolve('');
-            reader.readAsDataURL(file);
-        });
-    } catch (err) {
-        console.warn('Không thể đọc Data URL.', err);
+    if (!downloadUrl) {
+        try { await deleteObject(snapshot.ref); } catch (cleanupError) {
+            console.warn('Không thể dọn tệp Storage sau khi thiếu download URL.', cleanupError);
+        }
+        throw lastError || new Error('Không thể lấy liên kết tải ảnh từ Storage.');
     }
 
     return {
@@ -56,9 +53,17 @@ export async function uploadModularStorageFile({ storagePath, file, customMetada
         size: snapshot.metadata.size,
         contentType: snapshot.metadata.contentType,
         downloadUrl,
-        dataUrl,
-        url: downloadUrl || dataUrl
+        dataUrl: '',
+        url: downloadUrl
     };
+}
+
+export async function deleteModularStorageFile(storagePath) {
+    if (!storagePath) return false;
+    const app = getModularApp();
+    const storage = getStorage(app);
+    await deleteObject(ref(storage, storagePath));
+    return true;
 }
 
 export async function getModularStorageDownloadURL(storagePath) {
@@ -76,5 +81,6 @@ export async function getModularStorageDownloadURL(storagePath) {
 
 window.DLEGAL_STORAGE_CLIENT = Object.freeze({
     uploadFile: uploadModularStorageFile,
-    getDownloadURL: getModularStorageDownloadURL
+    getDownloadURL: getModularStorageDownloadURL,
+    deleteFile: deleteModularStorageFile
 });

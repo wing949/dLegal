@@ -957,12 +957,18 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
     if (!project) {
       fail("not-found", "Dự án không còn tồn tại.");
     }
-    await assertProjectUpdateAccess({
-      db,
-      transaction,
-      actor: normalizedActor,
-      projectIds: [projectId],
-    });
+    if (isProjectArchivedRecord(project)) {
+      if (!['owner', 'admin'].includes(String(normalizedActor.role || '').trim().toLowerCase())) {
+        fail("permission-denied", "Chỉ Owner/Admin được chỉnh sửa Comment của dự án đã lưu trữ.");
+      }
+    } else {
+      await assertProjectUpdateAccess({
+        db,
+        transaction,
+        actor: normalizedActor,
+        projectIds: [projectId],
+      });
+    }
     if (iterationId) {
       const iterations = project[`step_${stepId}_iterations`];
       if (!Array.isArray(iterations) || !iterations.includes(iterationId)) {
@@ -1032,7 +1038,7 @@ async function saveProjectsAggregate({
   if (archivedMutationIds.size !== archivedProjectIds.length || archivedMutationIds.has("")) {
     fail("invalid-argument", "Danh sách dự án lưu trữ cần chỉnh sửa không hợp lệ.");
   }
-  if (archivedMutationIds.size && !["owner", "admin"].includes(normalizedActor.role)) {
+  if (archivedMutationIds.size && !["owner", "admin"].includes(String(normalizedActor.role || "").trim().toLowerCase())) {
     fail("permission-denied", "Chỉ Owner/Admin được chỉnh sửa dự án đã lưu trữ.");
   }
   const stateRef = db.doc(APP_STATE_PATH);
