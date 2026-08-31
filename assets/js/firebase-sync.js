@@ -1545,61 +1545,15 @@
     }
 
     async function startWorkItem(input = {}) {
-        const profile = await requireAccessPermission(
+        await requireAccessPermission(
             ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
             'Bạn không có quyền bắt đầu đầu việc.'
         );
-        const firebase = getFirebase();
-        const ref = workItemReference(input.workItemId);
-        const eventId = makeRecordId('evt');
-        let nextStateRevision;
-        let activeRevisionNo;
-
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
-            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
-            assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (!(
-                current.assignees && typeof current.assignees === 'object'
-                    ? Object.keys(current.assignees).length
-                    : Array.isArray(current.assigneeUids)
-                        ? current.assigneeUids.length
-                        : current.assigneeUid
-            )) {
-                throw new Error('Đầu việc chưa có người phụ trách.');
-            }
-            if (!['not_started', 'revision_required'].includes(current.status)) {
-                throw new Error('Chỉ đầu việc chưa bắt đầu hoặc đang cần chỉnh sửa mới có thể chuyển sang thực hiện.');
-            }
-            nextStateRevision = Number(current.stateRevision || 0) + 1;
-            activeRevisionNo = Number(current.latestRevision || 0) + 1;
-            const now = firebase.firestore.FieldValue.serverTimestamp();
-            const note = current.status === 'revision_required'
-                ? `Bắt đầu chỉnh sửa R${activeRevisionNo}.`
-                : `Bắt đầu thực hiện R${activeRevisionNo}.`;
-            transaction.update(ref, {
-                status: 'in_progress',
-                stateRevision: nextStateRevision,
-                updatedAt: now,
-                updatedBy: profile.user.uid,
-                lastEventId: eventId
-            });
-            transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
-                id: eventId,
-                workItem: current,
-                type: 'start',
-                actorUid: profile.user.uid,
-                actorName: profile.member?.displayName || profile.user.displayName,
-                fromStatus: current.status,
-                toStatus: 'in_progress',
-                assigneeUid: current.assigneeUid,
-                assigneeName: current.assigneeName,
-                revisionNo: activeRevisionNo,
-                note
-            }), { merge: false });
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ bắt đầu đầu việc chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('startWorkItem', {
+            workItemId: pathSegment(input.workItemId, 'Mã đầu việc'),
+            expectedStateRevision: Number(input.expectedStateRevision)
         });
-        return { ok: true, workItemId: ref.id, revisionNo: activeRevisionNo, stateRevision: nextStateRevision };
     }
 
     function preferredContentType(file) {
@@ -2065,53 +2019,19 @@
     }
 
     async function reopenWorkItem(input = {}) {
-        const profile = await requireAccessPermission(
+        await requireAccessPermission(
             ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
             'Bạn không có quyền mở lại đầu việc.'
         );
-        const firebase = getFirebase();
-        const ref = workItemReference(input.workItemId);
-        const eventId = makeRecordId('evt');
         const reason = boundedText(input.reason, 2000, { required: true });
         const sourceDocumentId = boundedText(input.sourceDocumentId, 360);
-        let nextStateRevision;
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
-            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
-            assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (!['awaiting_result', 'completed'].includes(current.status)) {
-                throw new Error('Chỉ đầu việc đã check-in mới có thể được mở lại.');
-            }
-            nextStateRevision = Number(current.stateRevision || 0) + 1;
-            const now = firebase.firestore.FieldValue.serverTimestamp();
-            transaction.update(ref, {
-                status: 'revision_required',
-                stateRevision: nextStateRevision,
-                completedAt: null,
-                completedBy: '',
-                reopenedAt: now,
-                reopenedBy: profile.user.uid,
-                reopenReason: reason,
-                updatedAt: now,
-                updatedBy: profile.user.uid,
-                lastEventId: eventId
-            });
-            transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
-                id: eventId,
-                workItem: current,
-                type: 'reopen',
-                actorUid: profile.user.uid,
-                actorName: profile.member?.displayName || profile.user.displayName,
-                fromStatus: current.status,
-                toStatus: 'revision_required',
-                assigneeUid: current.assigneeUid,
-                assigneeName: current.assigneeName,
-                documentId: sourceDocumentId,
-                note: reason
-            }), { merge: false });
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ mở lại đầu việc chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('reopenWorkItem', {
+            workItemId: pathSegment(input.workItemId, 'Mã đầu việc'),
+            expectedStateRevision: Number(input.expectedStateRevision),
+            reason,
+            ...(sourceDocumentId ? { sourceDocumentId } : {})
         });
-        return { ok: true, workItemId: ref.id, stateRevision: nextStateRevision };
     }
 
     async function saveWorkItemDocument(input = {}) {

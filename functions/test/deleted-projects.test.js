@@ -548,7 +548,11 @@ test("xóa vĩnh viễn có thể thử lại sau lỗi giữa chừng mà khôn
   assert.ok(db.value(childPath), "dữ liệu con còn lại để mô phỏng lần xóa dở");
   assert.deepEqual(
     db.value(tombstonePath).permanentDeletionPlan.databaseRootPaths,
-    [workItemPath, `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`],
+    [
+      workItemPath,
+      `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`,
+      `dlegal_projects/${projectId}`,
+    ],
   );
   const lateFindingPath = "dlegal_file_integrity_findings/late-finding";
   db.documents.set(lateFindingPath, {

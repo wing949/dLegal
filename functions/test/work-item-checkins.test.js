@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { checkInWorkItem, QUICK_CHECK_IN_NOTE } = require("../src/work-item-checkins");
+const { checkInWorkItem, startWorkItem, reopenWorkItem, QUICK_CHECK_IN_NOTE } = require("../src/work-item-checkins");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
 
 class Ref {
@@ -49,12 +49,15 @@ class Db {
       get: async ref => this.snapshot(ref),
       create: (ref, data) => writes.push({ type: "create", ref, data }),
       update: (ref, data) => writes.push({ type: "update", ref, data }),
+      set: (ref, data, options = {}) => writes.push({ type: "set", ref, data, options }),
     };
     const result = await worker(transaction);
     for (const write of writes) {
       if (write.type === "create" && this.docs.has(write.ref.path)) throw new Error("duplicate");
       const previous = this.docs.get(write.ref.path) || {};
-      this.docs.set(write.ref.path, write.type === "update" ? { ...previous, ...write.data } : write.data);
+      this.docs.set(write.ref.path, (write.type === "update" || (write.type === "set" && write.options.merge))
+        ? { ...previous, ...write.data }
+        : write.data);
     }
     return result;
   }
@@ -253,6 +256,46 @@ test("backend check-in nhanh tạo revision bất biến và chờ kết quả",
   assert.deepEqual(result.revision.files, []);
   assert.equal(db.docs.get(workItemPath).completedAt, null);
   assert.equal(db.docs.get(`${workItemPath}/events/evt_quick`).toStatus, "awaiting_result");
+});
+
+test("dual-write check-in ghi đầu việc, revision và event sang schema v2", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new Db(seed());
+    await checkInWorkItem({
+      db,
+      actor,
+      input: input({ mode: "quick_no_change", revisionId: "rev_split" }),
+      now,
+      eventIdFactory: () => "evt_split",
+    });
+    const splitRoot = `dlegal_projects/project-1/workItems/${workItemId}`;
+    assert.equal(db.docs.get(splitRoot).status, "awaiting_result");
+    assert.equal(db.docs.get(`${splitRoot}/revisions/rev_split`).revisionNo, 1);
+    assert.equal(db.docs.get(`${splitRoot}/events/evt_split`).type, "checkin");
+    assert.equal(db.docs.get(`dlegal_projects/project-1/history/event_${workItemId}_evt_split`).type, "checkin");
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
+  }
+});
+
+test("start và reopen dùng backend dual-write cho Schema v2", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new Db(seed({ workItem: { status: "not_started", stateRevision: 2 } }));
+    await startWorkItem({ db, actor, input: { workItemId, expectedStateRevision: 2 }, now, eventIdFactory: () => "evt_start_split" });
+    assert.equal(db.docs.get(`dlegal_projects/project-1/workItems/${workItemId}`).status, "in_progress");
+    db.docs.set(workItemPath, { ...db.docs.get(workItemPath), status: "completed", stateRevision: 3, latestRevision: 1 });
+    await reopenWorkItem({ db, actor, input: { workItemId, expectedStateRevision: 3, reason: "Cần bổ sung hồ sơ." }, now, eventIdFactory: () => "evt_reopen_split" });
+    assert.equal(db.docs.get(`dlegal_projects/project-1/workItems/${workItemId}`).status, "revision_required");
+    assert.equal(db.docs.get(`dlegal_projects/project-1/history/event_${workItemId}_evt_reopen_split`).type, "reopen");
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
+  }
 });
 
 test("tờ trình ở lần điều chỉnh vẫn phải chờ kết quả cuối cùng", async () => {

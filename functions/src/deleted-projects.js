@@ -8,6 +8,7 @@ const APP_STATE_PATH = "dlegal/app_state";
 const ACTIVE_PROJECTS_COLLECTION = "dlegal_active_projects";
 const DELETED_PROJECTS_COLLECTION = "dlegal_deleted_projects";
 const PERMANENT_DELETION_RECEIPTS_COLLECTION = "dlegal_project_deletion_receipts";
+const PROJECT_SPLIT_COLLECTION = "dlegal_projects";
 const MAX_PROJECT_ID_LENGTH = 120;
 const MAX_PAGE_SIZE = 100;
 const MAX_PERMANENT_DELETE_PROJECTS = 25;
@@ -293,6 +294,15 @@ async function deleteProjectWithHistory({
     };
     transaction.create(tombstoneRef, tombstone);
     transaction.set(stateRef, nextState, { merge: false });
+    // During dual-write the v2 root is removed in the same transaction as
+    // the legacy aggregate and marker. Descendant documents are then removed
+    // by the permanent-delete recursive plan; without this deletion a known
+    // v2 id could still resolve after the project left the index.
+    if (["1", "true", "enabled", "dual-write"].includes(
+      String(process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE || "").trim().toLowerCase(),
+    )) {
+      transaction.delete(db.collection(PROJECT_SPLIT_COLLECTION).doc(normalizedId));
+    }
     // Marker removal shares the same transaction as the aggregate/tombstone.
     // Firestore/Storage Rules therefore stop every client mutation immediately
     // after the deletion commits, without scanning the aggregate project list.
@@ -429,8 +439,12 @@ async function collectProjectDataReferences(db, projectIds) {
     "metadata.projectRef",
   );
   const markerReferences = projectIds.map(projectId => activeProjectRef(db, projectId));
+  // recursiveDelete on the v2 root removes every project subcollection in the
+  // same deletion plan; querying only top-level legacy collections would leave
+  // schedules, work items, history and results behind.
+  const splitReferences = projectIds.map(projectId => db.collection(PROJECT_SPLIT_COLLECTION).doc(projectId));
   return [...new Map(
-    [...referenceGroups.flat(), ...auditReferences, ...markerReferences]
+    [...referenceGroups.flat(), ...auditReferences, ...markerReferences, ...splitReferences]
       .map(reference => [String(reference.path || ""), reference]),
   ).values()];
 }

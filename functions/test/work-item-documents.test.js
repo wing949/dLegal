@@ -51,12 +51,15 @@ class Db {
       }),
       create: (ref, data) => writes.push({ type: "create", ref, data }),
       update: (ref, data) => writes.push({ type: "update", ref, data }),
+      set: (ref, data, options = {}) => writes.push({ type: "set", ref, data, options }),
     };
     const result = await worker(transaction);
     for (const write of writes) {
       if (write.type === "create" && this.docs.has(write.ref.path)) throw new Error("duplicate");
       const previous = this.docs.get(write.ref.path) || {};
-      this.docs.set(write.ref.path, write.type === "update" ? { ...previous, ...write.data } : write.data);
+      this.docs.set(write.ref.path, (write.type === "update" || (write.type === "set" && write.options.merge))
+        ? { ...previous, ...write.data }
+        : write.data);
     }
     return result;
   }
@@ -252,6 +255,28 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
     db.docs.get("dlegal_organizations/org_so_xay_dung/snapshots/r000002").operation,
     "project_link",
   );
+});
+
+test("dual-write lưu hồ sơ và kết quả cuối cùng sang Schema v2", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new Db(seed());
+    const payload = documentInput({
+      id: "doc_split_result",
+      purpose: "final_result",
+      direction: "incoming",
+    });
+    payload.reopenForRevision = false;
+    await saveWorkItemDocument({ db, bucket: bucketForDocument({ input: payload }), actor, input: payload, now, eventIdFactory: () => "evt_split_result" });
+    const splitRoot = `dlegal_projects/project-1/workItems/${workItemId}`;
+    assert.equal(db.docs.get(`${splitRoot}/documents/doc_split_result`).purpose, "final_result");
+    assert.equal(db.docs.get(`${splitRoot}/events/evt_split_result`).type, "result");
+    assert.equal(db.docs.get("dlegal_projects/project-1/results/document_doc_split_result").sourceDocumentId, "doc_split_result");
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
+  }
 });
 
 test("vai trò Chuyên viên theo dự án được lưu hồ sơ của đầu việc được giao", async () => {

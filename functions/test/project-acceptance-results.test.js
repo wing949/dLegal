@@ -26,6 +26,10 @@ class TestRef {
       data: () => this.db.docs.get(this.path),
     };
   }
+
+  collection(name) {
+    return { doc: id => new TestRef(this.db, `${this.path}/${name}/${id}`) };
+  }
 }
 
 class TestDb {
@@ -460,4 +464,31 @@ test("saveProjectAcceptanceResult stores and returns multiple SharePoint URLs", 
   assert.equal(saved.result.sharePointUrl, sharePointUrls[0]);
   assert.deepEqual(saved.result.sharePointUrls, sharePointUrls);
   assert.equal(saved.result.number, "123/GPXD");
+});
+
+test("dual-write kết quả thủ tục ghi bản sao vào Schema v2", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new TestDb({ outerProjects: [{ id: "D2503" }] });
+    const owner = { uid: "owner-1", role: "owner", permissions: ["workspace.access", "project.update"] };
+    await saveProjectAcceptanceResult({
+      db,
+      actor: owner,
+      input: {
+        projectId: "D2503",
+        itemId: "procedure-1-initial",
+        expectedStateRevision: 0,
+        number: "123/GPXD",
+        subject: "Giấy phép xây dựng",
+        sharePointUrls: ["https://dacvn.sharepoint.com/sites/DLegal/doc1.pdf"],
+        files: [],
+      },
+    });
+    const resultId = "D2503__procedure-1-initial";
+    assert.equal(db.docs.get(`dlegal_projects/D2503/results/${resultId}`).subject, "Giấy phép xây dựng");
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
+  }
 });

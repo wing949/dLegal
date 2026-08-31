@@ -115,7 +115,11 @@ const {
   listProjectAcceptanceResults: listProjectAcceptanceResultsRecord,
   saveProjectAcceptanceResult: saveProjectAcceptanceResultRecord,
 } = require("../functions/src/project-acceptance-results");
-const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
+const {
+  checkInWorkItem: checkInWorkItemRecord,
+  startWorkItem: startWorkItemRecord,
+  reopenWorkItem: reopenWorkItemRecord,
+} = require("../functions/src/work-item-checkins");
 const { assignWorkItem: assignWorkItemRecord } = require("../functions/src/work-item-assignments");
 const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
@@ -236,7 +240,9 @@ const ACTIONS = new Set([
   "saveProjectAcceptanceResult",
   "getProjectAcceptanceResultDownloadUrl",
   "assignWorkItem",
+  "startWorkItem",
   "checkInWorkItem",
+  "reopenWorkItem",
   "saveWorkItemSchedulePlan",
   "updateMemberProfile",
   "updateMemberRole",
@@ -371,7 +377,9 @@ const ACTION_DATA_FIELDS = Object.freeze({
     "projectId", "stepId", "itemKey", "title", "assigneeUids", "expectedStateRevision",
     "legacyAssigneeLabel", "legacyComment",
   ],
+  startWorkItem: ["workItemId", "expectedStateRevision"],
   checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "expectedStateRevision"],
+  reopenWorkItem: ["workItemId", "expectedStateRevision", "reason", "sourceDocumentId"],
   saveWorkItemSchedulePlan: [
     "projectId", "expectedScheduleRevision", "reason", "stepId", "stepSchedule",
     "workItems", "projectStartDate", "projectEndDate", "acceptDeadlineConflicts",
@@ -1072,8 +1080,10 @@ function createActionExecutor(overrides = {}) {
       overrides.getProjectAcceptanceResultDownloadUrl || getProjectAcceptanceResultDownloadUrlRecord,
     assignWorkItem:
       overrides.assignWorkItem || assignWorkItemRecord,
+    startWorkItem: overrides.startWorkItem || startWorkItemRecord,
     checkInWorkItem:
       overrides.checkInWorkItem || checkInWorkItemRecord,
+    reopenWorkItem: overrides.reopenWorkItem || reopenWorkItemRecord,
     saveWorkItemSchedulePlan:
       overrides.saveWorkItemSchedulePlan || saveWorkItemSchedulePlanRecord,
     disableFirebasePasswordPolicyEnforcement:
@@ -2011,6 +2021,9 @@ function createActionExecutor(overrides = {}) {
           String(project?.id || "") === projectId || String(project?.code || "") === projectId
         )) || fallback;
       }
+      if (!fallback) {
+        return { ok: true, exists: false, project: null };
+      }
       // Schema v2 uses the stable numeric project id as the document key.  A
       // caller may still provide the human-readable code, so resolve it from
       // the index before reading the detail document.
@@ -2491,6 +2504,31 @@ function createActionExecutor(overrides = {}) {
       await writeOperationalAudit(dependencies, actor, "project_acceptance_result.download_url_issue", {
         projectRef: hashIdentifier(data.projectId),
         itemId: data.itemId,
+      });
+      return result;
+    }
+
+    if (action === "startWorkItem" || action === "reopenWorkItem") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_CHECK_IN,
+        action === "startWorkItem" ? "Bạn không có quyền bắt đầu đầu việc." : "Bạn không có quyền mở lại đầu việc.",
+      );
+      const lifecycleAction = action === "startWorkItem" ? dependencies.startWorkItem : dependencies.reopenWorkItem;
+      const result = await lifecycleAction({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, `project_work_item.${action === "startWorkItem" ? "start" : "reopen"}`, {
+        workItemRef: hashIdentifier(data.workItemId),
+        stateRevision: result.stateRevision,
       });
       return result;
     }

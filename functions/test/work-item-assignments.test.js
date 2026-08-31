@@ -56,12 +56,15 @@ class Db {
       get: async ref => this.snapshot(ref),
       create: (ref, data) => writes.push({ type: "create", ref, data }),
       update: (ref, data) => writes.push({ type: "update", ref, data }),
+      set: (ref, data, options = {}) => writes.push({ type: "set", ref, data, options }),
     };
     const result = await worker(transaction);
     for (const write of writes) {
       if (write.type === "create" && this.docs.has(write.ref.path)) throw new Error("duplicate");
       const previous = this.docs.get(write.ref.path) || {};
-      this.docs.set(write.ref.path, write.type === "update" ? { ...previous, ...write.data } : write.data);
+      this.docs.set(write.ref.path, (write.type === "update" || (write.type === "set" && write.options.merge))
+        ? { ...previous, ...write.data }
+        : write.data);
     }
     return result;
   }
@@ -136,6 +139,32 @@ test("giao đầu việc đầu tiên cho dự án mới không phụ thuộc Fi
   assert.equal(workItem.createdBy, actor.uid);
   assert.equal(workItem.stateRevision, 1);
   assert.equal(db.docs.get(`dlegal_project_work_items/${workItemId}/events/evt_first`).type, "assignment");
+});
+
+test("dual-write phân công ghi đồng thời đầu việc và event sang schema v2", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new Db(seed());
+    await assignWorkItem({
+      db,
+      actor,
+      input: input(),
+      now,
+      eventIdFactory: () => "evt_split_assignment",
+    });
+
+    const splitWorkItemPath = `dlegal_projects/${projectId}/workItems/${workItemId}`;
+    assert.equal(db.docs.get(splitWorkItemPath)?.assigneeUid, "editor-1");
+    assert.equal(db.docs.get(`${splitWorkItemPath}/events/evt_split_assignment`)?.type, "assignment");
+    assert.equal(
+      db.docs.get(`dlegal_projects/${projectId}/history/event_${workItemId}_evt_split_assignment`)?.type,
+      "assignment",
+    );
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
+  }
 });
 
 test("vai trò dự án chỉ được giao đầu việc khi chính sách vai trò cấp quyền đó", async () => {

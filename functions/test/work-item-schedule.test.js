@@ -769,6 +769,23 @@ test("lỗi một write làm toàn bộ transaction không thay đổi", async (
   assert.equal(db.docs.has(canonicalPath), false);
 });
 
+test("dual-write lịch ghi schedule, version, đầu việc và lịch sử sang Schema v2", async () => {
+  const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new Db(seed());
+    const result = await save(db, {}, { planId: "plan_split" });
+    const root = `dlegal_projects/${projectId}`;
+    assert.equal(db.docs.get(`${root}/schedules/current`).scheduleRevision, 1);
+    assert.equal(db.docs.get(`${root}/schedules/version_plan_split`).sourcePlanId, "plan_split");
+    assert.equal(db.docs.get(`${root}/workItems/${firstWorkItemId}`).scheduleRevision, 1);
+    assert.equal(db.docs.get(`${root}/history/schedule_plan_split`).planId, result.planId);
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
+  }
+});
+
 test("lưu deadline riêng cho lần điều chỉnh và không coi target bản gốc là bị bỏ sót", async () => {
   const iterationId = "amendment_1";
   const amendmentFirstId = `${encodeURIComponent(projectId)}__s2__submission__${iterationId}`;

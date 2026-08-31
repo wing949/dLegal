@@ -462,7 +462,6 @@ function createWorkItemTransitionStore(initialWorkItem) {
             async call(action, data) {
                 rpcCalls.push({ action, data: clone(data) });
                 if (action === 'listMyProjectAccess') return { grants: [] };
-                if (action !== 'checkInWorkItem') throw new Error(`Unexpected RPC action: ${action}`);
                 const documentPath = `dlegal_project_work_items/${data.workItemId}`;
                 const current = docs.get(documentPath);
                 if (!current) throw new Error('Không tìm thấy đầu việc.');
@@ -471,6 +470,27 @@ function createWorkItemTransitionStore(initialWorkItem) {
                     error.code = 'failed-precondition';
                     throw error;
                 }
+                if (action === 'startWorkItem') {
+                    if (!current.assigneeUid || !['not_started', 'revision_required'].includes(current.status)) {
+                        throw new Error('Không thể bắt đầu đầu việc.');
+                    }
+                    const stateRevision = Number(current.stateRevision || 0) + 1;
+                    const revisionNo = Number(current.latestRevision || 0) + 1;
+                    docs.set(documentPath, { ...current, status: 'in_progress', stateRevision, updatedAt: 'SERVER_TIME', updatedBy: user.uid });
+                    docs.set(`${documentPath}/events/evt_start_rpc`, { type: 'start', revisionNo, toStatus: 'in_progress' });
+                    return { ok: true, workItemId: current.id, revisionNo, stateRevision };
+                }
+                if (action === 'reopenWorkItem') {
+                    if (!['awaiting_result', 'completed'].includes(current.status)) throw new Error('Không thể mở lại đầu việc.');
+                    const stateRevision = Number(current.stateRevision || 0) + 1;
+                    docs.set(documentPath, {
+                        ...current, status: 'revision_required', stateRevision, completedAt: null, completedBy: '',
+                        reopenReason: data.reason, updatedAt: 'SERVER_TIME', updatedBy: user.uid
+                    });
+                    docs.set(`${documentPath}/events/evt_reopen_rpc`, { type: 'reopen', toStatus: 'revision_required' });
+                    return { ok: true, workItemId: current.id, stateRevision };
+                }
+                if (action !== 'checkInWorkItem') throw new Error(`Unexpected RPC action: ${action}`);
                 if (!current.assigneeUid) throw new Error('Đầu việc chưa có người phụ trách.');
                 if (!['not_started', 'in_progress', 'revision_required'].includes(current.status)) {
                     throw new Error('Đầu việc đã check-in; cần mở lại trước khi tạo revision mới.');
@@ -633,7 +653,8 @@ async function run() {
     ]) {
         assert.equal(typeof signedOut.store[method], 'function', `Thiếu cloud-store contract ${method}`);
     }
-    assert.equal(syncSource.includes('async function startWorkItem('), true, 'Cloud Store thiếu transaction bắt đầu revision');
+    assert.equal(syncSource.includes("DLegalAuthClient.call('startWorkItem'"), true, 'Bắt đầu phải đi qua backend RPC tin cậy');
+    assert.equal(syncSource.includes("DLegalAuthClient.call('reopenWorkItem'"), true, 'Mở lại phải đi qua backend RPC tin cậy');
     assert.equal(syncSource.includes("DLegalAuthClient.call('checkInWorkItem'"), true, 'Check-in phải đi qua backend RPC tin cậy');
     assert.equal(syncSource.includes("DLegalAuthClient.call('saveWorkItemSchedulePlan'"), true, 'Deadline phải ghi qua backend RPC tin cậy');
     assert.equal(

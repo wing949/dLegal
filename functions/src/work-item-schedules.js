@@ -14,6 +14,7 @@ const {
 } = require("./work-item-catalog");
 const { PERMISSIONS, hasPermission } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
+const { mirrorScheduleMutation } = require("./project-data-split");
 
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
 const WORK_ITEM_SCHEDULE_PLAN_COLLECTION = "dlegal_work_item_schedule_plans";
@@ -911,7 +912,7 @@ async function saveWorkItemSchedulePlan({
       createdAt: now,
       createdBy: manager.uid,
     });
-    transaction.create(eventRef, {
+    const event = {
       schemaVersion: 1,
       id: planId,
       projectId: normalizedProjectId,
@@ -931,6 +932,17 @@ async function saveWorkItemSchedulePlan({
         .map(item => item.workItemId),
       conflictWorkItemIds: conflicts.map(item => item.workItemId),
       at: now,
+    };
+    transaction.create(eventRef, event);
+    mirrorScheduleMutation({
+      db,
+      transaction,
+      projectId: normalizedProjectId,
+      schedule: canonicalSchedule,
+      plan,
+      workItems: updatedWorkItems.map((item, index) => ({ ...currentRows[index], ...item })),
+      event,
+      now,
     });
 
     return {

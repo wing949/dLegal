@@ -106,6 +106,184 @@ function isProjectDataSplitReady(env = process.env) {
   return isDualWriteEnabled(env) && ["1", "true", "enabled", "ready"].includes(value);
 }
 
+function projectDocumentReference(db, projectId) {
+  const normalizedProjectId = normalizeProjectId(projectId);
+  if (typeof db?.collection === "function") {
+    return db.collection(PROJECT_COLLECTION).doc(normalizedProjectId);
+  }
+  if (typeof db?.doc === "function") return db.doc(projectDocumentPath(normalizedProjectId));
+  fail("failed-precondition", "Firestore chưa sẵn sàng.");
+}
+
+// During the dual-write phase legacy work-item mutations remain the
+// authoritative path. This helper mirrors the exact committed payload into
+// the v2 tree in the same Firestore transaction, so a v2 listener cannot see
+// a successful v1 mutation without its corresponding work-item/event record.
+function mirrorWorkItemMutation({
+  db,
+  transaction,
+  projectId,
+  workItem,
+  event = null,
+  revision = null,
+  document = null,
+  result = null,
+  now = new Date(),
+} = {}) {
+  if (!isDualWriteEnabled(process.env)) return;
+  if (!transaction || typeof transaction.set !== "function") {
+    fail("failed-precondition", "Firestore transaction chưa hỗ trợ đồng bộ Schema v2.");
+  }
+  const normalizedProjectId = normalizeProjectId(projectId || workItem?.projectId);
+  const normalizedWorkItemId = String(workItem?.id || "").trim();
+  if (!normalizedWorkItemId) fail("invalid-argument", "Mã đầu việc không hợp lệ.");
+  const projectRef = projectDocumentReference(db, normalizedProjectId);
+  const lifecycleStatus = canonicalLifecycleStatus({
+    lifecycleStatus: workItem?.projectLifecycleStatus,
+    archived: workItem?.archived,
+  });
+  transaction.set(projectRef, {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    id: normalizedProjectId,
+    lifecycleStatus,
+    archived: lifecycleStatus === "archived",
+    splitLastMutationAt: now,
+  }, { merge: true });
+
+  const workItemRef = projectRef.collection("workItems").doc(normalizedWorkItemId);
+  const splitWorkItem = {
+    ...workItem,
+    id: normalizedWorkItemId,
+    projectId: normalizedProjectId,
+    projectLifecycleStatus: lifecycleStatus,
+  };
+  transaction.set(workItemRef, splitWorkItem, { merge: false });
+
+  if (revision?.id) {
+    transaction.set(workItemRef.collection("revisions").doc(String(revision.id)), {
+      ...revision,
+      id: String(revision.id),
+      projectId: normalizedProjectId,
+      workItemId: normalizedWorkItemId,
+    }, { merge: false });
+  }
+  if (document?.id) {
+    transaction.set(workItemRef.collection("documents").doc(String(document.id)), {
+      ...document,
+      id: String(document.id),
+      projectId: normalizedProjectId,
+      workItemId: normalizedWorkItemId,
+    }, { merge: false });
+  }
+  if (event?.id) {
+    const splitEvent = {
+      ...event,
+      id: String(event.id),
+      projectId: normalizedProjectId,
+      workItemId: normalizedWorkItemId,
+    };
+    transaction.set(workItemRef.collection("events").doc(splitEvent.id), splitEvent, { merge: false });
+    transaction.set(projectRef.collection("history").doc(`event_${normalizedWorkItemId}_${splitEvent.id}`), {
+      ...splitEvent,
+      id: `event_${normalizedWorkItemId}_${splitEvent.id}`,
+    }, { merge: false });
+  }
+  const finalResult = result || (document?.purpose === "final_result" ? {
+    ...document,
+    id: `document_${document.id}`,
+    sourceDocumentId: String(document.id),
+    projectId: normalizedProjectId,
+    workItemId: normalizedWorkItemId,
+  } : null);
+  if (finalResult?.id) {
+    transaction.set(projectRef.collection("results").doc(String(finalResult.id)), {
+      ...finalResult,
+      id: String(finalResult.id),
+      projectId: normalizedProjectId,
+      workItemId: String(finalResult.workItemId || normalizedWorkItemId),
+    }, { merge: false });
+  }
+}
+
+function mirrorScheduleMutation({
+  db,
+  transaction,
+  projectId,
+  schedule,
+  plan,
+  workItems = [],
+  event = null,
+  now = new Date(),
+} = {}) {
+  if (!isDualWriteEnabled(process.env)) return;
+  if (!transaction || typeof transaction.set !== "function") {
+    fail("failed-precondition", "Firestore transaction chưa hỗ trợ đồng bộ Schema v2.");
+  }
+  const normalizedProjectId = normalizeProjectId(projectId || schedule?.projectId);
+  const projectRef = projectDocumentReference(db, normalizedProjectId);
+  transaction.set(projectRef, {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    id: normalizedProjectId,
+    splitLastMutationAt: now,
+  }, { merge: true });
+  if (schedule?.id) {
+    transaction.set(projectRef.collection("schedules").doc("current"), {
+      ...schedule,
+      id: "current",
+      projectId: normalizedProjectId,
+    }, { merge: false });
+  }
+  if (plan?.id) {
+    transaction.set(projectRef.collection("schedules").doc(`version_${plan.id}`), {
+      ...plan,
+      id: `version_${plan.id}`,
+      sourcePlanId: plan.id,
+      projectId: normalizedProjectId,
+    }, { merge: false });
+  }
+  workItems.forEach(workItem => {
+    const id = String(workItem?.id || workItem?.workItemId || "").trim();
+    if (!id) return;
+    transaction.set(projectRef.collection("workItems").doc(id), {
+      ...workItem,
+      id,
+      projectId: normalizedProjectId,
+      projectLifecycleStatus: canonicalLifecycleStatus({
+        lifecycleStatus: workItem?.projectLifecycleStatus,
+        archived: workItem?.archived,
+      }),
+    }, { merge: true });
+  });
+  if (event?.id) {
+    transaction.set(projectRef.collection("history").doc(`schedule_${event.id}`), {
+      ...event,
+      id: `schedule_${event.id}`,
+      projectId: normalizedProjectId,
+    }, { merge: false });
+  }
+}
+
+function mirrorProjectResultMutation({ db, transaction, projectId, result, now = new Date() } = {}) {
+  if (!isDualWriteEnabled(process.env)) return;
+  if (!transaction || typeof transaction.set !== "function") {
+    fail("failed-precondition", "Firestore transaction chưa hỗ trợ đồng bộ Schema v2.");
+  }
+  const normalizedProjectId = normalizeProjectId(projectId || result?.projectId);
+  const resultId = String(result?.id || "").trim();
+  if (!resultId) fail("invalid-argument", "Mã kết quả không hợp lệ.");
+  const projectRef = projectDocumentReference(db, normalizedProjectId);
+  transaction.set(projectRef, {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    id: normalizedProjectId,
+    splitLastMutationAt: now,
+  }, { merge: true });
+  transaction.set(projectRef.collection("results").doc(resultId), {
+    ...result,
+    id: resultId,
+    projectId: normalizedProjectId,
+  }, { merge: false });
+}
+
 function canonicalLifecycleStatus(project) {
   const lifecycleStatus = String(project?.lifecycleStatus || "").trim().toLowerCase();
   if (lifecycleStatus === "archived" || lifecycleStatus === "active") return lifecycleStatus;
@@ -350,9 +528,45 @@ async function readProjectIndex(db, { includeSource = false } = {}) {
 }
 
 async function readProjectDetails(db, projectId, fallbackProject = null) {
-  const ref = db.doc(projectDocumentPath(await resolveProjectDataId(db, projectId)));
+  const normalizedId = await resolveProjectDataId(db, projectId);
+  const ref = db.doc(projectDocumentPath(normalizedId));
   const snapshot = await ref.get();
-  if (snapshot.exists) return { ...clone(snapshot.data()), id: snapshot.id || projectId };
+  if (snapshot.exists) {
+    const [scheduleSnapshot, workItemSnapshot] = await Promise.all([
+      db.doc(childDocumentPath(normalizedId, "schedules", "current")).get(),
+      db.collection(projectSubcollectionPath(normalizedId, "workItems")).get(),
+    ]);
+    // A v2 root can be created by one dual-written mutation before a legacy
+    // project has been fully backfilled. Keep the legacy aggregate as a
+    // compatibility base in that case, then overlay only the v2 records that
+    // actually exist. This prevents a partial v2 root from hiding identity,
+    // schedule or untouched workflow data during the dual-read canary.
+    const detail = {
+      ...(fallbackProject ? clone(fallbackProject) : {}),
+      ...clone(snapshot.data()),
+      id: snapshot.id || normalizedId,
+    };
+    const schedule = scheduleSnapshot.exists ? clone(scheduleSnapshot.data() || {}) : null;
+    const workItems = (workItemSnapshot.docs || []).map(item => ({ ...clone(item.data() || {}), id: item.id }));
+    const mergedWorkItems = fallbackProject?.workflowWorkItems
+      ? mergeProjectWorkItems({ ...fallbackProject, ...detail }, workItems).items
+      : workItems;
+    const workflowWorkItems = {};
+    mergedWorkItems.forEach(item => {
+      const stepId = String(item.stepId || "").trim();
+      if (!stepId) return;
+      workflowWorkItems[stepId] = workflowWorkItems[stepId] || [];
+      workflowWorkItems[stepId].push(item);
+    });
+    if (Object.keys(workflowWorkItems).length) detail.workflowWorkItems = workflowWorkItems;
+    if (schedule) {
+      detail.schedule = schedule;
+      ["startDates", "deadlines", "stepDurations", "stepAssignees", "workItemTargets"].forEach(key => {
+        if (schedule[key] && typeof schedule[key] === "object") detail[key] = clone(schedule[key]);
+      });
+    }
+    return detail;
+  }
   return fallbackProject ? buildProjectDetail(fallbackProject) : null;
 }
 
@@ -777,6 +991,9 @@ module.exports = {
   isDualWriteEnabled,
   isCutoverEnabled,
   isProjectDataSplitReady,
+  mirrorWorkItemMutation,
+  mirrorScheduleMutation,
+  mirrorProjectResultMutation,
   canonicalLifecycleStatus,
   isArchived,
   projectDocumentPath,

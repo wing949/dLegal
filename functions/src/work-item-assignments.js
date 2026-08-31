@@ -6,6 +6,7 @@ const { fail } = require("./errors");
 const { assertProjectActive, projectMarkerIdForProject } = require("./deleted-projects");
 const { loadRolePolicy, PERMISSIONS, hasPermission } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
+const { mirrorWorkItemMutation } = require("./project-data-split");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -201,13 +202,22 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
         lastEventId: eventId,
       };
       transaction.create(workItemRef, workItem);
-      transaction.create(workItemRef.collection("events").doc(eventId), eventData({
+      const event = eventData({
         id: eventId,
         workItem,
         actor,
         toStatus: workItem.status,
         note: assignmentNote(null, selected),
-      }));
+      });
+      transaction.create(workItemRef.collection("events").doc(eventId), event);
+      mirrorWorkItemMutation({
+        db,
+        transaction,
+        projectId: normalized.projectId,
+        workItem,
+        event,
+        now,
+      });
       return { ok: true, workItemId: id, stateRevision: 1 };
     }
 
@@ -238,14 +248,23 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
     };
     transaction.update(workItemRef, update);
     const eventWorkItem = { ...current, ...update };
-    transaction.create(workItemRef.collection("events").doc(eventId), eventData({
+    const event = eventData({
       id: eventId,
       workItem: eventWorkItem,
       actor,
       fromStatus: current.status,
       toStatus: current.status,
       note: assignmentNote(current, selected),
-    }));
+    });
+    transaction.create(workItemRef.collection("events").doc(eventId), event);
+    mirrorWorkItemMutation({
+      db,
+      transaction,
+      projectId: normalized.projectId,
+      workItem: eventWorkItem,
+      event,
+      now,
+    });
     return { ok: true, workItemId: id, stateRevision };
   });
 }

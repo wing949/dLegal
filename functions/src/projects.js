@@ -22,6 +22,7 @@ const {
   isSplitEnabled,
   isCutoverEnabled,
   isProjectDataSplitReady,
+  mirrorScheduleMutation,
   splitProjectAggregate,
   buildProjectIndexEntry,
   projectIdentity,
@@ -814,6 +815,17 @@ async function archiveProject({ db, actor, input, now = new Date() }) {
   const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
     .doc(projectMarkerIdForProject(normalized.projectId));
   const operation = normalized.archived ? "archive" : "restore";
+  const splitWrite = isDualWriteEnabled(process.env);
+  const splitProjectRef = splitWrite ? db.doc(projectDocumentPath(normalized.projectId)) : null;
+  // Read the existing v2 work-item refs before the lifecycle transaction. The
+  // legacy aggregate is still authoritative during dual-write, while this
+  // projection keeps collection-group listeners from treating archived work as
+  // active. A missing v2 tree is valid while a project is being backfilled.
+  const splitWorkItemCollection = splitWrite && typeof db.collection === "function"
+    ? db.collection(projectSubcollectionPath(normalized.projectId, "workItems")) : null;
+  const splitWorkItems = typeof splitWorkItemCollection?.get === "function"
+    ? (await splitWorkItemCollection.get()).docs || []
+    : [];
   let savedProject;
   let nextRevision = 0;
   const timestamp = projectTimestampIso(now);
@@ -883,6 +895,27 @@ async function archiveProject({ db, actor, input, now = new Date() }) {
       updatedAt: now,
       updatedBy: normalizedActor.uid,
     }, { merge: false });
+    if (splitProjectRef) {
+      transaction.set(splitProjectRef, {
+        schemaVersion: INDEX_SCHEMA_VERSION,
+        id: normalized.projectId,
+        lifecycleStatus: updatedProject.lifecycleStatus,
+        archived: updatedProject.archived,
+        archivedAt: updatedProject.archivedAt,
+        archivedByUid: updatedProject.archivedByUid,
+        archivedByName: updatedProject.archivedByName,
+        archiveReason: updatedProject.archiveReason,
+        restoredAt: updatedProject.restoredAt,
+        restoredByUid: updatedProject.restoredByUid,
+        restoredByName: updatedProject.restoredByName,
+        restoreReason: updatedProject.restoreReason,
+        updatedAt: now,
+        updatedBy: normalizedActor.uid,
+      }, { merge: true });
+      splitWorkItems.forEach(snapshot => transaction.set(snapshot.ref, {
+        projectLifecycleStatus: updatedProject.lifecycleStatus,
+      }, { merge: true }));
+    }
     if (normalized.archived) {
       transaction.delete(markerRef);
     } else if (!markerSnapshot.exists) {
@@ -1026,6 +1059,19 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
       updatedAt: now,
       updatedBy: normalizedActor.uid,
     }, { merge: false });
+    if (isDualWriteEnabled(process.env)) {
+      // Comments are project metadata from the legacy aggregate. Keep the
+      // exact keyed shape in v2 while the UI still consumes itemComments;
+      // this prevents a successful comment save from disappearing for a
+      // dual-read client.
+      transaction.set(db.doc(projectDocumentPath(projectId)), {
+        schemaVersion: INDEX_SCHEMA_VERSION,
+        id: projectId,
+        itemComments,
+        updatedAt: now,
+        updatedBy: normalizedActor.uid,
+      }, { merge: true });
+    }
     return { ok: true, revision: nextRevision, comment };
   });
 }
@@ -1520,6 +1566,14 @@ async function acceptProjectScheduleProposal({
       updatedAt: now,
       updatedBy: normalizedActor.uid,
     }, { merge: false });
+    mirrorScheduleMutation({
+      db,
+      transaction,
+      projectId: normalizedProjectId,
+      schedule: { ...canonicalSchedule, id: "current" },
+      plan,
+      now,
+    });
     return {
       ok: true,
       revision: nextRevision,
@@ -1658,6 +1712,16 @@ async function saveProjectScheduleVersion({
       updatedAt: now,
       updatedBy: normalizedActor.uid,
     }, { merge: false });
+    mirrorScheduleMutation({
+      db,
+      transaction,
+      projectId: normalizedProjectId,
+      schedule: canonicalScheduleSnapshot.exists
+        ? { ...(canonicalScheduleSnapshot.data() || {}), id: "current" }
+        : null,
+      plan,
+      now,
+    });
     return {
       ok: true,
       revision: nextRevision,

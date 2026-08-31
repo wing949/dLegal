@@ -7,6 +7,7 @@ const { PERMISSIONS, hasPermission, loadRolePolicy } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
 const { APP_STATE_PATH, projectMarkerIdForProject } = require("./deleted-projects");
 const { DEFAULT_PROJECT_WORKFLOW_STEP_IDS } = require("./projects");
+const { isDualWriteEnabled, projectDocumentPath } = require("./project-data-split");
 const {
   DOWNLOAD_TTL_MS,
   encodeRfc5987,
@@ -14,6 +15,7 @@ const {
   safeDownloadName,
   storagePreconditions,
 } = require("./project-files");
+const { mirrorProjectResultMutation } = require("./project-data-split");
 
 const ACCEPTANCE_RESULT_COLLECTION = "dlegal_project_acceptance_results";
 const ACCEPTANCE_RESULT_ITEM_IDS = Object.freeze([
@@ -384,6 +386,17 @@ async function addProjectAcceptanceResultIteration({ db, actor, input, now = Tim
       updatedAt: now,
       updatedBy: String(actor?.uid || ""),
     }, { merge: false });
+    if (isDualWriteEnabled(process.env)) {
+      transaction.set(db.doc(projectDocumentPath(normalized.projectId)), {
+        schemaVersion: 2,
+        id: normalized.projectId,
+        [iterationsKey]: project[iterationsKey],
+        [sequenceKey]: project[sequenceKey],
+        [activeKey]: project[activeKey],
+        updatedAt: now,
+        updatedBy: String(actor?.uid || ""),
+      }, { merge: true });
+    }
     return { ok: true, project, revision, iterationId };
   });
 }
@@ -444,6 +457,17 @@ async function removeProjectAcceptanceResultIteration({ db, actor, input, now = 
       updatedAt: now,
       updatedBy: String(actor?.uid || ""),
     }, { merge: false });
+    if (isDualWriteEnabled(process.env)) {
+      transaction.set(db.doc(projectDocumentPath(normalized.projectId)), {
+        schemaVersion: 2,
+        id: normalized.projectId,
+        [iterationsKey]: project[iterationsKey],
+        [sequenceKey]: project[sequenceKey],
+        [activeKey]: project[activeKey],
+        updatedAt: now,
+        updatedBy: String(actor?.uid || ""),
+      }, { merge: true });
+    }
     return { ok: true, project, revision, iterationId: normalized.iterationId };
   });
 }
@@ -571,6 +595,7 @@ async function saveProjectAcceptanceResult({ db, bucket, actor, input, now = Tim
       ));
       result = { schemaVersion: 1, id: acceptanceResultId(normalized.projectId, normalized.itemId), projectId: normalized.projectId, projectMarkerId: projectMarkerIdForProject(normalized.projectId), itemId: normalized.itemId, stateRevision: actualRevision + 1, number: normalized.number, subject: normalized.subject, sharePointUrl: normalized.sharePointUrl, sharePointUrls: normalized.sharePointUrls, files: normalized.files, createdAt: current.createdAt || now, createdBy: current.createdBy || String(actor?.uid || ""), updatedAt: now, updatedBy: String(actor?.uid || "") };
       transaction.set(ref, result, { merge: false });
+      mirrorProjectResultMutation({ db, transaction, projectId: normalized.projectId, result, now });
       if (legacySnapshot?.exists) transaction.delete(legacyRef);
     });
   } catch (error) {

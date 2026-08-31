@@ -12,6 +12,7 @@ const {
   projectMarkerIdForProject,
 } = require("./deleted-projects");
 const { hasProjectRolePermission } = require("./governance");
+const { mirrorWorkItemMutation } = require("./project-data-split");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -295,7 +296,7 @@ async function checkInWorkItem({
         createdBy: currentActor.uid,
       };
       transaction.create(revisionRef, savedRevision);
-      transaction.update(workItemRef, {
+      const update = {
         status,
         latestRevision: revisionNo,
         latestRevisionId: normalized.revisionId,
@@ -305,8 +306,9 @@ async function checkInWorkItem({
         updatedAt: now,
         updatedBy: currentActor.uid,
         lastEventId: eventId,
-      });
-      transaction.create(workItemRef.collection("events").doc(eventId), {
+      };
+      transaction.update(workItemRef, update);
+      const event = {
         schemaVersion: 1,
         id: eventId,
         workItemId: current.id,
@@ -323,6 +325,16 @@ async function checkInWorkItem({
         revisionNo,
         documentId: "",
         note: normalized.note,
+      };
+      transaction.create(workItemRef.collection("events").doc(eventId), event);
+      mirrorWorkItemMutation({
+        db,
+        transaction,
+        projectId: current.projectId,
+        workItem: { ...current, ...update },
+        revision: savedRevision,
+        event,
+        now,
       });
       return {
         ok: true,
@@ -344,9 +356,96 @@ async function checkInWorkItem({
   }
 }
 
+function normalizeLifecycleInput(input = {}, { reopen = false } = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    fail("invalid-argument", "Yêu cầu cập nhật đầu việc không hợp lệ.");
+  }
+  const fields = reopen
+    ? new Set(["workItemId", "expectedStateRevision", "reason", "sourceDocumentId"])
+    : new Set(["workItemId", "expectedStateRevision"]);
+  if (Object.keys(input).some(key => !fields.has(key))) {
+    fail("invalid-argument", "Yêu cầu cập nhật đầu việc chứa trường không được hỗ trợ.");
+  }
+  const expectedStateRevision = Number(input.expectedStateRevision);
+  if (!Number.isInteger(expectedStateRevision) || expectedStateRevision < 1) {
+    fail("invalid-argument", "Revision trạng thái đầu việc không hợp lệ.");
+  }
+  return {
+    workItemId: pathId(input.workItemId, "Mã đầu việc"),
+    expectedStateRevision,
+    reason: reopen ? text(input.reason, 2000, { required: true }) : "",
+    sourceDocumentId: reopen && input.sourceDocumentId
+      ? pathId(input.sourceDocumentId, "Mã văn bản") : "",
+  };
+}
+
+async function mutateWorkItemLifecycle({ db, actor, input, now = new Date(), eventIdFactory = () => nextId("evt"), reopen = false } = {}) {
+  if (!db?.runTransaction || !db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  const normalized = normalizeLifecycleInput(input, { reopen });
+  const workItemRef = db.collection(WORK_ITEM_COLLECTION).doc(normalized.workItemId);
+  const eventId = pathId(eventIdFactory(), "Mã sự kiện");
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(workItemRef);
+    if (!snapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
+    const current = { id: snapshot.id, ...(snapshot.data() || {}) };
+    const currentActor = await assertMayCheckIn({ db, actor, workItem: current, transaction });
+    const expectedMarkerId = projectMarkerIdForProject(current.projectId);
+    if (String(current.projectMarkerId || "") !== expectedMarkerId) {
+      fail("failed-precondition", "Marker hoạt động của đầu việc không khớp dự án.");
+    }
+    await assertProjectActive({ db, projectId: current.projectId, projectMarkerId: expectedMarkerId, transaction });
+    if (Number(current.stateRevision || 0) !== normalized.expectedStateRevision) {
+      fail("failed-precondition", "Đầu việc đã thay đổi trên thiết bị khác.");
+    }
+    if (!reopen && !workItemAssigneeUids(current).length) fail("failed-precondition", "Đầu việc chưa có người phụ trách.");
+    if (!reopen && !["not_started", "revision_required"].includes(current.status)) {
+      fail("failed-precondition", "Chỉ đầu việc chưa bắt đầu hoặc đang cần chỉnh sửa mới có thể chuyển sang thực hiện.");
+    }
+    if (reopen && !["awaiting_result", "completed"].includes(current.status)) {
+      fail("failed-precondition", "Chỉ đầu việc đã check-in mới có thể được mở lại.");
+    }
+    const nextStateRevision = Number(current.stateRevision || 0) + 1;
+    const activeRevisionNo = reopen ? Number(current.latestRevision || 0) : Number(current.latestRevision || 0) + 1;
+    const note = reopen
+      ? normalized.reason
+      : current.status === "revision_required"
+        ? `Bắt đầu chỉnh sửa R${activeRevisionNo}.`
+        : `Bắt đầu thực hiện R${activeRevisionNo}.`;
+    const update = reopen ? {
+      status: "revision_required", stateRevision: nextStateRevision,
+      completedAt: null, completedBy: "", reopenedAt: now, reopenedBy: currentActor.uid,
+      reopenReason: normalized.reason, updatedAt: now, updatedBy: currentActor.uid, lastEventId: eventId,
+    } : {
+      status: "in_progress", stateRevision: nextStateRevision,
+      updatedAt: now, updatedBy: currentActor.uid, lastEventId: eventId,
+    };
+    const event = {
+      schemaVersion: 1, id: eventId, workItemId: current.id, projectId: current.projectId,
+      type: reopen ? "reopen" : "start", actorUid: currentActor.uid, actorName: currentActor.displayName,
+      at: now, fromStatus: current.status, toStatus: update.status,
+      assigneeUid: String(current.assigneeUid || ""), assigneeName: String(current.assigneeName || ""),
+      revisionId: "", revisionNo: activeRevisionNo, documentId: normalized.sourceDocumentId, note,
+    };
+    transaction.update(workItemRef, update);
+    transaction.create(workItemRef.collection("events").doc(eventId), event);
+    mirrorWorkItemMutation({ db, transaction, projectId: current.projectId, workItem: { ...current, ...update }, event, now });
+    return { ok: true, workItemId: current.id, revisionNo: activeRevisionNo, stateRevision: nextStateRevision };
+  });
+}
+
+function startWorkItem(args = {}) {
+  return mutateWorkItemLifecycle({ ...args, reopen: false });
+}
+
+function reopenWorkItem(args = {}) {
+  return mutateWorkItemLifecycle({ ...args, reopen: true });
+}
+
 module.exports = {
   QUICK_CHECK_IN_NOTE,
   checkInWorkItem,
+  startWorkItem,
+  reopenWorkItem,
   normalizeCheckInInput,
   workItemRequiresFinalResult,
 };

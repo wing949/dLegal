@@ -13,6 +13,7 @@ const {
   projectMarkerIdForProject,
 } = require("./deleted-projects");
 const { MAX_REVISION, organizationSnapshot } = require("./organizations");
+const { mirrorWorkItemMutation } = require("./project-data-split");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const ORGANIZATION_COLLECTION = "dlegal_organizations";
@@ -502,7 +503,7 @@ async function saveWorkItemDocument({
     });
     transaction.create(documentRef, savedDocument);
     transaction.update(workItemRef, update);
-    transaction.create(workItemRef.collection("events").doc(eventId), {
+    const event = {
       schemaVersion: 1,
       id: eventId,
       workItemId,
@@ -519,6 +520,16 @@ async function saveWorkItemDocument({
       revisionNo: Number(linkedRevision?.revisionNo || 0),
       documentId,
       note,
+    };
+    transaction.create(workItemRef.collection("events").doc(eventId), event);
+    mirrorWorkItemMutation({
+      db,
+      transaction,
+      projectId: current.projectId,
+      workItem: { ...current, ...update },
+      document: savedDocument,
+      event,
+      now,
     });
     return {
       ok: true,

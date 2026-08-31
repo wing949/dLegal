@@ -3,6 +3,11 @@
 - Cập nhật: 31/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Hoàn tất phạm vi dual-write nghiệp vụ trước canary Schema v2** (`functions/src/project-data-split.js`, RPC, work-item services, `projects.js`, `deleted-projects.js`):
+  - Phân công, bắt đầu, mở lại, check-in, lưu hồ sơ/kết quả, lưu lịch, kết quả nghiệm thu, comment, iteration, archive/restore và xóa vĩnh viễn đã có đường ghi v2 tương ứng khi `DLEGAL_PROJECT_DATA_SPLIT_WRITE=true`.
+  - Bắt đầu/mở lại đầu việc không còn ghi Firestore trực tiếp từ trình duyệt: chuyển qua Auth RPC để kiểm tra quyền, active marker và dual-write trong cùng transaction.
+  - Reader chi tiết v2 ghép project document với `schedules/current` và `workItems`; xóa vĩnh viễn đưa cả root `dlegal_projects/{projectId}` vào recursive deletion plan.
+  - **Chưa bật** `DLEGAL_PROJECT_DATA_SPLIT` (dual-read), `DLEGAL_PROJECT_DATA_SPLIT_READY` hoặc `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER`: phải deploy, chạy verifier Production không còn mismatch và live test role/archive/logo/lịch/kết quả trước khi chỉ bật canary đọc.
 - **Lô 1–2 của kế hoạch pipeline (31/08/2026)** (`assets/js/firebase-sync.js`, `assets/js/tracker.js`, `assets/js/core.js`, `scripts/test-firebase-project-sync.js`, `scripts/test-project-overview-workflow.js`, `app.html`):
   - URL Storage cho logo/ảnh phối cảnh có cache theo `storagePath`, dedupe Promise đang chạy và được xóa khi bắt đầu phiên Auth mới hoặc sign-out; lỗi không được cache.
   - Lỗi tải media được phân loại thành `permission`, `not-found` hoặc `network`; UI ảnh phối cảnh hiển thị thông báo tương ứng, còn logo vẫn giữ fallback initials và ghi cảnh báo có `errorKind`.
