@@ -12629,6 +12629,38 @@ async function assignProjectWorkItem(
     }
 }
 
+let projectDetailsHydrationToken = 0;
+
+async function ensureProjectDetailsHydrated(projectId) {
+    const isSplitEnabled = window.dLegalCloudStore?.isProjectDataSplitEnabled;
+    const loadDetails = window.dLegalCloudStore?.loadProjectDetails;
+    if (typeof isSplitEnabled !== 'function' || !isSplitEnabled() || typeof loadDetails !== 'function') return;
+    const normalizedProjectId = String(projectId || '').trim();
+    if (!normalizedProjectId) return;
+    const indexProject = getProjectById(projectId);
+    if (!indexProject) return;
+    const requestToken = ++projectDetailsHydrationToken;
+    const indexFingerprint = JSON.stringify(indexProject);
+    try {
+        const detail = await loadDetails(normalizedProjectId, indexProject);
+        if (requestToken !== projectDetailsHydrationToken) return;
+        if (String(currentActiveProjectId) !== normalizedProjectId) return;
+        const currentProject = getProjectById(projectId);
+        if (!currentProject || JSON.stringify(currentProject) !== indexFingerprint || !detail || typeof detail !== 'object') return;
+        const index = projects.findIndex(project => String(project?.id) === normalizedProjectId);
+        if (index < 0) return;
+        const merged = { ...currentProject, ...detail, id: currentProject.id };
+        if (JSON.stringify(merged) === JSON.stringify(currentProject)) return;
+        projects[index] = merged;
+        selectProject(projectId, { syncHistory: false, skipProjectDetailsHydration: true });
+    } catch (error) {
+        // The legacy aggregate remains usable during the staged rollout.  Keep
+        // the index view visible and let the normal project subscriptions report
+        // any subsequent read error.
+        console.warn('Không thể tải chi tiết dự án schema v2.', error);
+    }
+}
+
 function selectProject(projId, options = {}) {
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return;
     const previousProjectId = currentActiveProjectId;
@@ -12700,6 +12732,9 @@ function selectProject(projId, options = {}) {
     if (canManageProjectSchedule(proj.id)) {
         window.dLegalCloudStore?.getDefaultScheduleTemplate?.().catch(() => {});
         window.dLegalCloudStore?.listDefaultScheduleTemplateRevisions?.().catch(() => {});
+    }
+    if (options?.skipProjectDetailsHydration !== true) {
+        ensureProjectDetailsHydrated(proj.id).catch(() => {});
     }
 }
 

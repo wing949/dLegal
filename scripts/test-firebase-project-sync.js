@@ -41,7 +41,8 @@ function createStore({
     resultWorkItems = [],
     resultDocuments = [],
     activityEvents = [],
-    storageUrlHandler = null
+    storageUrlHandler = null,
+    projectDataSplit = ''
 } = {}) {
     let readCount = 0;
     let writeCount = 0;
@@ -276,6 +277,7 @@ function createStore({
     };
     const window = {
         firebase,
+        DLEGAL_PROJECT_DATA_SPLIT: projectDataSplit,
         DLEGAL_FIREBASE_CONFIG: { apiKey: 'test', projectId: 'test' },
         DLEGAL_AUTH_CONFIG: { bootstrapOwnerEmail: 'wing949@gmail.com' },
         DLegalAuthClient: {
@@ -589,6 +591,35 @@ async function run() {
     assert.equal(signedOutLoad.ok, false);
     assert.equal(signedOutLoad.reason, 'signed-out');
     assert.equal(signedOut.getReadCount(), 0, 'Không được đọc Firestore khi chưa đăng nhập');
+    const splitUser = makeUser({ email: 'split-owner@dacvn.com.vn', provider: 'password' });
+    const splitClient = createStore({
+        user: splitUser,
+        member: workspaceMember(splitUser, 'owner'),
+        projectDataSplit: 'true',
+        rpcHandler: async (action, data) => {
+            if (action === 'loadProjectIndex') {
+                return {
+                    ok: true,
+                    exists: true,
+                    schemaVersion: 2,
+                    revision: 11,
+                    projects: [{ id: 1, code: 'D0001', name: 'Chỉ mục nhẹ' }]
+                };
+            }
+            if (action === 'loadProjectDetails') {
+                assert.equal(data.projectId, '1');
+                return { ok: true, exists: false, project: null };
+            }
+            throw new Error(`Unexpected schema-v2 RPC action: ${action}`);
+        }
+    });
+    const splitIndex = await splitClient.store.loadProjects();
+    assert.equal(splitIndex.ok, true);
+    assert.equal(splitIndex.metadata.schemaVersion, 2);
+    assert.equal(splitIndex.projects[0].name, 'Chỉ mục nhẹ');
+    const splitFallback = await splitClient.store.loadProjectDetails(1, { id: 1, name: 'Legacy detail' });
+    assert.equal(splitFallback.name, 'Legacy detail', 'Detail chưa backfill phải fallback aggregate legacy');
+    assert.equal(splitClient.store.isProjectDataSplitEnabled(), true);
     for (const method of [
         'makeWorkItemId', 'subscribeProjectWorkItems', 'subscribeAllProjectWorkItems',
         'assignWorkItem', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',

@@ -683,7 +683,9 @@
                 const result = await window.DLegalAuthClient.call('loadProjectDetails', {
                     projectId: normalizedProjectId
                 });
-                return result?.exists ? result.project : null;
+                return result?.exists
+                    ? result.project
+                    : (fallbackProject ? cloneProjects([fallbackProject])[0] : null);
             } catch (error) {
                 console.warn('Không thể tải chi tiết dự án schema v2, dùng dữ liệu tương thích.', error);
             }
@@ -3003,6 +3005,7 @@
         archiveOrganization,
         getOrganizationAttachmentUrl,
         getCurrentUserId,
+        isProjectDataSplitEnabled,
         isProjectArchivedRecord,
         refreshAccessProfile,
         subscribeProjects,

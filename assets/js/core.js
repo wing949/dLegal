@@ -194,7 +194,10 @@
                 .filter(project => project && typeof project === 'object' && !Array.isArray(project))
                 .map(project => {
                     const id = Number(project.id);
-                    if (!Number.isSafeInteger(id) || id <= 0) return null;
+                    if (!Number.isSafeInteger(id) || id <= 0) {
+                        window.console?.error?.('[DLegal] Project bị bỏ qua do id không hợp lệ:', project.id);
+                        return null;
+                    }
 
                     const customWorkflowSteps = normalizeCustomWorkflowSteps(project.customWorkflowSteps);
                     return {
@@ -220,6 +223,20 @@
 
         function getProjectsFingerprint(projectList = projects) {
             return JSON.stringify(projectList || []);
+        }
+
+        function getProjectListStructureFingerprint(projectList = projects) {
+            return JSON.stringify((Array.isArray(projectList) ? projectList : []).map(project => ({
+                id: project?.id ?? null,
+                lifecycleStatus: String(project?.lifecycleStatus || '').trim().toLowerCase(),
+                archived: project?.archived === true
+            })));
+        }
+
+        function getProjectFingerprintById(projectList, projectId) {
+            const project = (Array.isArray(projectList) ? projectList : [])
+                .find(candidate => String(candidate?.id) === String(projectId));
+            return JSON.stringify(project || null);
         }
 
         function clearLegacyProjectCaches() {
@@ -794,6 +811,12 @@
                 const normalizedProjects = normalizeProjectData(remoteProjectsSnapshot);
                 const remoteFingerprint = getProjectsFingerprint(normalizedProjects);
                 if (remoteFingerprint === lastProjectsCloudFingerprint) return;
+                const previousProjects = projects;
+                const previousListStructureFingerprint = getProjectListStructureFingerprint(previousProjects);
+                const previousActiveProjectFingerprint = getProjectFingerprintById(
+                    previousProjects,
+                    currentActiveProjectId
+                );
                 const remoteRevision = Number.isInteger(metadata.revision) ? metadata.revision : 0;
                 const localFingerprint = getProjectsFingerprint();
                 const hasLocalChanges = localFingerprint !== lastProjectsCloudFingerprint;
@@ -819,8 +842,18 @@
                     return;
                 }
                 projectsCloudRevision = remoteRevision;
+                const projectListStructureChanged = previousListStructureFingerprint !==
+                    getProjectListStructureFingerprint(normalizedProjects);
+                const activeProjectChanged = previousActiveProjectFingerprint !==
+                    getProjectFingerprintById(normalizedProjects, currentActiveProjectId);
                 applyProjectsSnapshot(normalizedProjects);
-                renderAuthorizedProjectWorkspace();
+                const detailView = document.getElementById('trackerProjectDetailView');
+                const isProjectDetailOpen = detailView?.classList.contains('active') === true;
+                if (!isProjectDetailOpen || projectListStructureChanged || activeProjectChanged) {
+                    renderAuthorizedProjectWorkspace();
+                } else if (typeof renderTrackerProjectsSubNav === 'function') {
+                    renderTrackerProjectsSubNav();
+                }
             }, error => {
                 if (generation !== projectSessionGeneration) return;
                 updateProjectAccessState({

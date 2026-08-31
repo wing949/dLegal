@@ -4089,6 +4089,13 @@ function testConfirmedPlanRegressionContracts() {
         /if \(!projects\.some\(project => project\.id === currentActiveProjectId\)\) \{\s*currentActiveProjectId = null;\s*\}/,
         'Project hiện tại không còn trong snapshot phải được đặt về null, không tự chọn dự án khác.'
     );
+    includes(core, 'const projectListStructureChanged =', 'Snapshot chỉ thay đổi project khác không được buộc re-render chi tiết toàn bộ.');
+    includes(core, 'const activeProjectChanged =', 'Snapshot của project đang mở phải được nhận diện riêng để re-render đúng lúc.');
+    includes(core, 'Project bị bỏ qua do id không hợp lệ', 'Project có ID lỗi phải được ghi cảnh báo rõ ràng thay vì bị loại im lặng.');
+    includes(tracker, 'ensureProjectDetailsHydrated', 'Schema v2 phải tải chi tiết theo project khi mở màn hình chi tiết.');
+    includes(sync, 'result?.exists\n                    ? result.project', 'Dual-read schema v2 phải đọc project detail khi document đã được backfill.');
+    includes(sync, 'fallbackProject ? cloneProjects([fallbackProject])[0] : null', 'Dual-read schema v2 phải fallback dữ liệu legacy khi detail chưa được backfill.');
+    includes(sync, 'isProjectDataSplitEnabled,', 'Client phải công bố trạng thái feature flag schema v2 cho flow hydrate chi tiết.');
     includes(
         tracker,
         'window.dLegalCloudStore?.isProjectArchivedRecord?.(project)',
