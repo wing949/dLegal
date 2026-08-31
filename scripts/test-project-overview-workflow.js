@@ -87,7 +87,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=20260829-(?:0[5-9]|[12][0-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260829-(?:0[5-9]|[12][0-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -276,7 +276,7 @@ function testContracts() {
     includes(tracker, "openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(row.projectId)}, ${getInlineJavaScriptLiteral(row.resultItemId)})", 'Mọi thủ tục phải mở được hộp tải tệp hoặc gắn SharePoint.');
     includes(tracker, "&& trackerDashboardScope === 'completed';", 'Tạo dự án tại tab đã thực hiện phải ghi nhận đúng vòng đời.');
     includes(tracker, "const projectScope = isProjectArchived(proj) ? 'completed' : 'portfolio';", 'Mở chi tiết dự án đã thực hiện phải giữ đúng tab sau khi tải lại.');
-    includes(tracker, 'scope: projectScope,', 'Deep link chi tiết dự án phải lưu đúng phạm vi vòng đời.');
+    includes(tracker, 'scope: effectiveScope,', 'Deep link chi tiết dự án phải lưu đúng phạm vi vòng đời.');
     includes(tracker, 'function getComplianceStepNavigationAttributes(project, cell)', 'Dashboard phải có điều hướng dùng chung từ ô tiến độ đến đúng bước thủ tục');
     includes(tracker, '<td class="tracker-chart-progress-cell ${getStepTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Bảng tiến độ theo dự án phải mở được đúng bước từ ô phần trăm');
     includes(tracker, '<td class="${getHeatTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Ma trận tiến độ phải mở được đúng dự án và bước từ ô phần trăm');
@@ -2191,6 +2191,16 @@ function testSelectProjectIdNormalizationBehavior() {
 
     assert.equal(result.activeProjectId, 42, 'ID chuỗi phải resolve về đúng ID thật của dự án');
     assert.equal(result.activeStepId, result.preservedStepId, 'Mở lại cùng dự án bằng ID chuỗi không được tự nhảy về bước khác');
+
+    const mineScopeResult = vm.runInContext(`(() => {
+        trackerDashboardScope = 'mine';
+        selectProject('42');
+        return trackerDashboardScope;
+    })()`, context);
+    assert.equal(mineScopeResult, 'mine', 'Khi chọn dự án từ scope mine, trackerDashboardScope phải được giữ nguyên');
+
+    const avatarHtml = vm.runInContext('renderProjectAssigneeAvatar(null)', context);
+    assert.ok(avatarHtml.includes('pwi-assignee-avatar'), 'renderProjectAssigneeAvatar(null) phải render an toàn không throw exception');
 }
 
 function testProcedureIterationIntegrityBehavior() {

@@ -208,6 +208,8 @@
                         ...(Object.keys(customWorkflowSteps).length || project.customWorkflowSteps !== undefined
                             ? { customWorkflowSteps }
                             : {}),
+                        startDates: project.startDates || {},
+                        deadlines: project.deadlines || {},
                         stepAssignees: project.stepAssignees || {},
                         stepDurations: project.stepDurations || {},
                         itemComments: project.itemComments || {}
@@ -950,6 +952,12 @@
             document.getElementById('tabRoadmap')?.classList.remove('active-content');
             document.getElementById('tabLibrary')?.classList.remove('active-content');
             document.getElementById('tabInternal')?.classList.remove('active-content');
+
+            if (tabId !== 'tracker') {
+                if (typeof window.stopProjectWorkItemsSubscription === 'function') {
+                    window.stopProjectWorkItemsSubscription();
+                }
+            }
 
             if (tabId === 'tracker') {
                 document.getElementById('tabTracker').classList.add('active-content');

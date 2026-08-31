@@ -1,8 +1,19 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 29/08/2026
+- Cập nhật: 31/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Rà soát & Hoàn thiện Pipeline Tab "Tổng quan & Chi tiết dự án"** (`assets/js/core.js`, `assets/js/tracker.js`, `app.html`, `scripts/`):
+  - **Bảo toàn Scope `mine` khi xem chi tiết**:
+    - Ngăn chặn ghi đè `trackerDashboardScope` khi người dùng mở chi tiết dự án từ danh sách "Công việc của tôi" (`scope = 'mine'`). Nút quay lại trên Toolbar tự động đổi nhãn *"Quay lại Công việc của tôi"* và điều hướng về đúng danh sách cá nhân.
+  - **Dọn dẹp Realtime Listener khi rời tab Tracker**:
+    - Bổ sung `window.stopProjectWorkItemsSubscription()` trong `core.js` khi chuyển sang các tab `roadmap`, `library`, `internal`, ngăn rò rỉ RAM và giảm thiểu lượt đọc Firestore không cần thiết.
+  - **Thắt chặt Null-Safety & Chuẩn hóa Model**:
+    - Nâng cấp `renderProjectAssigneeAvatar` xử lý an toàn giá trị `null/undefined` mà không ném ngoại lệ.
+    - Chuẩn hóa `startDates` và `deadlines` thành `{}` mặc định trong `normalizeProjectData`.
+  - **Tăng phiên bản Cache**:
+    - Nâng `core.js` và `tracker.js` lên `v=20260831-01`.
+
 - **Khắc phục lỗi chọn dự án FRT2 & Tối ưu bộ chọn ngày Deadline** (`assets/js/tracker.js`, `assets/js/core.js`, `assets/css/90-project-workflow.css`, `app.html`):
   - **Khắc phục triệt để lỗi không chọn được dự án Freetex FRT2**:
     - Chuẩn hóa gọi `selectProject` trong bảng ưu tiên: Dùng `getInlineJavaScriptLiteral(row.proj.id)` tránh lỗi JavaScript khi mã dự án chứa ký tự gạch dưới (`D2503_FRT2`).

@@ -1348,9 +1348,12 @@ function canConfigureProjectWorkflow(projectId = '') {
 
 function renderProjectDetailToolbar(project) {
     if (!project) return '';
-    const backLabel = isProjectArchived(project)
-        ? projectWorkflowText('nav.backToCompletedProjects', 'Quay lại Dự án đã thực hiện')
-        : projectWorkflowText('nav.backToActiveProjects', 'Quay lại Dự án đang thực hiện');
+    const currentScope = typeof trackerDashboardScope === 'undefined' ? 'portfolio' : trackerDashboardScope;
+    const backLabel = currentScope === 'mine'
+        ? projectWorkflowText('nav.backToMyProjects', 'Quay lại Công việc của tôi')
+        : isProjectArchived(project)
+            ? projectWorkflowText('nav.backToCompletedProjects', 'Quay lại Dự án đã thực hiện')
+            : projectWorkflowText('nav.backToActiveProjects', 'Quay lại Dự án đang thực hiện');
     return `
         <header class="tracker-project-detail-toolbar">
             <div class="tracker-project-detail-heading">
@@ -4112,10 +4115,11 @@ function isProjectAssigneeAvatar(value) {
         && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(imageData);
 }
 
-function renderProjectAssigneeAvatar(member = {}) {
-    const displayName = String(member.displayName || 'Người dùng');
-    if (isProjectAssigneeAvatar(member.avatarImageData)) {
-        return `<span class="pwi-assignee-avatar" aria-hidden="true"><img src="${escapeHtml(member.avatarImageData)}" alt=""></span>`;
+function renderProjectAssigneeAvatar(member) {
+    const safeMember = member && typeof member === 'object' ? member : {};
+    const displayName = String(safeMember.displayName || 'Người dùng');
+    if (isProjectAssigneeAvatar(safeMember.avatarImageData)) {
+        return `<span class="pwi-assignee-avatar" aria-hidden="true"><img src="${escapeHtml(safeMember.avatarImageData)}" alt=""></span>`;
     }
     return `<span class="pwi-assignee-avatar" aria-hidden="true">${escapeHtml(getProjectAssigneeInitials(displayName))}</span>`;
 }
@@ -11505,6 +11509,9 @@ function stopProjectWorkItemScheduleSubscription() {
     projectWorkflowState.scheduleSubscriptionPending = false;
 }
 
+window.stopProjectWorkItemsSubscription = stopProjectWorkItemsSubscription;
+window.stopProjectWorkItemScheduleSubscription = stopProjectWorkItemScheduleSubscription;
+
 async function retryProjectWorkItemScheduleHydration(projectId) {
     const normalizedProjectId = String(projectId || '');
     if (!normalizedProjectId) return;
@@ -12289,8 +12296,14 @@ function selectProject(projId, options = {}) {
     const proj = getProjectById(projId);
     if (!proj) return;
     const projectScope = isProjectArchived(proj) ? 'completed' : 'portfolio';
-    trackerDashboardScope = projectScope;
-    localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
+    const currentScope = typeof trackerDashboardScope === 'undefined' ? 'portfolio' : trackerDashboardScope;
+    const effectiveScope = (currentScope === 'mine' || options?.preserveScope === true)
+        ? 'mine'
+        : projectScope;
+    if (effectiveScope !== 'mine' && typeof trackerDashboardScope !== 'undefined') {
+        trackerDashboardScope = projectScope;
+        localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
+    }
     currentActiveProjectId = proj.id;
     projectWorkflowState.activeProjectId = String(proj.id);
     const requestedStepId = Number(options?.stepId);
@@ -12306,7 +12319,7 @@ function selectProject(projId, options = {}) {
     if (syncHistory) {
         window.DLegalUiState?.replaceUiState?.({
             tab: 'tracker',
-            scope: projectScope,
+            scope: effectiveScope,
             project: getProjectSlug(proj),
             step: currentActiveStepId ? String(currentActiveStepId) : ''
         });
