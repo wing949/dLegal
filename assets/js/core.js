@@ -595,7 +595,7 @@
             projects = normalizeProjectData(projectList);
             lastProjectsCloudFingerprint = getProjectsFingerprint();
             if (!projects.some(project => project.id === currentActiveProjectId)) {
-                currentActiveProjectId = projects[0]?.id || null;
+                currentActiveProjectId = null;
             }
             isApplyingCloudProjects = false;
         }

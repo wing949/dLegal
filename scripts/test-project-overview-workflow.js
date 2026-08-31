@@ -1004,6 +1004,13 @@ function createTrackerContext() {
     };
     const elements = new Map();
     const windowEvents = new Map();
+    const testConsole = process.env.DLEGAL_TEST_VERBOSE === '1'
+        ? console
+        : {
+            ...console,
+            error() {},
+            warn() {}
+        };
     const window = {
         addEventListener(type, handler) {
             const handlers = windowEvents.get(type) || [];
@@ -1013,6 +1020,12 @@ function createTrackerContext() {
         setTimeout,
         clearTimeout,
         dLegalCloudStore: {
+            isProjectArchivedRecord(project) {
+                const lifecycleStatus = String(project?.lifecycleStatus || '').trim().toLowerCase();
+                if (lifecycleStatus === 'archived') return true;
+                if (lifecycleStatus === 'active') return false;
+                return project?.archived === true;
+            },
             makeWorkItemId(projectId, stepId, itemKey) {
                 return `${encodeURIComponent(projectId)}__s${stepId}__${encodeURIComponent(itemKey)}`;
             },
@@ -1054,7 +1067,7 @@ function createTrackerContext() {
             body: { appendChild(el) { if (el && el.id) elements.set(el.id, el); }, classList: { add() {}, remove() {} } }
         },
         localStorage: { getItem() { return null; }, setItem() {} },
-        console,
+        console: testConsole,
         setTimeout,
         clearTimeout,
         requestAnimationFrame(callback) { callback(); },
@@ -4040,6 +4053,9 @@ function testChartUpcomingDatePresentationContract() {
 
 function testConfirmedPlanRegressionContracts() {
     const tracker = readUtf8('assets/js/tracker.js');
+    const core = readUtf8('assets/js/core.js');
+    const sync = readUtf8('assets/js/firebase-sync.js');
+    const overviewTest = readUtf8('scripts/test-project-overview-workflow.js');
     const workflowCss = readUtf8('assets/css/90-project-workflow.css');
     const trackerCss = readUtf8('assets/css/10-tracker.css');
     const editStart = tracker.indexOf('async function saveProjectEditModal(projId)');
@@ -4064,6 +4080,30 @@ function testConfirmedPlanRegressionContracts() {
     includes(tracker, 'function hasProjectLogo(', 'Form phải nhận diện logo legacy chỉ có storagePath.');
     includes(tracker, 'async function exportProjectReport(', 'Báo cáo phải resolve logo storagePath qua SDK trước khi mở.');
     includes(tracker, 'acceptanceLoadPromise', 'Kết quả thủ tục phải dedupe request đang chạy.');
+    includes(sync, 'classifyProjectMediaError', 'Storage URL phải phân loại lỗi để UI diễn giải đúng nguyên nhân.');
+    includes(tracker, 'Không có quyền xem ảnh', 'Ảnh phối cảnh bị từ chối quyền phải có thông báo rõ ràng.');
+    includes(tracker, 'Ảnh không còn tồn tại', 'Ảnh phối cảnh đã xóa phải có thông báo rõ ràng.');
+    includes(tracker, 'Không tải được ảnh — thử lại', 'Lỗi mạng khi tải ảnh phải có hướng dẫn thử lại.');
+    assert.match(
+        core,
+        /if \(!projects\.some\(project => project\.id === currentActiveProjectId\)\) \{\s*currentActiveProjectId = null;\s*\}/,
+        'Project hiện tại không còn trong snapshot phải được đặt về null, không tự chọn dự án khác.'
+    );
+    includes(
+        tracker,
+        'window.dLegalCloudStore?.isProjectArchivedRecord?.(project)',
+        'Tracker phải dùng predicate lifecycle canonical từ Cloud Store.'
+    );
+    assert.doesNotMatch(
+        tracker,
+        /function isProjectArchived\(project\) \{\s*const lifecycleStatus/,
+        'Tracker không được giữ bản sao predicate lifecycle.'
+    );
+    includes(
+        overviewTest,
+        'DLEGAL_TEST_VERBOSE',
+        'Log của kịch bản lỗi dự kiến phải được ẩn mặc định và chỉ bật khi cần chẩn đoán.'
+    );
     includes(workflowCss, 'outline: 2px solid transparent;', 'Focus ring workflow phải dùng contract single sharp.');
     includes(trackerCss, 'outline: 2px solid transparent;', 'Focus ring dashboard phải dùng contract single sharp.');
 }

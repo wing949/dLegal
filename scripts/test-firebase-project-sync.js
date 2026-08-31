@@ -40,11 +40,13 @@ function createStore({
     projectSchedule = null,
     resultWorkItems = [],
     resultDocuments = [],
-    activityEvents = []
+    activityEvents = [],
+    storageUrlHandler = null
 } = {}) {
     let readCount = 0;
     let writeCount = 0;
     const storageWrites = [];
+    let storageUrlReads = 0;
     const rpcCalls = [];
     const fetchCalls = [];
     const workItemDocumentReads = [];
@@ -196,6 +198,10 @@ function createStore({
                     };
                 },
                 async getDownloadURL() {
+                    storageUrlReads += 1;
+                    if (typeof storageUrlHandler === 'function') {
+                        return storageUrlHandler(storagePath, storageUrlReads);
+                    }
                     return `https://storage.example.test/${encodeURIComponent(storagePath)}?token=test`;
                 },
                 async delete() {
@@ -310,6 +316,7 @@ function createStore({
         getReadCount: () => readCount,
         getWriteCount: () => writeCount,
         getStorageWrites: () => storageWrites.slice(),
+        getStorageUrlReadCount: () => storageUrlReads,
         getRpcCalls: () => rpcCalls.map(call => ({ ...call })),
         getFetchCalls: () => fetchCalls.map(call => ({ ...call })),
         getWorkItemDocumentReads: () => workItemDocumentReads.map(read => ({ ...read })),
@@ -1100,6 +1107,84 @@ async function run() {
     assert.equal(ownerProfile.canRead, true);
     assert.equal(ownerProfile.canEdit, true);
     assert.equal(ownerProfile.canAdmin, true);
+
+    let mediaUrlCalls = 0;
+    const mediaStore = createStore({
+        user: ownerUser,
+        member: workspaceMember(ownerUser, 'owner'),
+        storageUrlHandler: async storagePath => {
+            mediaUrlCalls += 1;
+            await new Promise(resolve => setTimeout(resolve, 15));
+            return `https://storage.example.test/${encodeURIComponent(storagePath)}?token=${mediaUrlCalls}`;
+        }
+    });
+    const mediaPath = 'private/projects/D2503_FRT2/identity/logo_D2503_FRT2.jpg';
+    const [mediaUrlA, mediaUrlB] = await Promise.all([
+        mediaStore.store.getProjectRenderingUrl(mediaPath),
+        mediaStore.store.getProjectRenderingUrl(mediaPath)
+    ]);
+    assert.equal(mediaUrlA, mediaUrlB, 'Hai yêu cầu URL cùng path phải nhận cùng kết quả');
+    assert.equal(mediaStore.getStorageUrlReadCount(), 1, 'URL Storage đang chạy phải được dedupe');
+    await mediaStore.store.signOut();
+    mediaStore.auth.currentUser = ownerUser;
+    await mediaStore.store.getProjectRenderingUrl(mediaPath);
+    assert.equal(mediaStore.getStorageUrlReadCount(), 2, 'Sign-out phải xóa cache URL Storage');
+    assert.equal(mediaUrlCalls, 2, 'Cache URL phải được làm mới sau khi phiên đăng nhập thay đổi');
+
+    const missingMediaStore = createStore({
+        user: ownerUser,
+        member: workspaceMember(ownerUser, 'owner'),
+        storageUrlHandler: async () => {
+            const error = new Error('not found');
+            error.code = 'storage/object-not-found';
+            throw error;
+        }
+    });
+    assert.equal(await missingMediaStore.store.getProjectRenderingUrl(mediaPath), '');
+    assert.equal(
+        missingMediaStore.store.getProjectMediaError(mediaPath)?.errorKind,
+        'not-found',
+        'Lỗi Storage object-not-found phải được phân loại là not-found'
+    );
+
+    let retryAttempt = 0;
+    const retryMediaStore = createStore({
+        user: ownerUser,
+        member: workspaceMember(ownerUser, 'owner'),
+        storageUrlHandler: async storagePath => {
+            retryAttempt += 1;
+            if (retryAttempt === 1) {
+                const error = new Error('temporary network error');
+                error.code = 'storage/retry-limit-exceeded';
+                throw error;
+            }
+            return `https://storage.example.test/${encodeURIComponent(storagePath)}?token=retry`;
+        }
+    });
+    assert.equal(await retryMediaStore.store.getProjectRenderingUrl(mediaPath), '');
+    assert.match(
+        await retryMediaStore.store.getProjectRenderingUrl(mediaPath),
+        /^https:\/\/storage\.example\.test\//,
+        'Lỗi URL Storage không được cache để lần render sau có thể thử lại'
+    );
+    assert.equal(retryMediaStore.getStorageUrlReadCount(), 2, 'Lần thử lại phải tạo request Storage mới');
+
+    assert.equal(
+        owner.store.isProjectArchivedRecord({ lifecycleStatus: 'active', archived: true }),
+        false,
+        'lifecycleStatus active phải được ưu tiên hơn marker archived legacy'
+    );
+    assert.equal(
+        owner.store.isProjectArchivedRecord({ lifecycleStatus: 'archived', archived: false }),
+        true,
+        'lifecycleStatus archived phải được ưu tiên hơn marker active legacy'
+    );
+    assert.equal(
+        owner.store.isProjectArchivedRecord({ archived: true }),
+        true,
+        'Dữ liệu legacy chỉ có archived=true phải được nhận diện là lưu trữ'
+    );
+
     const assignable = await owner.store.listAssignableMembers();
     assert.deepEqual(JSON.parse(JSON.stringify(assignable)), [
         { uid: 'admin-1', displayName: 'An Bình', role: 'admin', activationPending: false },

@@ -105,6 +105,10 @@
     let lastErrorMessage = '';
     const projectResultCache = new Map();
     const projectResultInflight = new Map();
+    const projectMediaUrlCache = new Map();
+    const projectMediaUrlInflight = new Map();
+    const projectMediaErrors = new Map();
+    let projectMediaCacheGeneration = 0;
 
     function getFirebase() {
         return window.firebase || null;
@@ -441,6 +445,7 @@
     function publishAuthUser(user, onUser) {
         const normalizedUser = user?.isAnonymous === true ? null : (user || null);
         invalidateAccessProfileCache();
+        invalidateProjectMediaUrlCache();
         publishStatus(
             normalizedUser ? 'authenticated' : 'signed-out',
             normalizedUser ? 'auth' : 'signed-out'
@@ -544,6 +549,7 @@
         if (!initStore()) return;
         stopProjectsSubscription();
         invalidateAccessProfileCache();
+        invalidateProjectMediaUrlCache();
         window.DLegalSessionSecurity?.clearSensitiveCaches?.();
         if (typeof window.DLegalAuthClient?.signOut === 'function') {
             await window.DLegalAuthClient.signOut();
@@ -581,6 +587,30 @@
 
     function cloneProjects(projects) {
         return JSON.parse(JSON.stringify(projects || []));
+    }
+
+    function normalizeProjectMediaStoragePath(storagePath) {
+        return String(storagePath || '').trim();
+    }
+
+    function classifyProjectMediaError(error) {
+        const code = String(error?.code || '').trim().toLowerCase();
+        if (code.includes('unauthorized') || code.includes('permission-denied')) return 'permission';
+        if (code === 'storage/object-not-found' || code.includes('not-found')) return 'not-found';
+        return 'network';
+    }
+
+    function invalidateProjectMediaUrlCache() {
+        projectMediaCacheGeneration += 1;
+        projectMediaUrlCache.clear();
+        projectMediaUrlInflight.clear();
+        projectMediaErrors.clear();
+    }
+
+    function getProjectMediaError(storagePath) {
+        const key = normalizeProjectMediaStoragePath(storagePath);
+        const error = projectMediaErrors.get(key);
+        return error ? { ...error } : null;
     }
 
     function withTimeout(promise, fallbackValue = null) {
@@ -2645,13 +2675,43 @@
     }
 
     async function getProjectRenderingUrl(storagePath) {
-        if (!await ensureCloudAccess('read') || !storagePath || !getFirebase()?.storage) return '';
-        try {
-            return await app.storage().ref(String(storagePath)).getDownloadURL();
-        } catch (error) {
-            console.warn('Không thể tải ảnh phối cảnh dự án.', error);
-            return '';
-        }
+        const key = normalizeProjectMediaStoragePath(storagePath);
+        if (!key || !await ensureCloudAccess('read') || !getFirebase()?.storage) return '';
+        if (projectMediaUrlCache.has(key)) return projectMediaUrlCache.get(key);
+        const inflight = projectMediaUrlInflight.get(key);
+        if (inflight) return inflight;
+
+        const requestGeneration = projectMediaCacheGeneration;
+        let request;
+        request = (async () => {
+            try {
+                const url = await app.storage().ref(key).getDownloadURL();
+                if (requestGeneration === projectMediaCacheGeneration && url) {
+                    projectMediaUrlCache.set(key, url);
+                    projectMediaErrors.delete(key);
+                }
+                return url || '';
+            } catch (error) {
+                const errorKind = classifyProjectMediaError(error);
+                if (requestGeneration === projectMediaCacheGeneration) {
+                    projectMediaErrors.set(key, {
+                        errorKind,
+                        code: String(error?.code || '').trim(),
+                        message: String(error?.message || 'Không thể tải ảnh từ Storage.')
+                    });
+                }
+                console.warn('Không thể tải ảnh phối cảnh dự án.', {
+                    storagePath: key,
+                    errorKind,
+                    error
+                });
+                return '';
+            } finally {
+                if (projectMediaUrlInflight.get(key) === request) projectMediaUrlInflight.delete(key);
+            }
+        })();
+        projectMediaUrlInflight.set(key, request);
+        return request;
     }
 
     async function saveScheduleBaseline(projectId, baseline) {
@@ -2902,6 +2962,7 @@
         uploadProjectRendering,
         uploadProjectLogo,
         getProjectRenderingUrl,
+        getProjectMediaError,
         saveScheduleBaseline,
         loadScheduleBaselines,
         saveSchedulePlan,
@@ -2942,6 +3003,7 @@
         archiveOrganization,
         getOrganizationAttachmentUrl,
         getCurrentUserId,
+        isProjectArchivedRecord,
         refreshAccessProfile,
         subscribeProjects,
         stopProjectsSubscription,

@@ -3,6 +3,13 @@
 - Cập nhật: 31/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Lô 1–2 của kế hoạch pipeline (31/08/2026)** (`assets/js/firebase-sync.js`, `assets/js/tracker.js`, `assets/js/core.js`, `scripts/test-firebase-project-sync.js`, `scripts/test-project-overview-workflow.js`, `app.html`):
+  - URL Storage cho logo/ảnh phối cảnh có cache theo `storagePath`, dedupe Promise đang chạy và được xóa khi bắt đầu phiên Auth mới hoặc sign-out; lỗi không được cache.
+  - Lỗi tải media được phân loại thành `permission`, `not-found` hoặc `network`; UI ảnh phối cảnh hiển thị thông báo tương ứng, còn logo vẫn giữ fallback initials và ghi cảnh báo có `errorKind`.
+  - Tracker dùng `isProjectArchivedRecord` canonical từ Cloud Store; fallback cục bộ chỉ đọc marker `archived` legacy trong thời gian Cloud Store khởi động.
+  - Khi snapshot không còn project hiện tại, `currentActiveProjectId` được đặt về `null`, không tự nhảy sang project đầu tiên.
+  - Kịch bản lỗi dự kiến trong test overview được ẩn mặc định; bật `DLEGAL_TEST_VERBOSE=1` khi cần chẩn đoán.
+  - Cache-buster: `firebase-sync.js?v=20260831-04`, `core.js?v=20260831-03`, `tracker.js?v=20260831-04`.
 - **Khắc phục archived edit, bảo toàn media, card checklist mobile và dedupe kết quả** (`assets/js/tracker.js`, `assets/js/firebase-sync.js`, `functions/src/projects.js`, `assets/css/10-tracker.css`, `assets/css/90-project-workflow.css`):
   - Đồng bộ quy tắc lifecycle: `lifecycleStatus` hợp lệ là nguồn chính, `archived` chỉ fallback cho dữ liệu legacy; archive/restore ghi cả hai marker nhất quán.
   - Owner/Admin sửa metadata dự án archived qua `archivedProjectIds`; không cho thay logo/ảnh phối cảnh khi chưa khôi phục; sửa lỗi catch tham chiếu nhầm `drawer` và rollback snapshot khi đồng bộ thất bại.

@@ -945,9 +945,10 @@ const deletedProjectsViewState = {
 };
 
 function isProjectArchived(project) {
-    const lifecycleStatus = String(project?.lifecycleStatus || '').trim().toLowerCase();
-    if (lifecycleStatus === 'archived') return true;
-    if (lifecycleStatus === 'active') return false;
+    const canonical = window.dLegalCloudStore?.isProjectArchivedRecord?.(project);
+    if (typeof canonical === 'boolean') return canonical;
+    // Fallback only supports legacy data while the Cloud Store is booting.
+    // Once initialized, the canonical lifecycle predicate above is authoritative.
     return project?.archived === true;
 }
 
@@ -4311,7 +4312,20 @@ async function hydrateProjectLogoImages(container) {
     const nodes = Array.from(container?.querySelectorAll?.('[data-logo-storage-path]') || []);
     await Promise.all(nodes.map(async node => {
         const path = node.dataset.logoStoragePath;
-        const url = await window.dLegalCloudStore?.getProjectRenderingUrl?.(path);
+        let url = '';
+        try {
+            url = await window.dLegalCloudStore?.getProjectRenderingUrl?.(path);
+        } catch (error) {
+            console.warn('Không thể tải logo dự án.', {
+                storagePath: path,
+                errorKind: error?.errorKind || 'network',
+                error
+            });
+        }
+        if (!url) {
+            const mediaError = window.dLegalCloudStore?.getProjectMediaError?.(path);
+            if (mediaError) console.warn('Không thể tải logo dự án.', { storagePath: path, ...mediaError });
+        }
         if (!url || !node.isConnected) return;
         const image = document.createElement('img');
         image.src = url;
@@ -4362,10 +4376,19 @@ function renderProjectRenderings(project) {
 async function hydrateProjectRenderings(container) {
     const placeholders = Array.from(container?.querySelectorAll?.('[data-rendering-path], [data-rendering-url]') || []);
     await Promise.all(placeholders.map(async placeholder => {
+        const storagePath = placeholder.dataset.renderingPath || '';
         const url = placeholder.dataset.renderingUrl
-            || await window.dLegalCloudStore?.getProjectRenderingUrl?.(placeholder.dataset.renderingPath);
+            || await window.dLegalCloudStore?.getProjectRenderingUrl?.(storagePath);
         if (!url || !placeholder.isConnected) {
-            if (placeholder.isConnected) placeholder.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>Không tải được ảnh</span>';
+            if (placeholder.isConnected) {
+                const mediaError = window.dLegalCloudStore?.getProjectMediaError?.(storagePath);
+                const message = mediaError?.errorKind === 'permission'
+                    ? 'Không có quyền xem ảnh'
+                    : mediaError?.errorKind === 'not-found'
+                        ? 'Ảnh không còn tồn tại'
+                        : 'Không tải được ảnh — thử lại';
+                placeholder.innerHTML = `<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>${message}</span>`;
+            }
             return;
         }
         const image = document.createElement('img');
