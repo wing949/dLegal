@@ -315,7 +315,7 @@ function assertIndexSize(entries) {
   return { bytes: size, warning: size >= INDEX_WARNING_BYTES };
 }
 
-async function readProjectIndex(db) {
+async function readProjectIndex(db, { includeSource = false } = {}) {
   const snapshot = await db.doc(APP_STATE_PATH).get();
   if (!snapshot.exists) return { exists: false, revision: 0, projects: [] };
   const data = snapshot.data() || {};
@@ -329,7 +329,15 @@ async function readProjectIndex(db) {
       schemaVersion: data.schemaVersion,
     };
   }
-  return { exists: true, revision: Number(data.revision) || 0, projects: Array.isArray(data.projects) ? clone(data.projects.map(buildProjectIndexEntry)) : [], schemaVersion: INDEX_SCHEMA_VERSION, legacy: true };
+  const sourceProjects = Array.isArray(data.projects) ? clone(data.projects) : [];
+  return {
+    exists: true,
+    revision: Number(data.revision) || 0,
+    projects: sourceProjects.map(buildProjectIndexEntry),
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    legacy: true,
+    ...(includeSource ? { sourceProjects } : {}),
+  };
 }
 
 async function readProjectDetails(db, projectId, fallbackProject = null) {

@@ -151,6 +151,30 @@ test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy",
   });
 });
 
+test("saveProjectsAggregate chặn cut-over khi dual-write chưa bật", async () => {
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  const previousCutover = process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER;
+  delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER = "true";
+  try {
+    const db = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án hiện tại" }]) });
+    await assert.rejects(
+      saveProjectsAggregate({
+        db,
+        actor,
+        projects: [{ id: 1, name: "Dự án cập nhật" }],
+        expectedRevision: 4,
+      }),
+      error => error?.code === "failed-precondition" && /dual-write/.test(error.message),
+    );
+  } finally {
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+    if (previousCutover === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER = previousCutover;
+  }
+});
+
 test("saveProjectsAggregate chặn tái sử dụng mã đã có biên nhận xóa vĩnh viễn", async () => {
   const projectId = "2";
   const receiptPath = `dlegal_project_deletion_receipts/${tombstoneIdForProject(projectId)}`;

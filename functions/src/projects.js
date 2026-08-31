@@ -1042,6 +1042,11 @@ async function saveProjectsAggregate({
   const normalizedActor = normalizeActor(actor);
   const revision = normalizeExpectedRevision(expectedRevision);
   const requested = normalizeProjectEnvelope(projects);
+  const splitWrite = isDualWriteEnabled(process.env);
+  const splitCutover = isCutoverEnabled(process.env);
+  if (splitCutover && !splitWrite) {
+    fail("failed-precondition", "Không thể bật cut-over khi dual-write chưa được bật.");
+  }
   if (!Array.isArray(archivedProjectIds) || archivedProjectIds.length > 20) {
     fail("invalid-argument", "Danh sách dự án lưu trữ cần chỉnh sửa không hợp lệ.");
   }
@@ -1293,7 +1298,6 @@ async function saveProjectsAggregate({
     }
 
     const nextRevision = state.revision + 1;
-    const splitWrite = isDualWriteEnabled(process.env);
     const splitTargets = [...new Set([...newIds, ...changedExistingIds])]
       .map(projectId => nextProjects.find(project => normalizeProjectId(project?.id) === projectId))
       .filter(Boolean);
@@ -1313,12 +1317,12 @@ async function saveProjectsAggregate({
         splitSnapshots.push({ project, splitId, split, snapshot: await transaction.get(detailRef), itemSnapshots });
       }
     }
-    const persistedStateProjects = isCutoverEnabled(process.env)
+    const persistedStateProjects = splitCutover
       ? nextProjects.map(buildProjectIndexEntry)
       : persistedProjects;
-    if (isCutoverEnabled(process.env)) assertIndexSize(persistedStateProjects);
+    if (splitCutover) assertIndexSize(persistedStateProjects);
     transaction.set(stateRef, {
-      schemaVersion: isCutoverEnabled(process.env) ? INDEX_SCHEMA_VERSION : 1,
+      schemaVersion: splitCutover ? INDEX_SCHEMA_VERSION : 1,
       projects: persistedStateProjects,
       revision: nextRevision,
       updatedAt: now,

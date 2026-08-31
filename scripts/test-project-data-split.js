@@ -17,6 +17,7 @@ const {
   scheduleBaselineDocumentPath,
   indexByteSize,
   migrateAppState,
+  readProjectIndex,
   saveProjectDetails,
 } = require("../functions/src/project-data-split");
 
@@ -110,7 +111,12 @@ function run() {
       };
     },
   };
-  return migrateAppState({ db: fakeDb, dryRun: true }).then(async report => {
+  return readProjectIndex(fakeDb, { includeSource: true }).then(async legacyIndex => {
+    assert.equal(legacyIndex.legacy, true);
+    assert.equal(Array.isArray(legacyIndex.sourceProjects), true);
+    assert.equal(legacyIndex.sourceProjects[0].workflowWorkItems[1][0].key, "a");
+    return migrateAppState({ db: fakeDb, dryRun: true });
+  }).then(async report => {
     assert.equal(report.dryRun, true);
     assert.equal(report.sourceRevision, 3);
     assert.equal(report.projectCount, 1);

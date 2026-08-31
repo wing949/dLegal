@@ -43,14 +43,18 @@ async function rows(ref) {
 
 async function verify(options = optionsFrom(process.argv.slice(2))) {
   const db = dbFor(options);
-  const index = await readProjectIndex(db);
+  const index = await readProjectIndex(db, { includeSource: true });
   const mismatches = [];
   const projects = index.projects || [];
-  const backupSnapshot = index.sourceRevision === undefined
+  const inlineSourceProjects = Array.isArray(index.sourceProjects) ? index.sourceProjects : [];
+  const backupSnapshot = inlineSourceProjects.length || index.sourceRevision === undefined
     ? null
     : await db.doc(`${MIGRATION_BACKUP_COLLECTION}/${Number(index.sourceRevision)}`).get();
-  const sourceProjects = backupSnapshot?.exists && Array.isArray(backupSnapshot.data()?.state?.projects)
-    ? backupSnapshot.data().state.projects : [];
+  const sourceProjects = inlineSourceProjects.length
+    ? inlineSourceProjects
+    : (backupSnapshot?.exists && Array.isArray(backupSnapshot.data()?.state?.projects)
+      ? backupSnapshot.data().state.projects : []);
+
   for (const entry of projects) {
     const projectId = String(entry.id || entry.code || "").trim();
     const detail = await db.doc(projectDocumentPath(projectId)).get();
