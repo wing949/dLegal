@@ -13,6 +13,8 @@ const {
   buildProjectDetail,
   splitProjectAggregate,
   mergeProjectWorkItems,
+  scheduleVersionDocumentPath,
+  scheduleBaselineDocumentPath,
   indexByteSize,
   migrateAppState,
   saveProjectDetails,
@@ -44,6 +46,8 @@ function run() {
   assert.equal(INDEX_MAX_BYTES, 450 * 1024);
   assert.equal(projectDocumentPath(2503), "dlegal_projects/2503");
   assert.equal(projectSubcollectionPath(2503, "workItems"), "dlegal_projects/2503/workItems");
+  assert.equal(scheduleVersionDocumentPath(2503, "r1"), "dlegal_projects/2503/schedules/version_r1");
+  assert.equal(scheduleBaselineDocumentPath(2503, "goc"), "dlegal_projects/2503/schedules/baseline_goc");
   assert.equal(isSplitEnabled({}), false);
   assert.equal(isSplitEnabled({ DLEGAL_PROJECT_DATA_SPLIT: "true" }), true);
 
