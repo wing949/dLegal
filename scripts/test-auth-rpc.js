@@ -1005,7 +1005,11 @@ function workspaceHandler({ db, auth, tokenProvider, ...dependencies }) {
 
 test("bootstrapSession công bố cờ schema v2 theo cấu hình server", async () => {
   const previous = process.env.DLEGAL_PROJECT_DATA_SPLIT;
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  const previousReady = process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
   process.env.DLEGAL_PROJECT_DATA_SPLIT = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_READY = "true";
   try {
     const active = member("editor-1", "editor@dinco.com.vn", "editor", "active");
     const handler = workspaceHandler({
@@ -1038,6 +1042,56 @@ test("bootstrapSession công bố cờ schema v2 theo cấu hình server", async
   } finally {
     if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT;
     else process.env.DLEGAL_PROJECT_DATA_SPLIT = previous;
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+    if (previousReady === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_READY = previousReady;
+  }
+});
+
+test("bootstrapSession giữ schema v1 khi cờ đọc chưa được readiness xác nhận", async () => {
+  const previousRead = process.env.DLEGAL_PROJECT_DATA_SPLIT;
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  const previousReady = process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  delete process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+  try {
+    const active = member("editor-1", "editor@dinco.com.vn", "editor", "active");
+    const handler = workspaceHandler({
+      db: new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": active } }),
+      auth: new FakeAuth({
+        "editor-1": {
+          email: active.email,
+          emailVerified: true,
+          customClaims: {
+            dlegalWorkspaceMember: true,
+            dlegalRole: "editor",
+            dlegalStatus: "active",
+          },
+        },
+      }),
+      tokenProvider: () => decodedToken({
+        uid: "editor-1",
+        sub: "editor-1",
+        email: active.email,
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+      }),
+      writeAudit: async () => undefined,
+    });
+    const response = new MockResponse();
+    await handler(request(), response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().data.featureFlags, { projectDataSplit: false });
+  } finally {
+    if (previousRead === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT = previousRead;
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+    if (previousReady === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_READY = previousReady;
   }
 });
 

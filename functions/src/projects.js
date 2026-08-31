@@ -19,7 +19,9 @@ const { hasProjectEditorAccess, hasProjectRolePermission } = require("./governan
 const ProjectRequirements = require("../../assets/js/data/project-requirements");
 const {
   isDualWriteEnabled,
+  isSplitEnabled,
   isCutoverEnabled,
+  isProjectDataSplitReady,
   splitProjectAggregate,
   buildProjectIndexEntry,
   projectIdentity,
@@ -1043,9 +1045,17 @@ async function saveProjectsAggregate({
   const revision = normalizeExpectedRevision(expectedRevision);
   const requested = normalizeProjectEnvelope(projects);
   const splitWrite = isDualWriteEnabled(process.env);
+  const splitRead = isSplitEnabled(process.env);
   const splitCutover = isCutoverEnabled(process.env);
+  const splitReady = isProjectDataSplitReady(process.env);
   if (splitCutover && !splitWrite) {
     fail("failed-precondition", "Không thể bật cut-over khi dual-write chưa được bật.");
+  }
+  if (splitCutover && !splitRead) {
+    fail("failed-precondition", "Không thể bật cut-over khi dual-read chưa được bật.");
+  }
+  if (splitCutover && !splitReady) {
+    fail("failed-precondition", "Chưa xác nhận readiness để chuyển sang Schema v2.");
   }
   if (!Array.isArray(archivedProjectIds) || archivedProjectIds.length > 20) {
     fail("invalid-argument", "Danh sách dự án lưu trữ cần chỉnh sửa không hợp lệ.");

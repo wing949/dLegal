@@ -175,6 +175,70 @@ test("saveProjectsAggregate chặn cut-over khi dual-write chưa bật", async (
   }
 });
 
+test("saveProjectsAggregate chặn cut-over khi chưa xác nhận readiness schema v2", async () => {
+  const previousRead = process.env.DLEGAL_PROJECT_DATA_SPLIT;
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  const previousCutover = process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER;
+  const previousReady = process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER = "true";
+  delete process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+  try {
+    const db = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án hiện tại" }]) });
+    await assert.rejects(
+      saveProjectsAggregate({
+        db,
+        actor,
+        projects: [{ id: 1, name: "Dự án cập nhật" }],
+        expectedRevision: 4,
+      }),
+      error => error?.code === "failed-precondition" && /readiness|sẵn sàng/.test(error.message),
+    );
+  } finally {
+    if (previousRead === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT = previousRead;
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+    if (previousCutover === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER = previousCutover;
+    if (previousReady === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_READY = previousReady;
+  }
+});
+
+test("saveProjectsAggregate chặn cut-over khi dual-read chưa bật", async () => {
+  const previousRead = process.env.DLEGAL_PROJECT_DATA_SPLIT;
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  const previousCutover = process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER;
+  const previousReady = process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+  delete process.env.DLEGAL_PROJECT_DATA_SPLIT;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER = "true";
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_READY = "true";
+  try {
+    const db = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án hiện tại" }]) });
+    await assert.rejects(
+      saveProjectsAggregate({
+        db,
+        actor,
+        projects: [{ id: 1, name: "Dự án cập nhật" }],
+        expectedRevision: 4,
+      }),
+      error => error?.code === "failed-precondition" && /dual-read|đọc/.test(error.message),
+    );
+  } finally {
+    if (previousRead === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT = previousRead;
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+    if (previousCutover === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_CUTOVER = previousCutover;
+    if (previousReady === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_READY;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_READY = previousReady;
+  }
+});
+
 test("saveProjectsAggregate chặn tái sử dụng mã đã có biên nhận xóa vĩnh viễn", async () => {
   const projectId = "2";
   const receiptPath = `dlegal_project_deletion_receipts/${tombstoneIdForProject(projectId)}`;

@@ -9,6 +9,7 @@ const {
   projectDocumentPath,
   projectSubcollectionPath,
   isSplitEnabled,
+  isProjectDataSplitReady,
   buildProjectIndexEntry,
   buildProjectDetail,
   splitProjectAggregate,
@@ -51,6 +52,8 @@ function run() {
   assert.equal(scheduleBaselineDocumentPath(2503, "goc"), "dlegal_projects/2503/schedules/baseline_goc");
   assert.equal(isSplitEnabled({}), false);
   assert.equal(isSplitEnabled({ DLEGAL_PROJECT_DATA_SPLIT: "true" }), true);
+  assert.equal(isProjectDataSplitReady({ DLEGAL_PROJECT_DATA_SPLIT_WRITE: "true" }), false);
+  assert.equal(isProjectDataSplitReady({ DLEGAL_PROJECT_DATA_SPLIT_WRITE: "true", DLEGAL_PROJECT_DATA_SPLIT_READY: "true" }), true);
 
   const index = buildProjectIndexEntry(project);
   assert.equal(index.schemaVersion, INDEX_SCHEMA_VERSION);

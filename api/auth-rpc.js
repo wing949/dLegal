@@ -90,6 +90,7 @@ const {
   saveProjectResult: saveProjectResultRecord,
   loadProjectHistory: loadProjectHistoryRecord,
   isSplitEnabled,
+  isProjectDataSplitReady,
 } = require("../functions/src/project-data-split");
 const {
   createWorkItemDownloadUrl,
@@ -946,7 +947,9 @@ function authSettings() {
 
 function runtimeFeatureFlags() {
   return {
-    projectDataSplit: isSplitEnabled(process.env),
+    // Never advertise v2 reads to clients until dual-write parity has been
+    // explicitly confirmed for this deployment.
+    projectDataSplit: isSplitEnabled(process.env) && isProjectDataSplitReady(process.env),
   };
 }
 

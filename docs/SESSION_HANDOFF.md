@@ -1414,3 +1414,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - `saveProjectsAggregate` nay fail-fast khi `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER=true` nhưng `DLEGAL_PROJECT_DATA_SPLIT_WRITE` chưa bật, tránh chuyển `app_state` sang index-only mà không dual-write dữ liệu chi tiết. Các cờ Production vẫn giữ nguyên: dual-write bật có kiểm soát, dual-read và cut-over tắt.
 - Regression tests bổ sung cho đường đọc aggregate legacy và guard cut-over; chưa thực hiện ghi/xóa/migration dữ liệu Production.
 - Kiểm thử sau thay đổi: `npm run test:auth-rpc`, `node scripts/test-auth-ui-contract.js` đạt. `node scripts/test-auth-login-resilience.js` vẫn thất bại tại kiểm thử bridge Auth modular/compat (0 thay vì 1), không liên quan đến thay đổi feature flag; cần xử lý riêng trước khi coi bộ auth UI xanh hoàn toàn.
+
+## 123. Thêm readiness gate trước dual-read/cut-over schema v2 (31/08/2026)
+
+- Đã tái hiện bằng test rằng chỉ có cờ read hoặc dual-write không đủ để an toàn chuyển schema: các mutation comment, assignment, check-in, lịch, archive/restore và kết quả vẫn còn đường ghi legacy riêng.
+- Thêm `isProjectDataSplitReady()` trong `functions/src/project-data-split.js`. Readiness chỉ `true` khi `DLEGAL_PROJECT_DATA_SPLIT_WRITE` đã bật **và** operator đặt rõ `DLEGAL_PROJECT_DATA_SPLIT_READY=true`; readiness không tự bật dual-read/cut-over.
+- `bootstrapSession`/activation session chỉ công bố `featureFlags.projectDataSplit=true` khi cả cờ đọc và readiness đều đạt. Vì vậy client không thể tự đọc v2 khi server chưa xác nhận parity.
+- `saveProjectsAggregate` từ chối ngay cut-over nếu thiếu readiness, kể cả khi ai đó đặt nhầm `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER=true`.
+- Cut-over còn bị chặn nếu `DLEGAL_PROJECT_DATA_SPLIT` chưa bật; không thể chuyển `app_state` sang index-only trong khi client vẫn đọc schema v1.
+- Production chưa bật `DLEGAL_PROJECT_DATA_SPLIT`, `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER` hoặc `DLEGAL_PROJECT_DATA_SPLIT_READY`; chỉ dual-write aggregate hiện vẫn giữ nguyên. Không có ghi/xóa dữ liệu Production trong bước này.
+- Regression đã đạt: `npm run test:project-data-split`, `node --test functions/test/projects.test.js`, `npm run test:auth-rpc`, `npm run test:auth-core`, `node scripts/test-project-overview-workflow.js`, `npm run test:firebase-sync`, `npm run test:project-archive`, `npm run test:ui-state`, `npm run test:ui-design`, `npm run test:firestore-rules`, `npm run test:storage-rules`, `npm run check:functions`.

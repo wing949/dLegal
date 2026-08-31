@@ -97,6 +97,15 @@ function isCutoverEnabled(env = process.env) {
   return ["1", "true", "enabled", "cutover"].includes(value);
 }
 
+// Read/cut-over are intentionally gated by an explicit operator confirmation.
+// The readiness flag never enables the rollout by itself; it only becomes true
+// after dual-write has already been enabled and parity checks have been signed
+// off for the current deployment.
+function isProjectDataSplitReady(env = process.env) {
+  const value = String(env?.DLEGAL_PROJECT_DATA_SPLIT_READY || "").trim().toLowerCase();
+  return isDualWriteEnabled(env) && ["1", "true", "enabled", "ready"].includes(value);
+}
+
 function canonicalLifecycleStatus(project) {
   const lifecycleStatus = String(project?.lifecycleStatus || "").trim().toLowerCase();
   if (lifecycleStatus === "archived" || lifecycleStatus === "active") return lifecycleStatus;
@@ -767,6 +776,7 @@ module.exports = {
   isSplitEnabled,
   isDualWriteEnabled,
   isCutoverEnabled,
+  isProjectDataSplitReady,
   canonicalLifecycleStatus,
   isArchived,
   projectDocumentPath,
