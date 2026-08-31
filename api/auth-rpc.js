@@ -81,6 +81,15 @@ const {
   saveProjectsAggregate,
 } = require("../functions/src/projects");
 const {
+  readProjectIndex,
+  readProjectDetails,
+  saveProjectDetails: saveProjectDetailsRecord,
+  saveProjectWorkItem: saveProjectWorkItemRecord,
+  saveProjectSchedule: saveProjectScheduleRecord,
+  saveProjectResult: saveProjectResultRecord,
+  loadProjectHistory: loadProjectHistoryRecord,
+} = require("../functions/src/project-data-split");
+const {
   createWorkItemDownloadUrl,
   finalizeWorkItemUpload: finalizeWorkItemUploadRecord,
 } = require("../functions/src/project-files");
@@ -198,6 +207,13 @@ const ACTIONS = new Set([
   "finalizeSharedResourceUpload",
   "getSharedResourceDownloadUrl",
   "saveProjects",
+  "loadProjectIndex",
+  "loadProjectDetails",
+  "saveProjectDetails",
+  "saveProjectWorkItem",
+  "saveProjectSchedule",
+  "saveProjectResult",
+  "loadProjectHistory",
   "acceptProjectScheduleProposal",
   "saveProjectScheduleVersion",
   "ensureActiveProjectMarker",
@@ -320,6 +336,13 @@ const ACTION_DATA_FIELDS = Object.freeze({
   ],
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision", "archivedProjectIds"],
+  loadProjectIndex: [],
+  loadProjectDetails: ["projectId"],
+  saveProjectDetails: ["projectId", "payload", "expectedRevision"],
+  saveProjectWorkItem: ["projectId", "workItemId", "payload", "expectedRevision"],
+  saveProjectSchedule: ["projectId", "payload", "expectedScheduleRevision"],
+  saveProjectResult: ["projectId", "resultId", "payload"],
+  loadProjectHistory: ["projectId"],
   acceptProjectScheduleProposal: ["projectId", "proposalId", "expectedRevision", "reason"],
   saveProjectScheduleVersion: ["projectId", "expectedRevision", "kind", "revisionName", "setAsBaseline", "directChangeCount"],
   ensureActiveProjectMarker: ["projectId"],
@@ -995,6 +1018,13 @@ function createActionExecutor(overrides = {}) {
     finalizeSharedResourceUpload:
       overrides.finalizeSharedResourceUpload || finalizeSharedResourceUploadRecord,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
+    loadProjectIndex: overrides.loadProjectIndex || readProjectIndex,
+    loadProjectDetails: overrides.loadProjectDetails || readProjectDetails,
+    saveProjectDetails: overrides.saveProjectDetails || saveProjectDetailsRecord,
+    saveProjectWorkItem: overrides.saveProjectWorkItem || saveProjectWorkItemRecord,
+    saveProjectSchedule: overrides.saveProjectSchedule || saveProjectScheduleRecord,
+    saveProjectResult: overrides.saveProjectResult || saveProjectResultRecord,
+    loadProjectHistory: overrides.loadProjectHistory || loadProjectHistoryRecord,
     acceptProjectScheduleProposal:
       overrides.acceptProjectScheduleProposal || acceptProjectScheduleProposalRecord,
     saveProjectScheduleVersion:
@@ -1939,6 +1969,117 @@ function createActionExecutor(overrides = {}) {
         },
       );
       return result;
+    }
+
+    if (action === "loadProjectIndex") {
+      await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.loadProjectIndex(dependencies.db);
+    }
+
+    if (action === "loadProjectDetails") {
+      await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const projectId = String(data.projectId || "").trim();
+      const index = await dependencies.loadProjectIndex(dependencies.db);
+      let fallback = index.projects.find(project => (
+        String(project?.id || "") === projectId || String(project?.code || "") === projectId
+      ));
+      if (index.legacy) {
+        const legacySnapshot = await dependencies.db.doc("dlegal/app_state").get();
+        const legacyProjects = legacySnapshot.exists && Array.isArray(legacySnapshot.data()?.projects)
+          ? legacySnapshot.data().projects : [];
+        fallback = legacyProjects.find(project => (
+          String(project?.id || "") === projectId || String(project?.code || "") === projectId
+        )) || fallback;
+      }
+      const detailKey = String(fallback?.code || projectId).trim();
+      const project = await dependencies.loadProjectDetails(
+        dependencies.db,
+        detailKey,
+        fallback,
+      );
+      return { ok: true, exists: Boolean(project), project };
+    }
+
+    if (action === "saveProjectDetails") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.saveProjectDetails({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        payload: data.payload,
+        expectedRevision: data.expectedRevision,
+        now: Timestamp.now(),
+      });
+    }
+
+    if (action === "saveProjectWorkItem") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.saveProjectWorkItem({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        workItemId: data.workItemId,
+        payload: data.payload,
+        expectedRevision: data.expectedRevision,
+        now: Timestamp.now(),
+      });
+    }
+
+    if (action === "saveProjectSchedule") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.saveProjectSchedule({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        payload: data.payload,
+        expectedScheduleRevision: data.expectedScheduleRevision,
+        now: Timestamp.now(),
+      });
+    }
+
+    if (action === "saveProjectResult") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.saveProjectResult({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        resultId: data.resultId,
+        payload: data.payload,
+        now: Timestamp.now(),
+      });
+    }
+
+    if (action === "loadProjectHistory") {
+      await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return { ok: true, history: await dependencies.loadProjectHistory(dependencies.db, data.projectId) };
     }
 
     if (action === "acceptProjectScheduleProposal") {

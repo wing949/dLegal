@@ -1,5 +1,6 @@
 (function () {
     const STATE_DOC_PATH = 'dlegal/app_state';
+    const PROJECT_DATA_COLLECTION = 'dlegal_projects';
     const MEMBER_COLLECTION = 'dlegal_workspace_members';
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
     const PROJECT_SCHEDULE_COLLECTION = 'dlegal_project_schedules';
@@ -71,6 +72,13 @@
     const ALLOWED_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
     const ACTIVE_ROLES = new Set(['owner', 'admin', 'moderator', 'editor', 'viewer']);
 
+    // Schema v2 rollout is opt-in.  Keeping the flag server/deployment scoped
+    // lets us dual-read a small cohort without changing the existing UI flow.
+    function isProjectDataSplitEnabled() {
+        const value = String(window.DLEGAL_PROJECT_DATA_SPLIT || '').trim().toLowerCase();
+        return ['1', 'true', 'enabled', 'v2', 'dual-read', 'dual-write'].includes(value);
+    }
+
     function isProjectArchivedRecord(project) {
         const lifecycleStatus = String(project?.lifecycleStatus || '').trim().toLowerCase();
         if (lifecycleStatus === 'archived') return true;
@@ -95,6 +103,8 @@
     let accessMode = 'unknown';
     let syncStatus = 'idle';
     let lastErrorMessage = '';
+    const projectResultCache = new Map();
+    const projectResultInflight = new Map();
 
     function getFirebase() {
         return window.firebase || null;
@@ -587,6 +597,22 @@
         }
 
         try {
+            if (isProjectDataSplitEnabled() && window.DLegalAuthClient?.call) {
+                const splitResult = await withTimeout(
+                    window.DLegalAuthClient.call('loadProjectIndex', {}),
+                    undefined
+                );
+                if (splitResult !== undefined && Array.isArray(splitResult?.projects)) {
+                    publishStatus('ready', profile.canEdit ? 'editor' : 'member');
+                    return {
+                        ok: true,
+                        exists: splitResult.exists !== false,
+                        projects: cloneProjects(splitResult.projects),
+                        revision: Number.isInteger(splitResult.revision) ? splitResult.revision : 0,
+                        metadata: splitResult,
+                    };
+                }
+            }
             const snapshot = await withTimeout(db.doc(STATE_DOC_PATH).get(), undefined);
             if (snapshot === undefined) {
                 publishStatus('read-timeout', 'member', 'Hết thời gian chờ khi đọc dữ liệu dự án từ Firestore.');
@@ -617,6 +643,62 @@
             return { ok: false, exists: false, projects: [], reason: 'read-error', error };
         }
     }
+
+    async function loadProjectDetails(projectId, fallbackProject = null) {
+        if (!await ensureCloudAccess('read')) return null;
+        const normalizedProjectId = String(projectId || '').trim();
+        if (!normalizedProjectId) return null;
+        if (isProjectDataSplitEnabled() && window.DLegalAuthClient?.call) {
+            try {
+                const result = await window.DLegalAuthClient.call('loadProjectDetails', {
+                    projectId: normalizedProjectId
+                });
+                return result?.exists ? result.project : null;
+            } catch (error) {
+                console.warn('Không thể tải chi tiết dự án schema v2, dùng dữ liệu tương thích.', error);
+            }
+        }
+        return fallbackProject ? cloneProjects([fallbackProject])[0] : null;
+    }
+
+    async function saveProjectDetails(projectId, payload, expectedRevision = 0) {
+        if (!await ensureCloudAccess('read')) return { ok: false, reason: 'forbidden' };
+        if (!window.DLegalAuthClient?.call) return { ok: false, reason: 'unavailable' };
+        try {
+            return await window.DLegalAuthClient.call('saveProjectDetails', {
+                projectId: String(projectId || '').trim(),
+                payload: cloneProjects([payload || {}])[0],
+                expectedRevision,
+            });
+        } catch (error) {
+            publishStatus('write-rejected', 'editor', error);
+            return { ok: false, reason: 'write-rejected', error };
+        }
+    }
+
+    async function callProjectDataAction(action, data = {}) {
+        if (!await ensureCloudAccess('read')) return { ok: false, reason: 'forbidden' };
+        if (!window.DLegalAuthClient?.call) return { ok: false, reason: 'unavailable' };
+        try {
+            return await window.DLegalAuthClient.call(action, data);
+        } catch (error) {
+            console.warn(`Không thể thực hiện ${action} trên dữ liệu dự án schema v2.`, error);
+            return { ok: false, reason: 'error', error };
+        }
+    }
+
+    const saveProjectWorkItem = (projectId, workItemId, payload, expectedRevision = 0) => (
+        callProjectDataAction('saveProjectWorkItem', { projectId, workItemId, payload, expectedRevision })
+    );
+    const saveProjectSchedule = (projectId, payload, expectedScheduleRevision = 0) => (
+        callProjectDataAction('saveProjectSchedule', { projectId, payload, expectedScheduleRevision })
+    );
+    const saveProjectResult = (projectId, resultId, payload) => (
+        callProjectDataAction('saveProjectResult', { projectId, resultId, payload })
+    );
+    const loadProjectHistory = projectId => (
+        callProjectDataAction('loadProjectHistory', { projectId })
+    );
 
     async function saveProjects(projects, expectedRevision = null, options = {}) {
         try {
@@ -1180,6 +1262,15 @@
         return db.collection(WORK_ITEM_COLLECTION).doc(pathSegment(workItemId, 'Mã đầu việc'));
     }
 
+    function projectWorkItemReference(projectId, workItemId) {
+        const itemId = pathSegment(workItemId, 'Mã đầu việc');
+        if (isProjectDataSplitEnabled()) {
+            const projectKey = boundedText(projectId, 120, { required: true });
+            return db.collection(`${PROJECT_DATA_COLLECTION}/${projectKey}/workItems`).doc(itemId);
+        }
+        return workItemReference(itemId);
+    }
+
     function assertExpectedRevision(expectedRevision, actualRevision, label = 'Đầu việc') {
         if (Number.isInteger(expectedRevision) && expectedRevision !== actualRevision) {
             const error = new Error(`${label} đã được cập nhật trên thiết bị khác.`);
@@ -1275,11 +1366,19 @@
             .where('projectMarkerId', '==', projectMarkerId);
     }
 
+    function projectWorkItemsQuery(projectId) {
+        const normalizedProjectId = boundedText(projectId, 120, { required: true });
+        if (isProjectDataSplitEnabled()) {
+            return db.collection(`${PROJECT_DATA_COLLECTION}/${normalizedProjectId}/workItems`);
+        }
+        return activeProjectWorkItemsQuery(normalizedProjectId);
+    }
+
     async function subscribeProjectWorkItems(projectId, onItems, onError) {
         const profile = await ensureCloudAccess('read');
         const normalizedProjectId = boundedText(projectId, 120, { required: true });
         if (!profile) return () => {};
-        return activeProjectWorkItemsQuery(normalizedProjectId)
+        return projectWorkItemsQuery(normalizedProjectId)
             .onSnapshot(snapshot => {
                 const items = snapshotRows(snapshot).sort((left, right) =>
                     Number(left.stepId || 0) - Number(right.stepId || 0)
@@ -1294,6 +1393,26 @@
     async function subscribeAllProjectWorkItems(onItems, onError) {
         const profile = await ensureCloudAccess('read');
         if (!profile) return () => {};
+        if (isProjectDataSplitEnabled() && typeof db.collectionGroup === 'function') {
+            try {
+                const query = db.collectionGroup('workItems')
+                    .where('projectLifecycleStatus', '==', 'active');
+                return query.onSnapshot(snapshot => {
+                    const items = snapshotRows(snapshot).sort((left, right) =>
+                        String(left.projectId || '').localeCompare(String(right.projectId || ''), 'vi')
+                        || Number(left.stepId || 0) - Number(right.stepId || 0)
+                        || String(left.itemKey || '').localeCompare(String(right.itemKey || ''), 'vi'));
+                    if (typeof onItems === 'function') onItems(items);
+                }, error => {
+                    console.warn('Không thể đồng bộ đầu việc schema v2.', error);
+                    if (typeof onError === 'function') onError(error);
+                });
+            } catch (error) {
+                console.warn('Không thể khởi tạo theo dõi đầu việc schema v2.', error);
+                if (typeof onError === 'function') onError(error);
+                return () => {};
+            }
+        }
         let closed = false;
         let stateUnsubscribe = null;
         const projectUnsubscribes = new Map();
@@ -1997,21 +2116,39 @@
     async function loadProjectResultDocuments(projectId) {
         if (!await ensureCloudAccess('read')) return [];
         const normalizedProjectId = storageProjectPathSegment(projectId);
+        const existing = projectResultInflight.get(normalizedProjectId);
+        if (existing) return existing;
+        const request = (async () => {
         try {
-            const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
+            const workItems = snapshotRows(await projectWorkItemsQuery(normalizedProjectId).get());
+            const sourceSignature = workItems.map(item => [
+                String(item?.id || ''),
+                String(item?.revision || item?.updatedAt || item?.status || ''),
+            ]).sort((left, right) => left[0].localeCompare(right[0])).map(item => item.join(':')).join('|');
+            const cached = projectResultCache.get(normalizedProjectId);
+            if (cached?.sourceSignature === sourceSignature) return cloneProjects(cached.documents);
             const documentSets = await Promise.all(workItems.map(async workItem => {
                 const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
-                const snapshot = await workItemReference(workItemId).collection('documents').get();
+                const snapshot = await projectWorkItemReference(normalizedProjectId, workItemId).collection('documents').get();
                 return snapshotRows(snapshot).filter(documentItem => (
                     documentItem?.projectId === normalizedProjectId &&
                     documentItem?.workItemId === workItemId &&
                     documentItem?.purpose === 'final_result'
                 ));
             }));
-            return documentSets.flat();
+            const documents = documentSets.flat();
+            projectResultCache.set(normalizedProjectId, { sourceSignature, documents: cloneProjects(documents) });
+            return documents;
         } catch (error) {
             console.warn(`Không thể đọc trực tiếp work item documents của dự án ${normalizedProjectId}.`, error);
             return [];
+        }
+        })();
+        projectResultInflight.set(normalizedProjectId, request);
+        try {
+            return await request;
+        } finally {
+            if (projectResultInflight.get(normalizedProjectId) === request) projectResultInflight.delete(normalizedProjectId);
         }
     }
 
@@ -2019,10 +2156,10 @@
         if (!await ensureCloudAccess('read')) return [];
         const normalizedProjectId = storageProjectPathSegment(projectId);
         try {
-            const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
+            const workItems = snapshotRows(await projectWorkItemsQuery(normalizedProjectId).get());
             const eventSets = await Promise.all(workItems.map(async workItem => {
                 const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
-                const snapshot = await workItemReference(workItemId).collection('events').orderBy('at', 'desc').get();
+                const snapshot = await projectWorkItemReference(normalizedProjectId, workItemId).collection('events').orderBy('at', 'desc').get();
                 return snapshotRows(snapshot).map(event => ({
                     ...event,
                     projectId: normalizedProjectId,
@@ -2738,6 +2875,12 @@
         subscribeAuthState,
         signOut: signOutUser,
         loadProjects,
+        loadProjectDetails,
+        saveProjectDetails,
+        saveProjectWorkItem,
+        saveProjectSchedule,
+        saveProjectResult,
+        loadProjectHistory,
         saveProjects,
         listIndustrialZones,
         saveIndustrialZone,

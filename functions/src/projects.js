@@ -17,6 +17,17 @@ const {
 } = require("./deleted-projects");
 const { hasProjectEditorAccess, hasProjectRolePermission } = require("./governance");
 const ProjectRequirements = require("../../assets/js/data/project-requirements");
+const {
+  isDualWriteEnabled,
+  isCutoverEnabled,
+  splitProjectAggregate,
+  buildProjectIndexEntry,
+  projectIdentity,
+  projectDocumentPath,
+  projectSubcollectionPath,
+  assertIndexSize,
+  INDEX_SCHEMA_VERSION,
+} = require("./project-data-split");
 
 const MAX_PROJECTS = 200;
 const MAX_AGGREGATE_BYTES = 450 * 1024;
@@ -1282,12 +1293,48 @@ async function saveProjectsAggregate({
     }
 
     const nextRevision = state.revision + 1;
+    const splitWrite = isDualWriteEnabled(process.env);
+    const splitTargets = [...new Set([...newIds, ...changedExistingIds])]
+      .map(projectId => nextProjects.find(project => normalizeProjectId(project?.id) === projectId))
+      .filter(Boolean);
+    const splitSnapshots = [];
+    if (splitWrite) {
+      for (const project of splitTargets) {
+        const splitId = projectIdentity(project);
+        const detailRef = db.doc(projectDocumentPath(splitId));
+        splitSnapshots.push({ project, splitId, snapshot: await transaction.get(detailRef) });
+      }
+    }
+    const persistedStateProjects = isCutoverEnabled(process.env)
+      ? nextProjects.map(buildProjectIndexEntry)
+      : persistedProjects;
+    if (isCutoverEnabled(process.env)) assertIndexSize(persistedStateProjects);
     transaction.set(stateRef, {
-      schemaVersion: 1,
-      projects: persistedProjects,
+      schemaVersion: isCutoverEnabled(process.env) ? INDEX_SCHEMA_VERSION : 1,
+      projects: persistedStateProjects,
       revision: nextRevision,
       updatedAt: now,
     }, { merge: false });
+    if (splitWrite) {
+      for (const { project, splitId, snapshot } of splitSnapshots) {
+        const split = splitProjectAggregate(project);
+        const projectRevision = Number(snapshot?.exists ? snapshot.data()?.revision : 0) + 1;
+        split.project.revision = projectRevision;
+        split.project.updatedAt = now;
+        split.project.updatedBy = normalizedActor.uid;
+        transaction.set(db.doc(projectDocumentPath(splitId)), split.project, { merge: false });
+        transaction.set(db.doc(`${projectSubcollectionPath(splitId, "schedules")}/current`), split.schedule, { merge: false });
+        for (const item of split.workItems) {
+          transaction.set(db.doc(`${projectSubcollectionPath(splitId, "workItems")}/${item.id}`), item, { merge: false });
+        }
+        for (const entry of split.history) {
+          transaction.set(db.doc(`${projectSubcollectionPath(splitId, "history")}/${entry.id}`), entry, { merge: false });
+        }
+        for (const entry of split.results) {
+          transaction.set(db.doc(`${projectSubcollectionPath(splitId, "results")}/${entry.id}`), entry, { merge: false });
+        }
+      }
+    }
     for (const { markerRef, projectId } of markerPlans) {
       transaction.create(markerRef, buildActiveProjectMarker({
         projectId,

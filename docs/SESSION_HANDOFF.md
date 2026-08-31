@@ -1365,3 +1365,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Mọi marker hiện hữu phải đạt đầy đủ schema canonical (`schemaVersion`, marker ID, project ID, trạng thái, người/thời điểm kích hoạt và source revision); marker thiếu hoặc sai bị chặn.
   - Chỉ lỗi mạng/timeout được coi là tạm thời và không tước quyền đã xác minh, cho phép retry metadata logo trước khi hoàn tất chuyển dự án mới sang tab **Dự án đã thực hiện**. Lỗi quyền, xác thực, validation và xung đột revision đều khóa an toàn; xung đột yêu cầu tải lại.
 - **Logo Freetex**: logic URL giờ thử lần lượt `logo`, `logoUrl`, `logo_url`; object legacy chỉ có tên tệp không còn che mất URL hợp lệ. Tệp Storage `private/projects/D2503_FRT2/identity/logo_D2503_FRT2_260828_103230.jpg` được xác định còn tồn tại và sẽ được nối lại vào đúng dự án bằng transaction có kiểm tra project/status/object metadata.
+
+## 118. Chuẩn bị tách dữ liệu dự án schema v2 (31/08/2026)
+
+- Thêm module `functions/src/project-data-split.js` định nghĩa collection `dlegal_projects`, index projection schema v2, canonical lifecycle, mapping lịch/đầu việc/lịch sử/kết quả và giới hạn index 350/450 KB.
+- Thêm Auth RPC đọc/ghi chi tiết dự án (`loadProjectIndex`, `loadProjectDetails`, `saveProjectDetails`, `saveProjectWorkItem`, `saveProjectSchedule`, `saveProjectResult`, `loadProjectHistory`). Ghi trực tiếp từ client vào schema v2 vẫn bị Firestore Rules chặn; RPC kiểm tra revision, role và archived.
+- `saveProjects` hỗ trợ dual-write khi bật biến triển khai `DLEGAL_PROJECT_DATA_SPLIT_WRITE=true`; `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER=true` mới chuyển `app_state` sang projection index-only. Mặc định cả hai đều tắt để không ảnh hưởng demo hiện tại.
+- Script `scripts/migrate-project-data-split.js` idempotent, mặc định dry-run; chỉ dùng `--apply` sau khi đối chiếu dữ liệu và có kế hoạch rollback. Không có dữ liệu Production nào được ghi trong phiên này.
+- Script `scripts/verify-project-data-split.js` chỉ đọc để đối chiếu identity/lifecycle, số đầu việc và revision lịch giữa schema v1/v2 trước dual-read/cut-over.
+- Migration tạo snapshot nguyên aggregate tại `dlegal_project_split_backups/{sourceRevision}`; `scripts/rollback-project-data-split.js` phục hồi snapshot này (dry-run mặc định) nếu cần quay lại v1.
+- Rules đã thêm vùng đọc schema v2 và khóa toàn bộ create/update/delete trực tiếp. Kiểm thử hợp đồng: `npm run test:project-data-split`; kiểm tra cú pháp Functions và Auth RPC đều đạt.

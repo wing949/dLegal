@@ -1,0 +1,138 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const {
+  PROJECT_COLLECTION,
+  INDEX_SCHEMA_VERSION,
+  INDEX_WARNING_BYTES,
+  INDEX_MAX_BYTES,
+  projectDocumentPath,
+  projectSubcollectionPath,
+  isSplitEnabled,
+  buildProjectIndexEntry,
+  buildProjectDetail,
+  splitProjectAggregate,
+  indexByteSize,
+  migrateAppState,
+  saveProjectDetails,
+} = require("../functions/src/project-data-split");
+
+function run() {
+  const project = {
+    id: 2503,
+    code: "D2503",
+    shortName: "FRT2",
+    name: "Dự án thử nghiệm",
+    lifecycleStatus: "active",
+    archived: true,
+    logo: { storagePath: "private/projects/D2503_FRT2/logo.png", url: "https://example.test/logo", dataUrl: "data:image/png;base64,should-not-persist" },
+    renderings: [{ storagePath: "private/projects/D2503_FRT2/rendering.png" }],
+    workflowStepIds: [1, 2],
+    metadata: { province: "Quảng Ngãi" },
+    startDates: { 1: "2026-08-26" },
+    deadlines: { 1: "2026-09-08" },
+    workflowWorkItems: { 1: [{ key: "a", text: "Hồ sơ" }] },
+    itemComments: { 1: { 0: { text: "nội bộ" } } },
+    schedule: { tasks: [{ id: "1", plannedStart: "2026-08-26" }] },
+    step_1_iterations: [{ id: "amendment_1", label: "Điều chỉnh 1" }],
+  };
+
+  assert.equal(PROJECT_COLLECTION, "dlegal_projects");
+  assert.equal(INDEX_SCHEMA_VERSION, 2);
+  assert.equal(INDEX_WARNING_BYTES, 350 * 1024);
+  assert.equal(INDEX_MAX_BYTES, 450 * 1024);
+  assert.equal(projectDocumentPath("D2503"), "dlegal_projects/D2503");
+  assert.equal(projectSubcollectionPath("D2503", "workItems"), "dlegal_projects/D2503/workItems");
+  assert.equal(isSplitEnabled({}), false);
+  assert.equal(isSplitEnabled({ DLEGAL_PROJECT_DATA_SPLIT: "true" }), true);
+
+  const index = buildProjectIndexEntry(project);
+  assert.equal(index.schemaVersion, INDEX_SCHEMA_VERSION);
+  assert.equal(index.lifecycleStatus, "active");
+  assert.equal(index.archived, false, "valid lifecycleStatus must win over legacy archived");
+  assert.equal(index.logoStoragePath, project.logo.storagePath);
+  assert.ok(index.dashboardSummary);
+  assert.equal(Object.hasOwn(index, "schedule"), false);
+  assert.equal(Object.hasOwn(index, "workflowWorkItems"), false);
+  assert.equal(Object.hasOwn(index, "itemComments"), false);
+
+  const detail = buildProjectDetail(project);
+  assert.equal(detail.id, project.id);
+  assert.equal(detail.lifecycleStatus, "active");
+  assert.equal(Object.hasOwn(detail, "schedule"), false);
+  assert.equal(Object.hasOwn(detail, "workflowWorkItems"), false);
+  assert.equal(Object.hasOwn(detail, "itemComments"), false);
+  assert.deepEqual(detail.logo, { storagePath: project.logo.storagePath, url: project.logo.url });
+  assert.deepEqual(detail.renderings, project.renderings);
+
+  const split = splitProjectAggregate(project);
+  assert.equal(split.project.id, project.id);
+  assert.equal(split.index.id, project.id);
+  assert.equal(split.schedule.projectId, "D2503");
+  assert.equal(split.workItems[0].projectId, "D2503");
+  assert.equal(split.workItems[0].id, "D2503:1:a");
+  assert.equal(split.results.some(result => result.id === "amendment_1" && result.kind === "iteration"), true);
+  assert.equal(indexByteSize([index]) < INDEX_WARNING_BYTES, true);
+  assert.equal(indexByteSize([index]) < INDEX_MAX_BYTES, true);
+
+  const fakeDb = {
+    doc(path) {
+      return {
+        path,
+        async get() {
+          if (path === "dlegal/app_state") return { exists: true, data: () => ({ schemaVersion: 1, revision: 3, projects: [project] }) };
+          return { exists: false, data: () => ({}) };
+        },
+      };
+    },
+    collection() {
+      return {
+        where() { return this; },
+        async get() { return { docs: [] }; },
+        doc() { return { async get() { return { exists: false, data: () => ({}) }; } }; },
+      };
+    },
+  };
+  return migrateAppState({ db: fakeDb, dryRun: true }).then(async report => {
+    assert.equal(report.dryRun, true);
+    assert.equal(report.sourceRevision, 3);
+    assert.equal(report.projectCount, 1);
+    assert.equal(report.projects[0].projectId, "D2503");
+    const records = {
+      "dlegal/app_state": { schemaVersion: 2, revision: 7, projects: [index] },
+      "dlegal_projects/D2503": { id: "D2503", code: "D2503", name: "Cũ", lifecycleStatus: "archived", archived: true, revision: 2, logo: { storagePath: "private/logo.png" } },
+    };
+    const writeDb = {
+      doc(path) {
+        return { path, async get() { return { exists: Object.hasOwn(records, path), data: () => records[path] }; } };
+      },
+      async runTransaction(callback) {
+        const writes = [];
+        const result = await callback({
+          async get(ref) { return { exists: Object.hasOwn(records, ref.path), data: () => records[ref.path] }; },
+          set(ref, value) { writes.push([ref.path, value]); },
+        });
+        writes.forEach(([path, value]) => { records[path] = value; });
+        return result;
+      },
+    };
+    const ownerResult = await saveProjectDetails({
+      db: writeDb,
+      actor: { uid: "owner-1", role: "owner", permissions: [] },
+      projectId: "D2503",
+      payload: { name: "Đã cập nhật" },
+      expectedRevision: 2,
+    });
+    assert.equal(ownerResult.ok, true);
+    assert.equal(records["dlegal_projects/D2503"].name, "Đã cập nhật");
+    await assert.rejects(() => saveProjectDetails({
+      db: writeDb,
+      actor: { uid: "viewer-1", role: "viewer", permissions: [] },
+      projectId: "D2503",
+      payload: { name: "Không được sửa" },
+      expectedRevision: 3,
+    }), error => error?.code === "permission-denied");
+  });
+}
+
+Promise.resolve(run()).then(() => console.log("project-data-split contract: ok"));

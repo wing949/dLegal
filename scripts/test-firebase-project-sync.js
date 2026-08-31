@@ -816,6 +816,12 @@ async function run() {
         workItemId: 'project-1__s2__submission',
         childCollectionName: 'documents'
     }], 'Tổng hợp kết quả chỉ được đọc subcollection của work-item thuộc đúng dự án đang hoạt động');
+    const projectResultsCached = await resultsReader.store.loadProjectResultDocuments('project-1');
+    assert.deepEqual(projectResultsCached.map(documentItem => documentItem.id), ['result-current']);
+    assert.deepEqual(resultsReader.getWorkItemDocumentReads(), [{
+        workItemId: 'project-1__s2__submission',
+        childCollectionName: 'documents'
+    }], 'Kết quả dự án phải dùng cache khi source signature không đổi');
 
     const activityReader = createStore({
         user: makeUser({ email: 'owner@dacvn.com.vn' }),

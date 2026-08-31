@@ -13,6 +13,9 @@ rules_version = '2';
 //
 // dlegal/app_state: legacy aggregate with schemaVersion (1), projects (list of
 // maps, <=200), revision (1..1,000,000), updatedAt (server timestamp).
+// dlegal_projects/{projectId}: schemaVersion (2) project detail.  Schedules,
+// workItems, history and results live in child collections and are written by
+// the trusted RPC only; app_state becomes the compact index at cut-over.
 //
 // dlegal_schedule_baselines/{baselineId}: immutable legacy schedule snapshot.
 // dlegal_schedule_plans/{planId}: immutable project-wide plan version.
@@ -758,6 +761,25 @@ service cloud.firestore {
       // Aggregate writes go through the trusted Vercel RPC so project removal
       // cannot bypass tombstone creation or reuse a deleted project ID.
       allow create, update, delete: if false;
+    }
+
+    // Schema v2 project data.  The client may read project detail and its
+    // subcollections under the existing workspace policy, but every mutation
+    // is performed by the authenticated RPC/Admin SDK.  This prevents a
+    // client from updating a detail document without its index projection,
+    // revision or lifecycle guard.
+    match /dlegal_projects/{projectId} {
+      allow get, list: if isActiveWorkspaceMember();
+      allow create, update, delete: if false;
+
+      match /{subcollection}/{document=**} {
+        allow get, list: if isActiveWorkspaceMember();
+        allow create, update, delete: if false;
+      }
+    }
+
+    match /dlegal_project_split_backups/{backupId} {
+      allow read, write: if false;
     }
 
     match /dlegal_project_work_items/{workItemId} {
