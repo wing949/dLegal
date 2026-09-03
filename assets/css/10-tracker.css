@@ -1610,9 +1610,12 @@
             font: inherit;
         }
 
+        .tracker-completed-filter-control input:focus,
         .tracker-completed-filter-control input:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: var(--focus-outline-offset);
+            outline: 2px solid transparent;
+            outline-offset: 0;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
         }
 
         .tracker-completed-matrix-scroll {
@@ -6495,11 +6498,13 @@
         }
 
         .project-edit-field input:focus,
-        .project-edit-field select:focus {
+        .project-edit-field select:focus,
+        .project-edit-field input:focus-visible,
+        .project-edit-field select:focus-visible {
             outline: 2px solid transparent;
-            outline-offset: 2px;
+            outline-offset: 0;
             border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
         }
 
         .project-edit-renderings {
@@ -6660,9 +6665,12 @@
 
         }
 
-        .project-delete-dialog input:focus {
+        .project-delete-dialog input:focus,
+        .project-delete-dialog input:focus-visible {
+            outline: 2px solid transparent;
+            outline-offset: 0;
             border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
         }
 
         .project-delete-dialog small {

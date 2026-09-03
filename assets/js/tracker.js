@@ -1386,7 +1386,7 @@ function renderProjectDetailToolbar(project) {
                 ${canDeleteTrackedProject(project.id) ? `<button class="action-btn-custom ${isProjectArchived(project) ? '' : 'tracker-archive-outline'}" onclick="updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})">
                     <i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i> ${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}
                 </button>` : ''}
-                ${canDeleteTrackedProject() ? `<button class="action-btn-custom tracker-danger-outline" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})">
+                ${canDeleteTrackedProject(project.id) ? `<button class="action-btn-custom tracker-danger-outline" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-trash" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.deleteProject', 'Xóa dự án'))}
                 </button>` : ''}
             </div>
@@ -5297,7 +5297,7 @@ function loadMoreDeletedProjects() {
 }
 
 function openProjectActions(projId) {
-    if (!canDeleteTrackedProject()) {
+    if (!canDeleteTrackedProject(projId)) {
         showProjectWorkflowToast('Bạn không có quyền xóa dự án.', 'error');
         return;
     }
@@ -6296,7 +6296,9 @@ function renderTracker() {
             ? currentActiveProjectId
             : (isCompletedScope ? null : scopedProjects[0].id);
         if (scopedActiveId) {
-            ensureProjectWorkItemsSubscription(scopedActiveId);
+            ensureProjectWorkItemsSubscription(scopedActiveId, {
+                scope: !isDetailActive && trackerDashboardScope === 'mine' ? 'portfolio' : 'project'
+            });
         }
     }
 
@@ -6409,7 +6411,7 @@ function renderTracker() {
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
                                     ${canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-archive-btn" title="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}" aria-label="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')} ${escapeHtml(project.name)}" onclick="event.stopPropagation(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})"><i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i></button>` : ''}
-                                    ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="${trackerLifecycleText('tracker.table.deleteProjectTitle', 'Xóa dự án')}" aria-label="${trackerLifecycleText('tracker.table.deleteProjectAria', 'Xóa dự án {name}', { name: project.name })}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
+                                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-delete-btn" title="${trackerLifecycleText('tracker.table.deleteProjectTitle', 'Xóa dự án')}" aria-label="${trackerLifecycleText('tracker.table.deleteProjectAria', 'Xóa dự án {name}', { name: project.name })}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -9155,7 +9157,7 @@ function renderComplianceRoadmap(project, status) {
                             <span>${escapeHtml(projectWorkflowText('projectWorkflow.legalProcedures', 'Các bước pháp lý'))}</span>
                             <div class="compliance-panel-heading-actions">
                                 <small>${escapeHtml(projectWorkflowText('projectWorkflow.stepCount', `${steps.length} bước`, { count: steps.length }))}</small>
-                                ${canConfigureProjectWorkflow() ? `
+                                ${canConfigureProjectWorkflow(project.id) ? `
                                     <button type="button" class="compliance-steps-config-button" onclick="openProjectWorkflowStepsModal(${getInlineJavaScriptLiteral(project.id)})" title="Thêm hoặc bỏ bước thủ tục">
                                         <i class="fa-solid fa-sliders" aria-hidden="true"></i>
                                         ${escapeHtml(projectWorkflowText('projectWorkflow.customize', 'Tùy chỉnh'))}
@@ -9482,7 +9484,7 @@ function updateProjectWorkflowStepsModalState() {
 }
 
 function openProjectWorkflowStepsModal(projId) {
-    if (!canConfigureProjectWorkflow()) {
+    if (!canConfigureProjectWorkflow(projId)) {
         showProjectWorkflowToast('Bạn không có quyền tùy chỉnh thủ tục dự án.', 'error');
         return;
     }
@@ -9547,7 +9549,7 @@ function closeProjectWorkflowStepsModal() {
 
 function saveProjectWorkflowSteps() {
     const modal = document.getElementById('projectWorkflowStepsModal');
-    if (!modal || modal.hidden || !canConfigureProjectWorkflow()) return;
+    if (!modal || modal.hidden || !canConfigureProjectWorkflow(modal.dataset.projectId)) return;
     const project = projects.find(item => String(item.id) === String(modal.dataset.projectId));
     if (!project) return;
     const activeTabId = modal.dataset.activeTab === 'initial' ? 'initial' : 'amendment';
@@ -9987,7 +9989,7 @@ function exitProjectWorkItemEditMode(projId, stepId) {
 }
 
 function toggleProjectWorkItemDeadlineEditMode(projId, stepId) {
-    if (!canManageProjectSchedule()) {
+    if (!canManageProjectSchedule(projId)) {
         showProjectWorkflowToast('Bạn không có quyền quản lý tiến độ để thực hiện thao tác này.', 'warning');
         return;
     }
@@ -10331,8 +10333,8 @@ function confirmProjectScheduleDraftNavigation() {
 
 window.confirmProjectScheduleDraftNavigation = confirmProjectScheduleDraftNavigation;
 
-function requireProjectScheduleManageAccess() {
-    if (canManageProjectSchedule()) return true;
+function requireProjectScheduleManageAccess(projectId = '') {
+    if (canManageProjectSchedule(projectId)) return true;
     showProjectWorkflowToast('Bạn không có quyền sửa và lưu kế hoạch deadline.', 'warning');
     return false;
 }
@@ -10900,7 +10902,7 @@ function canOfferTemplateCascade(project, stepId) {
 }
 
 async function beginStepScheduleAdjustment(projId, stepId) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     if (!isProjectWorkItemScheduleHydrationReady(proj.id)) {
@@ -10990,7 +10992,7 @@ async function beginStepScheduleAdjustment(projId, stepId) {
 }
 
 function cancelStepScheduleAdjustment(projId, stepId, options = {}) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     if (hasUnsavedProjectWorkItemDeadlineDraft(proj, stepId)
@@ -11006,7 +11008,7 @@ function cancelStepScheduleAdjustment(projId, stepId, options = {}) {
 }
 
 function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const project = getProjectById(projId);
     if (!project) return;
     const items = getStepDocuments(project, Number(stepId));
@@ -11065,7 +11067,7 @@ function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
 }
 
 function editProjectWorkItemScheduleFromDrawer(projId, stepId, itemIndex) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     if (!isProjectWorkItemScheduleHydrationReady(proj.id)) {
@@ -11575,7 +11577,7 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
 window.showProjectScheduleVersionDialog = showProjectScheduleVersionDialog;
 
 async function saveStepScheduleDraft(projId, stepId, options = {}) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     const draft = getScheduleDraft(proj);
@@ -12016,7 +12018,7 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
     }
 }
 
-async function ensureProjectWorkItemsSubscription(projectId) {
+async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project' } = {}) {
     const normalizedProjectId = String(projectId);
     projectWorkflowState.activeProjectId = normalizedProjectId;
     const targetProject = projects.find(candidate => String(candidate?.id || '') === normalizedProjectId);
@@ -12030,7 +12032,7 @@ async function ensureProjectWorkItemsSubscription(projectId) {
     ensureProjectWorkItemScheduleHydrated(normalizedProjectId).catch(() => {});
     const subscribeAll = window.dLegalCloudStore?.subscribeAllProjectWorkItems;
     const subscribeOne = window.dLegalCloudStore?.subscribeProjectWorkItems;
-    const usePortfolioSubscription = typeof subscribeAll === 'function';
+    const usePortfolioSubscription = scope === 'portfolio' && typeof subscribeAll === 'function';
     const subscriptionKey = usePortfolioSubscription ? '*' : normalizedProjectId;
     if ((projectWorkflowState.subscriptionProjectId === subscriptionKey && projectWorkflowState.unsubscribe)
         || (projectWorkflowState.subscriptionProjectId === subscriptionKey && projectWorkflowState.subscriptionPending)) {
@@ -12727,7 +12729,7 @@ function selectProject(projId, options = {}) {
             `;
     hydrateProjectRenderings(detailView);
     mountProjectDetailInformationPanel(proj, detailView.querySelector('#projectDetailInformationPanel'));
-    ensureProjectWorkItemsSubscription(proj.id);
+    ensureProjectWorkItemsSubscription(proj.id, { scope: 'project' });
     if (canManageProjectWorkItems()) ensureProjectAssignableMembers();
     if (canManageProjectSchedule(proj.id)) {
         window.dLegalCloudStore?.getDefaultScheduleTemplate?.().catch(() => {});
@@ -13887,7 +13889,7 @@ function renderProjectWorkItemReferencePanel(target, comment) {
 function renderProjectWorkItemScheduleSummary(target, record) {
     const meta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, true);
     const schedule = meta.target;
-    const canEditSchedule = canManageProjectSchedule()
+    const canEditSchedule = canManageProjectSchedule(target.project.id)
         && !target.item.isAutoFromStep1
         && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
         && !isProjectWorkItemCompletionConfirmed(record, target.item);
@@ -15416,7 +15418,7 @@ syncDeletedProjectsAccessUI();
 // Toggle state of a project step
 // Update start date of step
 function updateStepStartDate(projId, stepId, dateVal) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
     const parsedDate = parseDateInput(dateVal);
@@ -15440,7 +15442,7 @@ function updateStepStartDate(projId, stepId, dateVal) {
 }
 
 function updateStepDuration(projId, stepId, daysVal) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
     const rawDuration = String(daysVal || '').trim();
@@ -15462,7 +15464,7 @@ function updateStepDuration(projId, stepId, daysVal) {
 
 // Update deadline date of step
 function updateStepDeadline(projId, stepId, dateVal) {
-    if (!requireProjectScheduleManageAccess()) return;
+    if (!requireProjectScheduleManageAccess(projId)) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
     const parsedDate = parseDateInput(dateVal);
@@ -15733,7 +15735,7 @@ async function createNewProject() {
 
 // Xóa dự án
 async function deleteProject(projId) {
-    if (!canDeleteTrackedProject()) {
+    if (!canDeleteTrackedProject(projId)) {
         throw new Error('Bạn không có quyền xóa dự án.');
     }
     const project = projects.find(item => String(item.id) === String(projId));
@@ -16044,10 +16046,9 @@ function restoreTrackerStateFromUrl(requestedState = null) {
             }
             return true;
         }
-        // Project not found — only fall through to dashboard if projects data
-        // has actually loaded (non-empty array). If projects is empty, data
-        // is still loading and renderAuthorizedProjectWorkspace will retry.
-        if (!Array.isArray(projects) || projects.length === 0) {
+        // Chỉ dọn deep link sau khi quyền và danh sách dự án đã sẵn sàng.
+        // Workspace hợp lệ nhưng rỗng vẫn phải quay về Dashboard thay vì treo.
+        if (!Array.isArray(projects) || getProjectWorkflowAccessState().phase !== 'ready') {
             return false;
         }
         window.DLegalUiState?.replaceUiState?.({
@@ -16058,6 +16059,7 @@ function restoreTrackerStateFromUrl(requestedState = null) {
             item: '',
             drawerTab: ''
         });
+        showProjectWorkflowToast('Dự án trong liên kết không còn tồn tại. Đã quay về Tổng quan dự án.', 'warning');
     }
 
     closeProjectWorkItemDrawer({ force: true, syncHistory: false });
