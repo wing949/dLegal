@@ -8805,7 +8805,7 @@ function renderProjectWorkItemDeadlineEditor(project, step, item, itemIndex, rec
     const locked = item.isAutoFromStep1
         || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
         || isProjectWorkItemCompletionConfirmed(record, item)
-        || !canManageProjectSchedule();
+        || !canManageProjectSchedule(project.id);
     const planningProject = getPlanningView(project);
     const procedureStartDate = String(planningProject.startDates?.[step.id] || '');
     const procedureDeadlineDate = String(planningProject.deadlines?.[step.id] || '');

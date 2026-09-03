@@ -434,6 +434,13 @@
         }
     }
 
+    function invalidateProjectMediaUrlCache() {
+        if (typeof projectMediaCacheGeneration === 'number') projectMediaCacheGeneration += 1;
+        if (typeof projectMediaUrlCache !== 'undefined' && projectMediaUrlCache?.clear) projectMediaUrlCache.clear();
+        if (typeof projectMediaUrlInflight !== 'undefined' && projectMediaUrlInflight?.clear) projectMediaUrlInflight.clear();
+        if (typeof projectMediaErrors !== 'undefined' && projectMediaErrors?.clear) projectMediaErrors.clear();
+    }
+
     async function requireAccessPermission(permission, message) {
         const profile = await ensureCloudAccess('read');
         if (!profile || !hasAccessPermission(profile, permission)) {
@@ -607,13 +614,6 @@
         if (code.includes('unauthorized') || code.includes('permission-denied')) return 'permission';
         if (code === 'storage/object-not-found' || code.includes('not-found')) return 'not-found';
         return 'network';
-    }
-
-    function invalidateProjectMediaUrlCache() {
-        projectMediaCacheGeneration += 1;
-        projectMediaUrlCache.clear();
-        projectMediaUrlInflight.clear();
-        projectMediaErrors.clear();
     }
 
     function getProjectMediaError(storagePath) {
@@ -2647,7 +2647,9 @@
 
     async function getProjectRenderingUrl(storagePath) {
         const key = normalizeProjectMediaStoragePath(storagePath);
-        if (!key || !await ensureCloudAccess('read') || !getFirebase()?.storage) return '';
+        if (!key) return '';
+        if (projectMediaUrlCache.has(key)) return projectMediaUrlCache.get(key);
+        if (!await ensureCloudAccess('read') || !getFirebase()?.storage) return '';
         if (projectMediaUrlCache.has(key)) return projectMediaUrlCache.get(key);
         const inflight = projectMediaUrlInflight.get(key);
         if (inflight) return inflight;
