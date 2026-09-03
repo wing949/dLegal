@@ -140,36 +140,6 @@ const INTERNAL_TEMPLATE_FILES = [
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_14_Mau_dau_tham_dinh_tham_tra_phe_duyet_tkxd.docx',
         contentVersion: 'bfb5ffbf6c34631d4874f6dbb94d6406879ad5dd285abdd4321a8850f6c05ebd'
     },
-    {
-        code: 'Mẫu 15 - Phụ lục I',
-        group: 'Phụ lục I',
-        type: 'Phiếu thông báo',
-        title: 'Phiếu thông báo bổ sung, hoàn thiện hồ sơ thẩm định',
-        source: 'Nghị định 217/2026/NĐ-CP',
-        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_15_Phieu_thong_bao_bo_sung_hoan_thien_ho_so.docx',
-        contentVersion: 'e3a73482643e0ef97cc4a7ad126b91a95838c6ec100da69f268e1c27c76decdc'
-    },
-    {
-        code: 'Mẫu 16 - Phụ lục I',
-        group: 'Phụ lục I',
-        type: 'Phiếu thông báo',
-        title: 'Phiếu thông báo tạm dừng thẩm định',
-        source: 'Nghị định 217/2026/NĐ-CP',
-        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_16_Phieu_thong_bao_tam_dung_tham_dinh.docx',
-        contentVersion: 'dd5d7d1f51079a6d16fd1be033c5c1dd98ef9e21a5f317721c82954d4e3840ac'
-    },
-    {
-        code: 'Mẫu 17 - Phụ lục I',
-        group: 'Phụ lục I',
-        type: 'Quyết định',
-        title: 'Quyết định ban hành Lệnh xây dựng công trình khẩn cấp',
-        source: 'Nghị định 217/2026/NĐ-CP',
-        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_17_Quyet_dinh_ban_hanh_Lenh_xd_khan_cap.docx',
-        contentVersion: '442b904456689302c605f83d14f774972937636413c21c066791c5e7807bbb9d'
-    },
 
     // --- PHỤ LỤC II (Nghị định 217/2026/NĐ-CP) - Đủ 6/6 biểu mẫu ---
     {
