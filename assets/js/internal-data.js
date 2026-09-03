@@ -255,13 +255,15 @@ function getInternalStatutoryGuideText(key, fallback) {
 }
 
 function getInternalStatutoryGuideEmbedUrl(guide = {}) {
-    const publicFileUrl = new URL(String(guide.downloadPath || ''), 'https://legal.dacvn.top/').toString();
+    const baseOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://legal.dacvn.top';
+    const publicFileUrl = new URL(String(guide.downloadPath || ''), baseOrigin).toString();
     return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(publicFileUrl)}`;
 }
 
 function getInternalStatutoryDocumentEmbedUrl(document = {}) {
     const documentPath = typeof document === 'string' ? document : document.downloadPath;
-    const publicFileUrl = new URL(String(documentPath || ''), 'https://legal.dacvn.top/').toString();
+    const baseOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://legal.dacvn.top';
+    const publicFileUrl = new URL(String(documentPath || ''), baseOrigin).toString();
     return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(publicFileUrl)}`;
 }
 

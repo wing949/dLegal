@@ -1098,8 +1098,10 @@ body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-
 [data-theme="light"] .sim-select:focus,
 [data-theme="light"] .search-input:focus,
 [data-theme="light"] .tracker-date-input:focus {
+    outline: 2px solid transparent;
+    outline-offset: 0;
     border-color: var(--accent-blue);
-    box-shadow: 0 0 0 2px rgba(47, 109, 246, 0.12);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
     background: #ffffff;
 }
 

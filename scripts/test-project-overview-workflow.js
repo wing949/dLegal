@@ -86,8 +86,9 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260903-01/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
@@ -4120,6 +4121,8 @@ function testAuditRemainingIssueContracts() {
     const sync = readUtf8('assets/js/firebase-sync.js');
     const storageClient = readUtf8('assets/js/storage-client.mjs');
     const workflowCss = readUtf8('assets/css/90-project-workflow.css');
+    const workflowThemeCss = readUtf8('assets/css/50-workflow-theme.css');
+    const trackerCss = readUtf8('assets/css/10-tracker.css');
     const core = readUtf8('assets/js/core.js');
 
     includes(tracker, 'function discardProjectWorkItemScheduleDraft(', 'Hủy lịch phải dùng helper xóa toàn bộ draft theo project và step.');
@@ -4131,6 +4134,84 @@ function testAuditRemainingIssueContracts() {
     assert.equal(storageClient.includes('reader.readAsDataURL'), false, 'Storage client không được tạo Base64 để thay thế download URL.');
     assert.match(workflowCss, /\.pwi-checkin-sharepoint-row input:focus[\s\S]*outline:\s*2px solid transparent[\s\S]*box-shadow:\s*0 0 0 3px color-mix/, 'Focus ring SharePoint phải dùng single sharp contract.');
     includes(core, 'window.stopProjectWorkItemScheduleSubscription', 'Rời tab Tracker phải dừng cả listener lịch.');
+
+    const subscriptionStart = tracker.indexOf('async function ensureProjectWorkItemsSubscription(');
+    const subscriptionEnd = tracker.indexOf('\nfunction refreshProjectWorkflowView', subscriptionStart);
+    assert.ok(subscriptionStart >= 0 && subscriptionEnd > subscriptionStart, 'Phải tìm được luồng đăng ký realtime đầu việc.');
+    const subscriptionFlow = tracker.slice(subscriptionStart, subscriptionEnd);
+    assert.match(subscriptionFlow, /async function ensureProjectWorkItemsSubscription\(projectId, \{ scope = 'project' \} = \{\}\)/, 'Theo dõi đầu việc phải nhận scope rõ ràng thay vì mặc định toàn portfolio.');
+    assert.match(subscriptionFlow, /const usePortfolioSubscription = scope === 'portfolio' && typeof subscribeAll === 'function';/, 'Chỉ scope portfolio mới được dùng collectionGroup toàn bộ đầu việc.');
+    assert.match(tracker, /ensureProjectWorkItemsSubscription\(proj\.id, \{ scope: 'project' \}\);/, 'Mở chi tiết dự án chỉ được theo dõi đầu việc của chính dự án đó.');
+    assert.match(tracker, /ensureProjectWorkItemsSubscription\(scopedActiveId, \{\s*scope: !isDetailActive && trackerDashboardScope === 'mine' \? 'portfolio' : 'project'\s*\}\);/, 'Chỉ Dashboard Công việc của tôi mới được theo dõi toàn portfolio.');
+
+    assert.match(tracker, /renderProjectDetailToolbar\(project\)[\s\S]*?canDeleteTrackedProject\(project\.id\)/, 'Nút xóa trong toolbar phải kiểm tra đúng projectId đích.');
+    assert.match(tracker, /function openProjectActions\(projId\) \{\s*if \(!canDeleteTrackedProject\(projId\)\)/, 'Mở xác nhận xóa phải kiểm tra đúng projectId đích.');
+    assert.match(tracker, /canDeleteTrackedProject\(project\.id\) \? `<button type="button" class="tracker-delete-btn"/, 'Nút xóa ở bảng dự án phải kiểm tra đúng projectId của hàng.');
+    assert.match(tracker, /function renderProjectWorkItemScheduleSummary\(target, record\) \{[\s\S]*?canManageProjectSchedule\(target\.project\.id\)/, 'Nút sửa lịch đầu việc phải kiểm tra quyền theo projectId đích.');
+    assert.match(tracker, /function toggleProjectWorkItemDeadlineEditMode\(projId, stepId\) \{\s*if \(!canManageProjectSchedule\(projId\)\)/, 'Bật sửa deadline phải truyền projectId đích.');
+    assert.match(tracker, /canConfigureProjectWorkflow\(project\.id\)[\s\S]*?compliance-steps-config-button/, 'Nút tùy chỉnh thủ tục trong roadmap phải truyền projectId đích.');
+    assert.match(tracker, /function openProjectWorkflowStepsModal\(projId\) \{\s*if \(!canConfigureProjectWorkflow\(projId\)\)/, 'Mở modal tùy chỉnh thủ tục phải truyền projectId đích.');
+    assert.match(tracker, /function saveProjectWorkflowSteps\(\) \{[\s\S]*?canConfigureProjectWorkflow\(modal\.dataset\.projectId\)/, 'Lưu tùy chỉnh thủ tục phải truyền projectId đích.');
+    assert.match(trackerCss, /\.project-edit-field input:focus,[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*0;[\s\S]*?border-color:\s*var\(--accent-blue\);[\s\S]*?box-shadow:\s*0 0 0 3px color-mix\(in srgb, var\(--accent-blue\) 15%, transparent\);/, 'Focus ring project edit field phải dùng single sharp contract.');
+    assert.match(trackerCss, /\.project-delete-dialog input:focus,[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*0;[\s\S]*?border-color:\s*var\(--accent-blue\);[\s\S]*?box-shadow:\s*0 0 0 3px color-mix\(in srgb, var\(--accent-blue\) 15%, transparent\);/, 'Focus ring project delete dialog phải dùng single sharp contract.');
+
+    const deepLinkStart = tracker.indexOf('function restoreTrackerStateFromUrl(');
+    const deepLinkEnd = tracker.indexOf('\nwindow.restoreTrackerStateFromUrl', deepLinkStart);
+    assert.ok(deepLinkStart >= 0 && deepLinkEnd > deepLinkStart, 'Phải tìm được flow khôi phục deep link dự án.');
+    const deepLinkFlow = tracker.slice(deepLinkStart, deepLinkEnd);
+    assert.match(deepLinkFlow, /getProjectWorkflowAccessState\(\)\.phase !== 'ready'/, 'Deep link chỉ được dọn sau khi quyền và danh sách dự án đã sẵn sàng.');
+    assert.match(deepLinkFlow, /showProjectWorkflowToast\('Dự án trong liên kết không còn tồn tại\. Đã quay về Tổng quan dự án\.', 'warning'\)/, 'Deep link dự án không tồn tại phải báo toast rõ ràng trước khi quay về Dashboard.');
+
+    assert.match(workflowThemeCss, /\[data-theme="light"\] \.form-input-custom:focus,[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*0;[\s\S]*?border-color:\s*var\(--accent-blue\);[\s\S]*?box-shadow:\s*0 0 0 3px color-mix\(in srgb, var\(--accent-blue\) 15%, transparent\);/, 'Focus ring light theme phải dùng single sharp contract, không tạo vòng viền thứ hai.');
+}
+
+async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
+    const { context, project } = createTrackerContext();
+    const calls = { project: 0, portfolio: 0 };
+    context.window.setTimeout = setTimeout;
+    context.window.clearTimeout = clearTimeout;
+    context.window.dLegalCloudStore.subscribeProjectWorkItems = async (projectId, onItems) => {
+        calls.project += 1;
+        assert.equal(String(projectId), String(project.id), 'Chi tiết chỉ được subscribe đúng project đang mở.');
+        onItems([]);
+        return () => {};
+    };
+    context.window.dLegalCloudStore.subscribeAllProjectWorkItems = async (onItems) => {
+        calls.portfolio += 1;
+        onItems([]);
+        return () => {};
+    };
+
+    await vm.runInContext(`ensureProjectWorkItemsSubscription(${JSON.stringify(String(project.id))}, { scope: 'project' })`, context);
+    assert.deepEqual(calls, { project: 1, portfolio: 0 }, 'Mở chi tiết dự án không được tạo listener toàn portfolio.');
+
+    await vm.runInContext(`ensureProjectWorkItemsSubscription(${JSON.stringify(String(project.id))}, { scope: 'portfolio' })`, context);
+    assert.deepEqual(calls, { project: 1, portfolio: 1 }, 'Scope Công việc của tôi mới được dùng listener toàn portfolio.');
+
+    const result = JSON.parse(vm.runInContext(`(() => {
+        projects = [];
+        projectAccessState.phase = 'ready';
+        let replacedState = null;
+        let toast = null;
+        let dashboardShown = false;
+        canAccessProjectWorkspace = () => true;
+        window.DLegalUiState = { replaceUiState(state) { replacedState = state; } };
+        closeProjectWorkItemDrawer = () => {};
+        showProjectDashboard = () => { dashboardShown = true; };
+        showProjectWorkflowToast = (message, type) => { toast = { message, type }; };
+        const restored = restoreTrackerStateFromUrl({
+            tab: 'tracker', scope: 'portfolio', project: 'missing-project', step: '2', item: '1', drawerTab: 'overview'
+        });
+        return JSON.stringify({ restored, replacedState, toast, dashboardShown });
+    })()`, context));
+    assert.equal(result.restored, false, 'Deep link dự án không tồn tại phải quay về Dashboard.');
+    assert.equal(result.replacedState.project, '', 'Deep link sai phải loại project khỏi URL state.');
+    assert.equal(result.replacedState.step, '', 'Deep link sai phải loại step khỏi URL state.');
+    assert.deepEqual(result.toast, {
+        message: 'Dự án trong liên kết không còn tồn tại. Đã quay về Tổng quan dự án.',
+        type: 'warning'
+    }, 'Deep link sai phải có toast giải thích cho người dùng.');
+    assert.equal(result.dashboardShown, true, 'Deep link sai phải hiển thị Dashboard sau khi dọn URL.');
 }
 
 function testProjectAcceptanceResultDraftFileRemoval() {
@@ -5862,6 +5943,7 @@ async function run() {
     testChartUpcomingDatePresentationContract();
     testConfirmedPlanRegressionContracts();
     testAuditRemainingIssueContracts();
+    await testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior();
     testCompletedDashboardChartLifecycleIsolation();
     testCompletedDashboardShowsOnlyProjectInformationAndResults();
     testCompletedWorkspaceRendersElevenProcedureResultColumns();
