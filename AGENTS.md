@@ -41,7 +41,14 @@ Chi tiết kỹ thuật và catalog component nằm trong:
 - `/.agents/skills/dlegal-ui-consistency/references/ui-contract.md`
 - `/.agents/skills/dlegal-ui-consistency/references/component-catalog.md`
 
-## 4. Kiểm thử theo phạm vi
+## 4. Giới hạn kích thước file và nguyên tắc tách mã
+
+- **Giới hạn kích thước**: Mọi file mã nguồn mới hoặc đang phát triển KHÔNG ĐƯỢC vượt quá **2.000 dòng code**.
+- **Xử lý file cũ đã vượt quá 2.000 dòng**:
+  - Đối với các file cũ hiện hữu đã vượt quá 2.000 dòng (ví dụ `tracker.js`, `core.js`, `internal-data.js`...), tuyệt đối không tiếp tục nhồi nhét mã nguồn làm phình to file.
+  - Khi có yêu cầu điều chỉnh, sửa đổi hoặc bổ sung tính năng tại các file này: BẮT BUỘC **tách phần điều chỉnh/bổ sung thành các file module mới liên kết**, sau đó kết nối với file cũ qua cơ chế façade, module registry, global export hoặc imports phù hợp.
+
+## 5. Kiểm thử theo phạm vi
 
 Chạy bộ test nhỏ nhất bao phủ thay đổi, sau đó mới mở rộng khi có rủi ro:
 
@@ -55,7 +62,7 @@ Chạy bộ test nhỏ nhất bao phủ thay đổi, sau đó mới mở rộng 
 
 Không tuyên bố “đã nghiệm thu” chỉ dựa trên test tĩnh nếu giao diện hoặc luồng Production chưa được live test.
 
-## 5. Bàn giao và triển khai
+## 6. Bàn giao và triển khai
 
 Trước khi kết thúc một thay đổi:
 
