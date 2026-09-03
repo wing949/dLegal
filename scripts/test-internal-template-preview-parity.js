@@ -94,8 +94,8 @@ assert.deepEqual(
 
 assert.equal(
   INTERNAL_TEMPLATE_FILES.length,
-  18,
-  "Thư viện phải giữ đủ 18 biểu mẫu chuẩn để kiểm tra parity xem/tải."
+  34,
+  "Thư viện phải giữ đủ 34 biểu mẫu chuẩn để kiểm tra parity xem/tải."
 );
 
 assert.ok(
