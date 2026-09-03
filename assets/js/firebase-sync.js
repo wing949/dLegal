@@ -1431,28 +1431,68 @@
             });
     }
 
-    async function subscribeAllProjectWorkItems(onItems, onError) {
+    async function subscribeAllProjectWorkItems(onItems, onError, options = {}) {
         const profile = await ensureCloudAccess('read');
         if (!profile) return () => {};
+        const { assigneeUid = '' } = options && typeof options === 'object' ? options : {};
+        const normalizedAssigneeUid = String(assigneeUid || '').trim();
+
         if (isProjectDataSplitEnabled() && typeof db.collectionGroup === 'function') {
-            try {
-                const query = db.collectionGroup('workItems')
-                    .where('projectLifecycleStatus', '==', 'active');
-                return query.onSnapshot(snapshot => {
-                    const items = snapshotRows(snapshot).sort((left, right) =>
-                        String(left.projectId || '').localeCompare(String(right.projectId || ''), 'vi')
-                        || Number(left.stepId || 0) - Number(right.stepId || 0)
-                        || String(left.itemKey || '').localeCompare(String(right.itemKey || ''), 'vi'));
-                    if (typeof onItems === 'function') onItems(items);
-                }, error => {
-                    console.warn('Không thể đồng bộ đầu việc schema v2.', error);
-                    if (typeof onError === 'function') onError(error);
-                });
-            } catch (error) {
-                console.warn('Không thể khởi tạo theo dõi đầu việc schema v2.', error);
-                if (typeof onError === 'function') onError(error);
-                return () => {};
+            const handleSnapshot = snapshot => {
+                const items = snapshotRows(snapshot).sort((left, right) =>
+                    String(left.projectId || '').localeCompare(String(right.projectId || ''), 'vi')
+                    || Number(left.stepId || 0) - Number(right.stepId || 0)
+                    || String(left.itemKey || '').localeCompare(String(right.itemKey || ''), 'vi'));
+                if (typeof onItems === 'function') onItems(items);
+            };
+
+            let fallbackUnsubscribe = null;
+            const startFallback = () => {
+                try {
+                    const fallbackQuery = db.collectionGroup('workItems')
+                        .where('projectLifecycleStatus', '==', 'active');
+                    return fallbackQuery.onSnapshot(handleSnapshot, error => {
+                        console.warn('Không thể đồng bộ đầu việc schema v2 (fallback).', error);
+                        if (typeof onError === 'function') onError(error);
+                    });
+                } catch (fallbackError) {
+                    console.warn('Không thể khởi tạo theo dõi đầu việc schema v2 fallback.', fallbackError);
+                    if (typeof onError === 'function') onError(fallbackError);
+                    return () => {};
+                }
+            };
+
+            if (normalizedAssigneeUid) {
+                try {
+                    const filteredQuery = db.collectionGroup('workItems')
+                        .where('projectLifecycleStatus', '==', 'active')
+                        .where('assigneeUid', '==', normalizedAssigneeUid);
+                    let hasFallenBack = false;
+                    const unsubscribe = filteredQuery.onSnapshot(handleSnapshot, error => {
+                        if (!hasFallenBack && (error?.code === 'failed-precondition' || String(error?.message || '').includes('index'))) {
+                            hasFallenBack = true;
+                            console.warn('Truy vấn đầu việc theo assigneeUid cần index collectionGroup; tự động chuyển về fallback.', error);
+                            fallbackUnsubscribe = startFallback();
+                            return;
+                        }
+                        console.warn('Không thể đồng bộ đầu việc theo assigneeUid.', error);
+                        if (typeof onError === 'function') onError(error);
+                    });
+                    return () => {
+                        try {
+                            if (typeof unsubscribe === 'function') unsubscribe();
+                        } catch {}
+                        try {
+                            if (typeof fallbackUnsubscribe === 'function') fallbackUnsubscribe();
+                        } catch {}
+                    };
+                } catch (filterError) {
+                    console.warn('Không thể khởi tạo query theo assigneeUid; fallback sang query active.', filterError);
+                    return startFallback();
+                }
             }
+
+            return startFallback();
         }
         let closed = false;
         let stateUnsubscribe = null;

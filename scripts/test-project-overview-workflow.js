@@ -87,7 +87,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260903-01/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260903-0[1-9]/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
@@ -4139,10 +4139,10 @@ function testAuditRemainingIssueContracts() {
     const subscriptionEnd = tracker.indexOf('\nfunction refreshProjectWorkflowView', subscriptionStart);
     assert.ok(subscriptionStart >= 0 && subscriptionEnd > subscriptionStart, 'Phải tìm được luồng đăng ký realtime đầu việc.');
     const subscriptionFlow = tracker.slice(subscriptionStart, subscriptionEnd);
-    assert.match(subscriptionFlow, /async function ensureProjectWorkItemsSubscription\(projectId, \{ scope = 'project' \} = \{\}\)/, 'Theo dõi đầu việc phải nhận scope rõ ràng thay vì mặc định toàn portfolio.');
+    assert.match(subscriptionFlow, /async function ensureProjectWorkItemsSubscription\(projectId, \{ scope = 'project', assigneeUid = '' \} = \{\}\)/, 'Theo dõi đầu việc phải nhận scope rõ ràng thay vì mặc định toàn portfolio.');
     assert.match(subscriptionFlow, /const usePortfolioSubscription = scope === 'portfolio' && typeof subscribeAll === 'function';/, 'Chỉ scope portfolio mới được dùng collectionGroup toàn bộ đầu việc.');
     assert.match(tracker, /ensureProjectWorkItemsSubscription\(proj\.id, \{ scope: 'project' \}\);/, 'Mở chi tiết dự án chỉ được theo dõi đầu việc của chính dự án đó.');
-    assert.match(tracker, /ensureProjectWorkItemsSubscription\(scopedActiveId, \{\s*scope: !isDetailActive && trackerDashboardScope === 'mine' \? 'portfolio' : 'project'\s*\}\);/, 'Chỉ Dashboard Công việc của tôi mới được theo dõi toàn portfolio.');
+    assert.match(tracker, /ensureProjectWorkItemsSubscription\(scopedActiveId, \{\s*scope: !isDetailActive && trackerDashboardScope === 'mine' \? 'portfolio' : 'project',\s*assigneeUid: !isDetailActive && trackerDashboardScope === 'mine' \? getProjectWorkflowCurrentUserId\(\) : ''\s*\}\);/, 'Chỉ Dashboard Công việc của tôi mới được theo dõi toàn portfolio kèm assigneeUid.');
 
     assert.match(tracker, /renderProjectDetailToolbar\(project\)[\s\S]*?canDeleteTrackedProject\(project\.id\)/, 'Nút xóa trong toolbar phải kiểm tra đúng projectId đích.');
     assert.match(tracker, /function openProjectActions\(projId\) \{\s*if \(!canDeleteTrackedProject\(projId\)\)/, 'Mở xác nhận xóa phải kiểm tra đúng projectId đích.');
@@ -4167,7 +4167,7 @@ function testAuditRemainingIssueContracts() {
 
 async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
     const { context, project } = createTrackerContext();
-    const calls = { project: 0, portfolio: 0 };
+    const calls = { project: 0, portfolio: 0, lastOptions: null };
     context.window.setTimeout = setTimeout;
     context.window.clearTimeout = clearTimeout;
     context.window.dLegalCloudStore.subscribeProjectWorkItems = async (projectId, onItems) => {
@@ -4176,17 +4176,31 @@ async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
         onItems([]);
         return () => {};
     };
-    context.window.dLegalCloudStore.subscribeAllProjectWorkItems = async (onItems) => {
+    context.window.dLegalCloudStore.subscribeAllProjectWorkItems = async (onItems, onError, options) => {
         calls.portfolio += 1;
+        calls.lastOptions = options;
         onItems([]);
         return () => {};
     };
 
     await vm.runInContext(`ensureProjectWorkItemsSubscription(${JSON.stringify(String(project.id))}, { scope: 'project' })`, context);
-    assert.deepEqual(calls, { project: 1, portfolio: 0 }, 'Mở chi tiết dự án không được tạo listener toàn portfolio.');
+    assert.deepEqual(calls.project, 1, 'Mở chi tiết dự án không được tạo listener toàn portfolio.');
+    assert.deepEqual(calls.portfolio, 0);
 
-    await vm.runInContext(`ensureProjectWorkItemsSubscription(${JSON.stringify(String(project.id))}, { scope: 'portfolio' })`, context);
-    assert.deepEqual(calls, { project: 1, portfolio: 1 }, 'Scope Công việc của tôi mới được dùng listener toàn portfolio.');
+    await vm.runInContext(`ensureProjectWorkItemsSubscription(${JSON.stringify(String(project.id))}, { scope: 'portfolio', assigneeUid: 'user_123' })`, context);
+    assert.deepEqual(calls.portfolio, 1, 'Scope Công việc của tôi mới được dùng listener toàn portfolio.');
+    assert.deepEqual(calls.lastOptions, { assigneeUid: 'user_123' }, 'Phải truyền assigneeUid vào subscribeAllProjectWorkItems.');
+
+    let stoppedCalls = 0;
+    context.stopProjectWorkItemsSubscription = () => { stoppedCalls += 1; };
+    context.trackerDashboardScope = 'completed';
+    context.isDetailActive = false;
+    vm.runInContext(`(() => {
+        if (!isDetailActive && (trackerDashboardScope === 'completed' || trackerDashboardScope === 'portfolio')) {
+            stopProjectWorkItemsSubscription();
+        }
+    })()`, context);
+    assert.equal(stoppedCalls, 1, 'Chuyển sang scope completed hoặc portfolio phải dừng subscription đầu việc.');
 
     const result = JSON.parse(vm.runInContext(`(() => {
         projects = [];

@@ -6295,10 +6295,21 @@ function renderTracker() {
         const scopedActiveId = scopedProjects.some(project => String(project.id) === String(currentActiveProjectId))
             ? currentActiveProjectId
             : (isCompletedScope ? null : scopedProjects[0].id);
-        if (scopedActiveId) {
+        if (isCompletedScope) {
+            stopProjectWorkItemsSubscription();
+            stopProjectWorkItemScheduleSubscription();
+        } else if (!isDetailActive && trackerDashboardScope === 'portfolio') {
+            stopProjectWorkItemsSubscription();
+        } else if (scopedActiveId) {
             ensureProjectWorkItemsSubscription(scopedActiveId, {
-                scope: !isDetailActive && trackerDashboardScope === 'mine' ? 'portfolio' : 'project'
+                scope: !isDetailActive && trackerDashboardScope === 'mine' ? 'portfolio' : 'project',
+                assigneeUid: !isDetailActive && trackerDashboardScope === 'mine' ? getProjectWorkflowCurrentUserId() : ''
             });
+        }
+    } else {
+        stopProjectWorkItemsSubscription();
+        if (isCompletedScope) {
+            stopProjectWorkItemScheduleSubscription();
         }
     }
 
@@ -12018,7 +12029,7 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
     }
 }
 
-async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project' } = {}) {
+async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project', assigneeUid = '' } = {}) {
     const normalizedProjectId = String(projectId);
     projectWorkflowState.activeProjectId = normalizedProjectId;
     const targetProject = projects.find(candidate => String(candidate?.id || '') === normalizedProjectId);
@@ -12033,7 +12044,10 @@ async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project'
     const subscribeAll = window.dLegalCloudStore?.subscribeAllProjectWorkItems;
     const subscribeOne = window.dLegalCloudStore?.subscribeProjectWorkItems;
     const usePortfolioSubscription = scope === 'portfolio' && typeof subscribeAll === 'function';
-    const subscriptionKey = usePortfolioSubscription ? '*' : normalizedProjectId;
+    const normalizedAssigneeUid = usePortfolioSubscription ? String(assigneeUid || '').trim() : '';
+    const subscriptionKey = usePortfolioSubscription
+        ? (normalizedAssigneeUid ? `mine:${normalizedAssigneeUid}` : '*')
+        : normalizedProjectId;
     if ((projectWorkflowState.subscriptionProjectId === subscriptionKey && projectWorkflowState.unsubscribe)
         || (projectWorkflowState.subscriptionProjectId === subscriptionKey && projectWorkflowState.subscriptionPending)) {
         return;
@@ -12085,7 +12099,7 @@ async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project'
             refreshProjectWorkflowView();
         };
         const unsubscribe = usePortfolioSubscription
-            ? await subscribeAll(onItems, onError)
+            ? await subscribeAll(onItems, onError, { assigneeUid: normalizedAssigneeUid })
             : await subscribeOne(normalizedProjectId, onItems, onError);
 
         if (token !== projectWorkflowState.subscriptionToken) {
