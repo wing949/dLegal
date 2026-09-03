@@ -2378,6 +2378,7 @@ function createActionExecutor(overrides = {}) {
       const result = await dependencies.createWorkItemDownloadUrl({
         db: dependencies.db,
         bucket: dependencies.bucket,
+        actor,
         input: data,
       });
       await dependencies.writeAudit(
@@ -2436,6 +2437,7 @@ function createActionExecutor(overrides = {}) {
       );
       const result = await dependencies.removeProjectAcceptanceResultIteration({
         db: dependencies.db,
+        bucket: dependencies.bucket,
         actor,
         input: data,
         now: Timestamp.now(),
@@ -2445,6 +2447,7 @@ function createActionExecutor(overrides = {}) {
         stepId: data.stepId,
         iterationId: result.iterationId,
         revision: result.revision,
+        cleanupPendingCount: Number(result.cleanupPendingCount || 0),
       });
       return result;
     }

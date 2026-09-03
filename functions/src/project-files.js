@@ -1,7 +1,7 @@
 "use strict";
 
 const { fail } = require("./errors");
-const { PERMISSIONS, hasPermission } = require("./permissions");
+const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
 const {
   assertProjectActive,
@@ -378,7 +378,8 @@ async function finalizeWorkItemUpload({ db, bucket, actor, input }) {
   return { ok: true, file };
 }
 
-async function createWorkItemDownloadUrl({ db, bucket, input, nowMs = Date.now() }) {
+async function createWorkItemDownloadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
+  assertPermission(actor, PERMISSIONS.WORKSPACE_ACCESS, "Bạn không có quyền xem tệp đầu việc.");
   const normalized = normalizeWorkItemFileRequest(input);
   const collectionName = RECORD_COLLECTIONS[normalized.recordType];
   const workItemRef = db.collection(WORK_ITEM_COLLECTION).doc(normalized.workItemId);

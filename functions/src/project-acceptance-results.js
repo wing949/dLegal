@@ -39,6 +39,18 @@ const ALLOWED_CONTENT_TYPES = new Set([
   "image/jpeg",
   "text/plain",
 ]);
+const STORAGE_CLEANUP_MAX_ATTEMPTS = 3;
+const STORAGE_CLEANUP_RETRY_DELAY_MS = 50;
+
+function isRetryableStorageCleanupError(error) {
+  const code = Number(error?.code || error?.response?.statusCode);
+  if ([408, 429, 500, 502, 503, 504].includes(code)) return true;
+  return ["ETIMEDOUT", "ECONNRESET", "EAI_AGAIN"].includes(String(error?.code || "").toUpperCase());
+}
+
+function delayStorageCleanupRetry() {
+  return new Promise(resolve => setTimeout(resolve, STORAGE_CLEANUP_RETRY_DELAY_MS));
+}
 
 function text(value, label, maximum, { required = false, url = false } = {}) {
   const normalized = String(value || "").trim().normalize("NFC");
@@ -210,6 +222,16 @@ function expectedStoredAcceptanceResultPath(rawProjectId, storedItemId, rawFileI
   const normalizedItemId = String(storedItemId || "").trim();
   if (!isSupportedResultItemId(normalizedItemId)) fail("invalid-argument", "Hạng mục kết quả thủ tục không hợp lệ.");
   return `private/projects/${projectId(rawProjectId)}/acceptance-results/${normalizedItemId}/${pathId(rawFileId, "Mã tệp")}`;
+}
+
+function acceptedStoredAcceptanceResultPaths(rawProjectId, storedItemId, rawFileId) {
+  const normalizedItemId = String(storedItemId || "").trim();
+  const paths = [expectedStoredAcceptanceResultPath(rawProjectId, normalizedItemId, rawFileId)];
+  if (logicalResultItemId(normalizedItemId).endsWith("-initial")) {
+    const originalItemId = `${logicalResultItemId(normalizedItemId).slice(0, -8)}-original`;
+    paths.push(expectedStoredAcceptanceResultPath(rawProjectId, originalItemId, rawFileId));
+  }
+  return paths;
 }
 
 function normalizeFileDescriptor(value, rawProjectId, rawItemId) {
@@ -401,13 +423,51 @@ async function addProjectAcceptanceResultIteration({ db, actor, input, now = Tim
   });
 }
 
-async function removeProjectAcceptanceResultIteration({ db, actor, input, now = Timestamp.now() }) {
+async function removeProjectAcceptanceResultIteration({ db, bucket, actor, input, now = Timestamp.now() }) {
   if (!db?.runTransaction || !db?.doc) fail("unavailable", "Firestore chưa sẵn sàng.");
   const normalized = normalizeProcedureResultIterationRemovalInput(input);
   await assertMayManage({ db, actor, rawProjectId: normalized.projectId });
   const stateRef = db.doc(APP_STATE_PATH);
 
-  return db.runTransaction(async transaction => {
+  const removeMatchingResults = async (transaction, query, removal) => {
+    if (!query?.get) return;
+    const resultSnapshot = await transaction.get(query);
+    for (const resultDocument of resultSnapshot.docs || []) {
+      const result = resultDocument.data() || {};
+      const parsed = parseProcedureResultItemId(result.itemId);
+      if (
+        String(result.projectId || "") !== normalized.projectId ||
+        parsed?.stepId !== normalized.stepId ||
+        parsed?.iterationId !== normalized.iterationId
+      ) continue;
+      if (Array.isArray(result.files)) {
+        result.files.forEach(file => {
+          try {
+            const expectedPaths = acceptedStoredAcceptanceResultPaths(
+              normalized.projectId,
+              result.itemId,
+              file?.id,
+            );
+            if (expectedPaths.includes(String(file?.storagePath || "")) && GENERATION_PATTERN.test(String(file?.generation || ""))) {
+              removal.files.push(file);
+            }
+          } catch {
+            // A malformed legacy descriptor must never turn cleanup into an
+            // arbitrary Storage delete. The document is still removed; the
+            // invalid object can be handled by an explicit storage sweeper.
+          }
+        });
+      }
+      transaction.delete(resultDocument.ref);
+      removal.count += 1;
+    }
+  };
+
+  const transactionResult = await db.runTransaction(async transaction => {
+    // Firestore may retry the callback after a contention conflict. Keep all
+    // cleanup bookkeeping local to this attempt so an aborted attempt cannot
+    // delete files or inflate the reported count after the committed retry.
+    const removal = { files: [], count: 0 };
     const snapshot = await transaction.get(stateRef);
     const state = snapshot.exists ? snapshot.data() || {} : null;
     if (!state || !Array.isArray(state.projects) || !Number.isInteger(state.revision) || state.revision < 0) {
@@ -450,6 +510,18 @@ async function removeProjectAcceptanceResultIteration({ db, actor, input, now = 
       index === projectIndex ? project : candidate
     ));
     const revision = state.revision + 1;
+    const legacyResults = db.collection(ACCEPTANCE_RESULT_COLLECTION);
+    const legacyQuery = typeof legacyResults.where === "function"
+      ? legacyResults.where("projectId", "==", normalized.projectId)
+      : null;
+    await removeMatchingResults(transaction, legacyQuery, removal);
+    {
+      const v2Results = db.doc(projectDocumentPath(normalized.projectId)).collection("results");
+      const v2Query = typeof v2Results.where === "function"
+        ? v2Results.where("projectId", "==", normalized.projectId)
+        : null;
+      await removeMatchingResults(transaction, v2Query, removal);
+    }
     transaction.set(stateRef, {
       ...state,
       projects,
@@ -468,8 +540,23 @@ async function removeProjectAcceptanceResultIteration({ db, actor, input, now = 
         updatedBy: String(actor?.uid || ""),
       }, { merge: true });
     }
-    return { ok: true, project, revision, iterationId: normalized.iterationId };
+    return {
+      ok: true,
+      project,
+      revision,
+      iterationId: normalized.iterationId,
+      removedResultFiles: removal.files,
+      removedResultCount: removal.count,
+    };
   });
+  const { removedResultFiles = [], ...result } = transactionResult || {};
+  const cleanup = removedResultFiles.length
+    ? await deleteAcceptanceResultFiles(bucket, removedResultFiles)
+    : { pending: [] };
+  return {
+    ...result,
+    cleanupPendingCount: cleanup.pending.length,
+  };
 }
 
 async function createProjectAcceptanceResultUploadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
@@ -549,14 +636,44 @@ function publicResult(data = {}) {
 }
 
 async function deleteAcceptanceResultFiles(bucket, files = []) {
-  if (!bucket?.file) return;
+  const report = { attempted: files.length, deleted: 0, pending: [] };
+  if (!bucket?.file) {
+    report.pending = files.map(file => ({
+      storagePath: String(file?.storagePath || ""),
+      generation: String(file?.generation || ""),
+      reason: "storage-unavailable",
+    }));
+    return report;
+  }
   await Promise.all(files.map(async file => {
-    try {
-      await bucket.file(file.storagePath).delete({ ifGenerationMatch: String(file.generation || "") });
-    } catch (error) {
-      if (Number(error?.code) !== 404) return;
+    const storagePath = String(file?.storagePath || "").trim();
+    const generation = String(file?.generation || "");
+    for (let attempt = 1; attempt <= STORAGE_CLEANUP_MAX_ATTEMPTS; attempt += 1) {
+      try {
+        await bucket.file(storagePath).delete({ ifGenerationMatch: generation });
+        report.deleted += 1;
+        return;
+      } catch (error) {
+        if (Number(error?.code) === 404) {
+          // The object is already gone, so cleanup is complete.
+          report.deleted += 1;
+          return;
+        }
+        if (!isRetryableStorageCleanupError(error) || attempt === STORAGE_CLEANUP_MAX_ATTEMPTS) {
+          report.pending.push({ storagePath, generation, reason: String(error?.code || "storage-delete-failed") });
+          return;
+        }
+        await delayStorageCleanupRetry();
+      }
     }
   }));
+  if (report.pending.length) {
+    console.warn("Acceptance result Storage cleanup pending", {
+      count: report.pending.length,
+      paths: report.pending.map(file => file.storagePath),
+    });
+  }
+  return report;
 }
 
 async function saveProjectAcceptanceResult({ db, bucket, actor, input, now = Timestamp.now() }) {

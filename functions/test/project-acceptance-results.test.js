@@ -28,7 +28,33 @@ class TestRef {
   }
 
   collection(name) {
-    return { doc: id => new TestRef(this.db, `${this.path}/${name}/${id}`) };
+    return {
+      doc: id => new TestRef(this.db, `${this.path}/${name}/${id}`),
+      where: (field, operator, value) => new TestQuery(this.db, `${this.path}/${name}`, field, operator, value),
+    };
+  }
+}
+
+class TestQuery {
+  constructor(db, collectionPath, field, operator, value) {
+    this.db = db;
+    this.collectionPath = collectionPath;
+    this.field = field;
+    this.operator = operator;
+    this.value = value;
+  }
+
+  async get() {
+    assert.equal(this.operator, "==");
+    const prefix = `${this.collectionPath}/`;
+    const docs = [...this.db.docs.entries()]
+      .filter(([path, data]) => path.startsWith(prefix) && !path.slice(prefix.length).includes("/") && data?.[this.field] === this.value)
+      .map(([path, data]) => ({
+        id: path.slice(prefix.length),
+        ref: new TestRef(this.db, path),
+        data: () => data,
+      }));
+    return { docs };
   }
 }
 
@@ -65,13 +91,14 @@ class TestDb {
   collection(name) {
     return {
       doc: id => new TestRef(this, `${name}/${id}`),
+      where: (field, operator, value) => new TestQuery(this, name, field, operator, value),
     };
   }
 
   async runTransaction(worker) {
     const writes = [];
     const transaction = {
-      get: async ref => ({
+      get: async ref => ref instanceof TestQuery ? ref.get() : ({
         exists: ref.path === "dlegal/app_state" ? true : this.docs.has(ref.path),
         data: () => {
           if (ref.path !== "dlegal/app_state") return this.docs.get(ref.path);
@@ -92,6 +119,28 @@ class TestDb {
       else this.docs.set(write.ref.path, write.data);
     });
     return result;
+  }
+}
+
+class RetryingTestDb extends TestDb {
+  constructor(options) {
+    super(options);
+    this.transactionAttempts = 0;
+  }
+
+  async runTransaction(worker) {
+    this.transactionAttempts += 1;
+    try {
+      return await super.runTransaction(async transaction => {
+        const result = await worker(transaction);
+        if (this.transactionAttempts === 1) throw new Error("simulated transaction retry");
+        return result;
+      });
+    } catch (error) {
+      if (this.transactionAttempts !== 1) throw error;
+      this.transactionAttempts += 1;
+      return super.runTransaction(worker);
+    }
   }
 }
 
@@ -280,6 +329,148 @@ test("removing an archived procedure adjustment persists the slot removal before
   });
   assert.equal(created.iterationId, "amendment_4", "Đợt mới phải dùng mã nội bộ mới sau khi xóa.");
   assert.deepEqual(created.project.step_1_iterations, ["initial", "amendment_1", "amendment_4"]);
+});
+
+test("removing a procedure adjustment deletes its result document and Storage files", async () => {
+  const storagePath = expectedAcceptanceResultStoragePath(
+    "D2503",
+    "procedure-1-amendment_3",
+    "file-1",
+  );
+  const db = new TestDb({
+    outerProjects: [{
+      id: "D2503",
+      workflowStepIds: [1],
+      step_1_iterations: ["initial", "amendment_3"],
+      step_1_active_iteration: "amendment_3",
+    }],
+    documents: {
+      [`dlegal_project_acceptance_results/${acceptanceResultId("D2503", "procedure-1-amendment_3")}`]: {
+        id: acceptanceResultId("D2503", "procedure-1-amendment_3"),
+        projectId: "D2503",
+        itemId: "procedure-1-amendment_3",
+        files: [
+          { id: "file-1", storagePath, generation: "7" },
+          { id: "forged", storagePath: "private/projects/other/secret", generation: "8" },
+        ],
+      },
+    },
+  });
+  const deleted = [];
+  const bucket = {
+    file(path) {
+      return {
+        async delete(options) {
+          deleted.push({ path, options });
+        },
+      };
+    },
+  };
+
+  const result = await removeProjectAcceptanceResultIteration({
+    db,
+    bucket,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1, iterationId: "amendment_3" },
+  });
+
+  assert.equal(result.removedResultCount, 1);
+  assert.equal(db.docs.has(`dlegal_project_acceptance_results/${acceptanceResultId("D2503", "procedure-1-amendment_3")}`), false);
+  assert.deepEqual(deleted, [{ path: storagePath, options: { ifGenerationMatch: "7" } }]);
+});
+
+test("procedure adjustment cleanup remains exact when Firestore retries the transaction", async () => {
+  const storagePath = expectedAcceptanceResultStoragePath(
+    "D2503",
+    "procedure-1-amendment_3",
+    "file-1",
+  );
+  const db = new RetryingTestDb({
+    outerProjects: [{
+      id: "D2503",
+      workflowStepIds: [1],
+      step_1_iterations: ["initial", "amendment_3"],
+      step_1_active_iteration: "amendment_3",
+    }],
+    documents: {
+      [`dlegal_project_acceptance_results/${acceptanceResultId("D2503", "procedure-1-amendment_3")}`]: {
+        id: acceptanceResultId("D2503", "procedure-1-amendment_3"),
+        projectId: "D2503",
+        itemId: "procedure-1-amendment_3",
+        files: [{ id: "file-1", storagePath, generation: "7" }],
+      },
+    },
+  });
+  const deleted = [];
+  const bucket = {
+    file(path) {
+      return {
+        async delete(options) {
+          deleted.push({ path, options });
+        },
+      };
+    },
+  };
+
+  const result = await removeProjectAcceptanceResultIteration({
+    db,
+    bucket,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1, iterationId: "amendment_3" },
+  });
+
+  assert.equal(db.transactionAttempts, 2);
+  assert.equal(result.removedResultCount, 1);
+  assert.deepEqual(deleted, [{ path: storagePath, options: { ifGenerationMatch: "7" } }]);
+});
+
+test("procedure adjustment Storage cleanup retries transient failures and reports pending files", async () => {
+  const storagePath = expectedAcceptanceResultStoragePath(
+    "D2503",
+    "procedure-1-amendment_3",
+    "file-1",
+  );
+  const db = new TestDb({
+    outerProjects: [{
+      id: "D2503",
+      workflowStepIds: [1],
+      step_1_iterations: ["initial", "amendment_3"],
+      step_1_active_iteration: "amendment_3",
+    }],
+    documents: {
+      [`dlegal_project_acceptance_results/${acceptanceResultId("D2503", "procedure-1-amendment_3")}`]: {
+        id: acceptanceResultId("D2503", "procedure-1-amendment_3"),
+        projectId: "D2503",
+        itemId: "procedure-1-amendment_3",
+        files: [{ id: "file-1", storagePath, generation: "7" }],
+      },
+    },
+  });
+  let attempts = 0;
+  const bucket = {
+    file() {
+      return {
+        async delete() {
+          attempts += 1;
+          if (attempts === 1) {
+            const error = new Error("temporarily unavailable");
+            error.code = 503;
+            throw error;
+          }
+        },
+      };
+    },
+  };
+
+  const result = await removeProjectAcceptanceResultIteration({
+    db,
+    bucket,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1, iterationId: "amendment_3" },
+  });
+
+  assert.equal(attempts, 2);
+  assert.equal(result.cleanupPendingCount, 0);
 });
 
 test("procedure adjustment transaction rejects a workspace permission revoked after caller loading", async () => {

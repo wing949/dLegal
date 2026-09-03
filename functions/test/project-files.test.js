@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const {
   DOWNLOAD_TTL_MS,
-  createWorkItemDownloadUrl,
+  createWorkItemDownloadUrl: createWorkItemDownloadUrlRecord,
   encodeRfc5987,
   expectedWorkItemStoragePath,
   finalizeWorkItemUpload,
@@ -13,6 +13,13 @@ const {
   normalizeStorageProjectId,
 } = require("../src/project-files");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
+
+function createWorkItemDownloadUrl(input) {
+  return createWorkItemDownloadUrlRecord({
+    actor: { uid: "owner-1", role: "owner", permissions: ["workspace.access"] },
+    ...input,
+  });
+}
 
 function fakeDb(record, options = {}) {
   const projectId = String(options.projectId || record?.projectId || "project-1");
@@ -341,6 +348,23 @@ test("RPC xác nhận upload xóa token lâu dài và khóa object bằng precon
   assert.equal(bucket.calls.setMetadata[0].patch.metadata.firebaseStorageDownloadTokens, null);
   assert.equal(bucket.state.metadata.finalized, "true");
   assert.equal("firebaseStorageDownloadTokens" in bucket.state.metadata, false);
+});
+
+test("ký URL tải tệp bắt buộc actor có quyền workspace", async () => {
+  const input = {
+    workItemId: "work-item-1",
+    recordType: "revision",
+    recordId: "revision-1",
+    fileId: "file-1",
+  };
+  await assert.rejects(
+    createWorkItemDownloadUrlRecord({
+      db: fakeDb({ projectId: "project-1", files: [] }),
+      bucket: fakeBucket("unused", {}),
+      input,
+    }),
+    /không có quyền xem tệp đầu việc/i,
+  );
 });
 
 test("Chuyên viên theo dự án được xác nhận tệp của đầu việc được giao", async () => {

@@ -39,12 +39,12 @@
         return false;
     }
 
-    function canManageSchedule() {
-        return global.canManageProjectSchedule?.() === true;
+    function canManageSchedule(projectId = '') {
+        return global.canManageProjectSchedule?.(projectId) === true;
     }
 
-    function requireScheduleManageAccess() {
-        if (canManageSchedule()) return true;
+    function requireScheduleManageAccess(projectId = '') {
+        if (canManageSchedule(projectId)) return true;
         global.alert('Bạn không có quyền sửa hoặc chấp nhận kế hoạch tiến độ.');
         return false;
     }
@@ -467,7 +467,37 @@
 
         const ganttDayCount = ganttPeriods.length;
         const ganttTodayVisible = today >= ganttRangeStart && today <= ganttRangeEnd;
-        const ganttTodayOffset = ((diffDays(ganttRangeStart, today) + 0.5) / ganttTimelineDaySpan) * 100;
+        const ganttDatePercent = date => {
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return 0;
+            if (date <= ganttRangeStart) return 0;
+            const rangeEndExclusive = addDays(ganttRangeEnd, 1);
+            if (date >= rangeEndExclusive) return 100;
+            // Treat each period as a half-open interval [start, end + 1 day).
+            // This keeps a day-scale "today" marker centered in the current day
+            // instead of falling into the following column at noon.
+            const periodIndex = ganttPeriods.findIndex(period => date < addDays(period.end, 1));
+            if (periodIndex < 0) return 100;
+            const period = ganttPeriods[periodIndex];
+            const periodSpan = Math.max(1, diffDays(period.start, addDays(period.end, 1)));
+            const offset = Math.max(0, Math.min(periodSpan, (date.getTime() - period.start.getTime()) / DAY_MS));
+            return clampPercent(((periodIndex + (offset / periodSpan)) / ganttPeriods.length) * 100);
+        };
+        const ganttBarCoordinates = (start, finish) => {
+            if (!(start instanceof Date) || !(finish instanceof Date) || finish < start) {
+                return { left: 0, width: 0, visible: false };
+            }
+            const clippedStart = start < ganttRangeStart ? ganttRangeStart : start;
+            const clippedFinish = finish > ganttRangeEnd ? ganttRangeEnd : finish;
+            if (clippedFinish < clippedStart) return { left: 0, width: 0, visible: false };
+            const left = ganttDatePercent(clippedStart);
+            const end = ganttDatePercent(addDays(clippedFinish, 1));
+            return {
+                left,
+                width: Math.max(1.5, Math.min(100 - left, end - left)),
+                visible: true,
+            };
+        };
+        const ganttTodayOffset = ganttDatePercent(new Date(today.getTime() + (DAY_MS / 2)));
 
         const ganttMonthGroups = scale === 'month'
             ? ganttPeriods.reduce((groups, period) => {
@@ -519,35 +549,37 @@
                 : '';
 
             // Baseline coordinates
-            let bLeft = 0, bWidth = 0, bDays = 0, bStart = null, bFinish = null;
+            let bLeft = 0, bWidth = 0, bDays = 0, bStart = null, bFinish = null, bVisible = false;
             if (baselineTask?.plannedStart && baselineTask?.plannedFinish) {
                 bStart = parseLocalDate(baselineTask.plannedStart);
                 bFinish = parseLocalDate(baselineTask.plannedFinish);
                 if (bStart && bFinish) {
-                    bLeft = clampPercent((diffDays(ganttRangeStart, bStart) / ganttTimelineDaySpan) * 100);
-                    const rawW = (Math.max(1, diffDays(bStart, addDays(bFinish, 1))) / ganttTimelineDaySpan) * 100;
-                    bWidth = Math.max(1.5, Math.min(100 - bLeft, rawW));
+                    const coordinates = ganttBarCoordinates(bStart, bFinish);
+                    bLeft = coordinates.left;
+                    bWidth = coordinates.width;
+                    bVisible = coordinates.visible;
                     bDays = Math.max(1, Number(baselineTask.durationWorkingDays) || diffDays(bStart, bFinish) + 1);
                 }
             }
 
             // Revision coordinates
-            let rLeft = 0, rWidth = 0, rDays = 0, rStart = null, rFinish = null;
+            let rLeft = 0, rWidth = 0, rDays = 0, rStart = null, rFinish = null, rVisible = false;
             if (revisionTask?.plannedStart && revisionTask?.plannedFinish) {
                 rStart = parseLocalDate(revisionTask.plannedStart);
                 rFinish = parseLocalDate(revisionTask.plannedFinish);
                 if (rStart && rFinish) {
-                    rLeft = clampPercent((diffDays(ganttRangeStart, rStart) / ganttTimelineDaySpan) * 100);
-                    const rawW = (Math.max(1, diffDays(rStart, addDays(rFinish, 1))) / ganttTimelineDaySpan) * 100;
-                    rWidth = Math.max(1.5, Math.min(100 - rLeft, rawW));
+                    const coordinates = ganttBarCoordinates(rStart, rFinish);
+                    rLeft = coordinates.left;
+                    rWidth = coordinates.width;
+                    rVisible = coordinates.visible;
                     rDays = Math.max(1, Number(revisionTask.durationWorkingDays) || diffDays(rStart, rFinish) + 1);
                 }
             }
 
             return {
                 taskId, index, taskName, changed, actual, actualText, canClearActual, changeBadge,
-                baselineTask, bStart, bFinish, bLeft, bWidth, bDays,
-                revisionTask, rStart, rFinish, rLeft, rWidth, rDays
+                baselineTask, bStart, bFinish, bLeft, bWidth, bDays, bVisible,
+                revisionTask, rStart, rFinish, rLeft, rWidth, rDays, rVisible
             };
         });
 
@@ -651,7 +683,7 @@
                         return `
                             <div class="plan-comparison-dual-bar-row">
                                 <div class="plan-comparison-bar-lane is-baseline">
-                                    ${r.bStart ? `
+                                    ${r.bStart && r.bVisible ? `
                                         <div class="tracker-chart-gantt-bar is-baseline" data-plan-version="${baseline.version}" style="--left:${r.bLeft.toFixed(4)}%;--width:${r.bWidth.toFixed(4)}%;--fill:100%;" title="${escapeHtml(baselineTitle)}" aria-label="${escapeHtml(baselineTitle)}">
                                             <i aria-hidden="true"></i>
                                             <span>${escapeHtml(uiText('projectWorkflow.plan.versionOriginal', 'KH gốc'))} (${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${r.bDays} ngày làm việc`, { count: r.bDays }))})</span>
@@ -659,7 +691,7 @@
                                     ` : '<span class="plan-comparison-missing">—</span>'}
                                 </div>
                                 <div class="plan-comparison-bar-lane is-revision">
-                                    ${activeRevision ? (r.rStart ? `
+                                    ${activeRevision ? (r.rStart && r.rVisible ? `
                                         <div class="tracker-chart-gantt-bar is-revision ${r.changed ? 'is-changed' : ''}" data-plan-version="${activeRevision.version}" style="--left:${r.rLeft.toFixed(4)}%;--width:${r.rWidth.toFixed(4)}%;--fill:100%;" title="${escapeHtml(revisionTitle)}" aria-label="${escapeHtml(revisionTitle)}">
                                             <i aria-hidden="true"></i>
                                             <span>${escapeHtml(activeRevisionName)} (${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${r.rDays} ngày làm việc`, { count: r.rDays }))})</span>
@@ -743,7 +775,7 @@
     }
 
     async function createTemplateProposal(project, Engine) {
-        if (!requireScheduleManageAccess()) return;
+        if (!requireScheduleManageAccess(project.id)) return;
         const Template = global.DLegalScheduleTemplate;
         const loadTemplate = global.dLegalCloudStore?.getDefaultScheduleTemplate;
         if (!Template?.instantiateScheduleTemplate || typeof loadTemplate !== 'function') {
@@ -782,7 +814,7 @@
     }
 
     function createForecastAdjustmentProposal(project, latestPlan, schedule) {
-        if (!requireScheduleManageAccess()) return;
+        if (!requireScheduleManageAccess(project.id)) return;
         const proposedSchedule = serialiseScheduleForProposal(schedule, true);
         const changes = proposalChanges(latestPlan, proposedSchedule);
         if (!changes.length) return;
@@ -802,7 +834,7 @@
     }
 
     async function acceptProposal(project, proposalId) {
-        if (!requireScheduleManageAccess()) return;
+        if (!requireScheduleManageAccess(project.id)) return;
         const proposal = (project.schedule?.proposals || []).find(item => String(item?.id) === String(proposalId) && item?.status === 'draft');
         if (!proposal?.proposedSchedule?.tasks?.length) return;
         const versionIntent = await global.showProjectScheduleVersionDialog?.(project, {
@@ -856,7 +888,7 @@
     }
 
     function discardProposal(project, proposalId) {
-        if (!requireScheduleManageAccess()) return;
+        if (!requireScheduleManageAccess(project.id)) return;
         project.schedule = project.schedule || {};
         project.schedule.proposals = (project.schedule.proposals || []).filter(item => String(item?.id) !== String(proposalId));
         global.saveProjectsState?.();
@@ -921,7 +953,7 @@
     }
 
     function commitPlan(project, Engine, reasonOverride) {
-        if (!requireScheduleManageAccess()) return null;
+        if (!requireScheduleManageAccess(project.id)) return null;
         const currentPlans = legacyPlans(project);
         const version = currentPlans.length;
         let reason = version === 0 ? 'Khởi tạo kế hoạch' : String(reasonOverride || '').trim();
@@ -961,7 +993,7 @@
         const { baseline, latestRevision } = projectScheduleComparisonPlans(project, plans);
         const latest = latestRevision || baseline;
         const draft = hasDraft(project);
-        const editable = canManageSchedule();
+        const editable = canManageSchedule(project.id);
         const workflowManaged = typeof global.saveStepScheduleDraft === 'function';
         const hasWorkItemPlan = Number(project.schedule?.workItemScheduleRevision || 0) > 0;
         const allActual = completedFinish(project, schedule.tasks);
@@ -1067,7 +1099,7 @@
         });
 
         host.querySelector('[data-plan-action="discard"]')?.addEventListener('click', () => {
-            if (!requireScheduleManageAccess()) return;
+            if (!requireScheduleManageAccess(project.id)) return;
             project.schedule = project.schedule || {};
             project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {}, workItemTargets: {}, adjustingSteps: {} };
             global.selectProject?.(project.id);
@@ -1079,7 +1111,7 @@
             void createTemplateProposal(project, Engine);
         });
         host.querySelector('[data-plan-action="manual-plan"]')?.addEventListener('click', () => {
-            if (!requireScheduleManageAccess()) return;
+            if (!requireScheduleManageAccess(project.id)) return;
             project.schedule = project.schedule || {};
             project.schedule.planningChoice = 'manual';
             global.saveProjectsState?.();

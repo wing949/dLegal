@@ -189,7 +189,7 @@ function snapToProjectWorkingDay(project, date, direction = 1) {
     let cursor = new Date(date);
     const customHolidays = getProjectCalendarHolidayDates(project);
     let iterations = 0;
-    while (isProjectNonWorkingDay(project, cursor, customHolidays) && iterations < 30) {
+    while (isProjectNonWorkingDay(project, cursor, customHolidays) && iterations < 3660) {
         cursor = addCalendarDays(cursor, direction >= 0 ? 1 : -1);
         iterations += 1;
     }
@@ -1697,6 +1697,10 @@ function openProjectEditModal(projId) {
     const modal = document.createElement('div');
     modal.id = 'projectEditModal';
     modal.className = 'project-edit-modal';
+    const projectArchived = isProjectArchived(project);
+    const archivedMediaDisabled = projectArchived
+        ? ` disabled title="${escapeHtml('Khôi phục dự án trước khi thay logo hoặc ảnh phối cảnh.')}"`
+        : '';
     const industrialParkPlaceholder = escapeHtml(projectWorkflowStaticText('Chọn tên chuẩn hoặc nhập mới để gửi duyệt'));
     modal.innerHTML = `
         <form class="project-edit-dialog" data-project-edit-form aria-modal="true" aria-labelledby="projectEditTitle">
@@ -1767,7 +1771,7 @@ function openProjectEditModal(projId) {
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Thay đổi / Bổ sung ảnh logo</span>
                     <span class="tracker-file-input-control">
-                        <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Chọn ảnh logo dự án" data-project-image-file-input>
+                        <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Chọn ảnh logo dự án" data-project-image-file-input${archivedMediaDisabled}>
                         <span class="tracker-file-input-surface" aria-hidden="true">
                             <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.choose', 'Chọn tệp'))}</span>
                             <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
@@ -1778,7 +1782,7 @@ function openProjectEditModal(projId) {
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Bổ sung ảnh phối cảnh</span>
                     <span class="tracker-file-input-control">
-                        <input type="file" name="renderings" accept="image/png,image/jpeg" multiple aria-label="Chọn ảnh phối cảnh dự án" data-project-image-file-input>
+                        <input type="file" name="renderings" accept="image/png,image/jpeg" multiple aria-label="Chọn ảnh phối cảnh dự án" data-project-image-file-input${archivedMediaDisabled}>
                         <span class="tracker-file-input-surface" aria-hidden="true">
                             <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.chooseMultiple', 'Chọn các tệp'))}</span>
                             <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
@@ -3174,7 +3178,15 @@ async function handleDeleteProjectAcceptanceResultAmendment(projectId, stepId, i
         if (typeof trackerDashboardScope !== 'undefined' && trackerDashboardScope === 'completed') {
             renderTrackerCompletedWorkspace(getTrackerLifecycleProjects(projects));
         }
-        showProjectWorkflowToast(`Đã xóa ${label}.`, 'info');
+        const cleanupPendingCount = Number(mutation.cleanupPendingCount || 0);
+        if (cleanupPendingCount > 0) {
+            showProjectWorkflowToast(
+                `Đã xóa ${label}; ${cleanupPendingCount} tệp kết quả chưa thể dọn khỏi Storage. Hệ thống sẽ ghi nhận để xử lý lại.`,
+                'warning',
+            );
+        } else {
+            showProjectWorkflowToast(`Đã xóa ${label}.`, 'info');
+        }
     } catch (error) {
         showProjectWorkflowToast(error?.message || 'Không thể xóa đợt điều chỉnh. Vui lòng thử lại.', 'error');
     }
@@ -9571,11 +9583,30 @@ function closeProjectWorkflowStepsModal() {
     document.body.classList.remove('project-workflow-steps-modal-open');
 }
 
-function saveProjectWorkflowSteps() {
+async function flushProjectWorkflowStepsChanges(project, snapshot) {
+    saveProjectsState();
+    if (typeof window.flushDLegalProjectChanges !== 'function') return true;
+    try {
+        const result = await window.flushDLegalProjectChanges();
+        if (result && !result.ok) {
+            restoreProjectEditSnapshot(project, snapshot);
+            showProjectWorkflowToast(result.error?.message || 'Không thể lưu tùy chỉnh thủ tục. Vui lòng thử lại.', 'error');
+            return false;
+        }
+        return true;
+    } catch (error) {
+        restoreProjectEditSnapshot(project, snapshot);
+        showProjectWorkflowToast(error?.message || 'Không thể lưu tùy chỉnh thủ tục. Vui lòng thử lại.', 'error');
+        return false;
+    }
+}
+
+async function saveProjectWorkflowSteps() {
     const modal = document.getElementById('projectWorkflowStepsModal');
     if (!modal || modal.hidden || !canConfigureProjectWorkflow(modal.dataset.projectId)) return;
     const project = projects.find(item => String(item.id) === String(modal.dataset.projectId));
     if (!project) return;
+    const projectSnapshot = cloneProjectEditSnapshot(project);
     const activeTabId = modal.dataset.activeTab === 'initial' ? 'initial' : 'amendment';
     const selectedStepIds = getProjectWorkflowStepsModalSelectedStepIds(modal, activeTabId);
 
@@ -9588,7 +9619,7 @@ function saveProjectWorkflowSteps() {
         }
 
         const fallbackStepId = getProjectWorkflowFallbackStepId(project, currentActiveStepId);
-        saveProjectsState();
+        if (!await flushProjectWorkflowStepsChanges(project, projectSnapshot)) return;
         closeProjectWorkflowStepsModal();
         selectProject(project.id, { stepId: fallbackStepId });
         showProjectWorkflowToast(`Đã cập nhật ${result.stepIds.length} thủ tục cấp mới cho dự án.`, 'success');
@@ -9609,7 +9640,7 @@ function saveProjectWorkflowSteps() {
         addedCount++;
     });
 
-    saveProjectsState();
+    if (!await flushProjectWorkflowStepsChanges(project, projectSnapshot)) return;
     closeProjectWorkflowStepsModal();
     const firstSelectedStepId = selectedStepIds[0];
     selectProject(project.id, { stepId: firstSelectedStepId });

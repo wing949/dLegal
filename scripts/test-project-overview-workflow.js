@@ -4268,6 +4268,95 @@ async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
     assert.equal(invalidTargetResult.replacedStates[1].item, '', 'Item sai phải được dọn khỏi URL.');
 }
 
+function testAudit20260903RegressionContracts() {
+    const tracker = readUtf8('assets/js/tracker.js');
+    const schedule = readUtf8('assets/js/schedule-manager.js');
+    const projectFiles = readUtf8('functions/src/project-files.js');
+    const authRpc = readUtf8('api/auth-rpc.js');
+    const acceptance = readUtf8('functions/src/project-acceptance-results.js');
+
+    assert.match(
+        authRpc,
+        /createWorkItemDownloadUrl\(\{[\s\S]*?actor,[\s\S]*?input: data/,
+        'RPC tải tệp phải truyền actor vào lớp kiểm tra quyền.',
+    );
+    assert.match(
+        projectFiles,
+        /async function createWorkItemDownloadUrl\(\{ db, bucket, actor, input/,
+        'Lớp ký URL tải tệp phải nhận actor tường minh.',
+    );
+    assert.match(
+        projectFiles,
+        /assertPermission\(actor, PERMISSIONS\.WORKSPACE_ACCESS/,
+        'Lớp ký URL tải tệp phải kiểm tra quyền workspace trước khi đọc Storage.',
+    );
+    assert.match(
+        tracker,
+        /async function flushProjectWorkflowStepsChanges\([\s\S]*?await window\.flushDLegalProjectChanges\(\)/,
+        'Lưu tùy chỉnh thủ tục phải flush đồng bộ trước khi đóng modal.',
+    );
+    assert.match(
+        tracker,
+        /async function saveProjectWorkflowSteps\(\)[\s\S]*?await flushProjectWorkflowStepsChanges\(/,
+        'Lưu tùy chỉnh thủ tục phải chờ helper đồng bộ trước khi đóng modal.',
+    );
+    assert.match(
+        schedule,
+        /function canManageSchedule\(projectId = ''\)[\s\S]*?canManageProjectSchedule\?\.\(projectId\)/,
+        'Kiểm tra quyền Gantt phải truyền projectId theo ngữ cảnh.',
+    );
+    assert.match(
+        schedule,
+        /(?:function ganttDatePercent\(|const ganttDatePercent\s*=)/,
+        'Gantt phải có hàm tọa độ dùng chung để clip theo vùng hiển thị và scale.',
+    );
+    assert.match(
+        schedule,
+        /scale === 'month'[\s\S]*?ganttDatePercent\(/,
+        'Scale tháng phải dùng tọa độ theo cột tháng thay vì phần trăm số ngày thuần túy.',
+    );
+    assert.match(
+        schedule,
+        /ganttPeriods\.findIndex\(period => date < addDays\(period\.end, 1\)\)/,
+        'Đường đánh dấu hôm nay phải nằm đúng cột ngày hiện tại ở mọi thang đo.',
+    );
+    assert.match(
+        tracker,
+        /input type="file" name="logo"[\s\S]*?\$\{archivedMediaDisabled\}/,
+        'Modal sửa dự án archived phải vô hiệu hóa input logo ngay khi render.',
+    );
+    assert.match(
+        tracker,
+        /input type="file" name="renderings"[\s\S]*?\$\{archivedMediaDisabled\}/,
+        'Modal sửa dự án archived phải vô hiệu hóa input phối cảnh ngay khi render.',
+    );
+    assert.match(
+        tracker,
+        /while \(isProjectNonWorkingDay\(project, cursor, customHolidays\) && iterations < 3660\)/,
+        'Client phải dùng cùng ngưỡng tìm ngày làm việc với backend.',
+    );
+    assert.match(
+        acceptance,
+        /removeProjectAcceptanceResultIteration\(\{ db, bucket, actor, input/,
+        'Xóa đợt điều chỉnh phải nhận bucket để dọn tệp kết quả liên quan.',
+    );
+    assert.match(
+        acceptance,
+        /deleteAcceptanceResultFiles\(/,
+        'Xóa đợt điều chỉnh phải dọn các tệp kết quả mồ côi.',
+    );
+    assert.match(
+        acceptance,
+        /STORAGE_CLEANUP_MAX_ATTEMPTS = 3/,
+        'Dọn Storage phải có số lần thử lại hữu hạn để không âm thầm bỏ sót lỗi tạm thời.',
+    );
+    assert.match(
+        tracker,
+        /cleanupPendingCount[\s\S]*?chưa thể dọn khỏi Storage/,
+        'UI phải cảnh báo khi document đã xóa nhưng tệp Storage còn chờ dọn.',
+    );
+}
+
 function testDeadlineNavigationPreservesDraft() {
     const { context, project, elements } = createTrackerContext();
     elements.set('trackerProjectDetailView', {
@@ -6097,6 +6186,7 @@ async function run() {
     testChartUpcomingDatePresentationContract();
     testConfirmedPlanRegressionContracts();
     testAuditRemainingIssueContracts();
+    testAudit20260903RegressionContracts();
     await testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior();
     testDeadlineNavigationPreservesDraft();
     testCompletedDashboardChartLifecycleIsolation();

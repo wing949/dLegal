@@ -167,6 +167,7 @@ async function run() {
   assert.equal(signed.url, "https://storage.example/signed");
   assert.equal(download.calls[0].type, "loadCaller", "Phải xác thực member active trước khi ký URL");
   assert.equal(download.calls[1].type, "sign");
+  assert.equal(download.calls[1].input.actor.uid, "owner-1", "Lớp ký URL phải nhận actor đã xác thực.");
   assert.deepEqual(download.calls[1].input.input, downloadInput);
   assert.equal(download.calls[2].action, "project_file.download_url_issue");
 
