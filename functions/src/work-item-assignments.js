@@ -167,6 +167,8 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
     });
     const assignees = Object.fromEntries(selected.map(member => [member.uid, member.displayName]));
     const first = selected[0] || { uid: "", displayName: "" };
+    const assigneeUids = selected.map(member => member.uid);
+    const assigneeNames = selected.map(member => member.displayName);
     if (!snapshot.exists) {
       if (normalized.expectedStateRevision !== 0) {
         fail("failed-precondition", "Đầu việc đã thay đổi trên thiết bị khác.");
@@ -182,6 +184,8 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
         assigneeUid: first.uid,
         assigneeName: first.displayName,
         assignees,
+        assigneeUids,
+        assigneeNames,
         legacyAssigneeLabel: normalized.legacyAssigneeLabel,
         legacyComment: normalized.legacyComment,
         isAutoLinked: false,
@@ -240,6 +244,8 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
       assigneeUid: first.uid,
       assigneeName: first.displayName,
       assignees,
+      assigneeUids,
+      assigneeNames,
       legacyAssigneeLabel: normalized.legacyAssigneeLabel,
       stateRevision,
       updatedAt: now,

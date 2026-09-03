@@ -3,6 +3,13 @@
 - Cập nhật: 03/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Tối ưu hóa toàn diện truy vấn và vòng đời listener Tab "Công việc của tôi" (03/09/2026)** (`assets/js/firebase-sync.js`, `assets/js/tracker.js`, `functions/src/work-item-assignments.js`, `firestore.indexes.json`, `firebase.json`, `app.html`, `scripts/test-project-overview-workflow.js`, `scripts/test-ui-state.js`):
+  - Bổ sung `options.assigneeUid` vào `subscribeAllProjectWorkItems()` với truy vấn Firestore có chủ đích: `.where('projectLifecycleStatus', '==', 'active').where('assigneeUid', '==', normalizedAssigneeUid)`.
+  - Cơ chế Graceful Fallback tự phục hồi: nếu truy vấn ném lỗi `failed-precondition` do thiếu composite index collectionGroup trên môi trường hiện tại, hàm tự động bắt lỗi và fallback về query `projectLifecycleStatus == 'active'` cơ bản, không làm gián đoạn UI.
+  - Chuẩn hóa lưu trường `assigneeUids` và `assigneeNames` trên document `workItems` khi tạo và cập nhật phân công trong `functions/src/work-item-assignments.js`.
+  - Khai báo Composite Index cho collectionGroup `workItems` trong `firestore.indexes.json` và cấu hình trong `firebase.json`.
+  - Triệt tiêu rò rỉ và listener thừa: giải phóng listener khi ở Dashboard `portfolio` hoặc `completed`, chỉ kích hoạt listener toàn portfolio khi ở Dashboard scope `mine`.
+  - Bump cache-buster: `firebase-sync.js?v=20260903-02`, `tracker.js?v=20260903-02`.
 - **Tối ưu listener đầu việc, chuẩn hóa quyền projectId và Single Sharp Focus Ring (03/09/2026)** (`assets/js/tracker.js`, `assets/css/10-tracker.css`, `assets/css/50-workflow-theme.css`, `app.html`, `scripts/test-project-overview-workflow.js`, `scripts/test-ui-state.js`):
   - Thu hẹp phạm vi listener đầu việc theo ngữ cảnh: `ensureProjectWorkItemsSubscription(projectId, { scope = 'project' })` chỉ dùng `collectionGroup` toàn portfolio khi ở Dashboard scope `mine`; khi mở chi tiết dự án chỉ lắng nghe đúng `dlegal_project_work_items` của dự án đó, giảm thiểu triệt để số lượng document đọc về client và tránh nghẽn băng thông.
   - Chuẩn hóa truyền `projectId` đích cho các kiểm tra phân quyền và thao tác dự án: `canConfigureProjectWorkflow(project.id)` tại roadmap header, `openProjectWorkflowStepsModal(projId)`, `saveProjectWorkflowSteps(modal.dataset.projectId)`, `requireProjectScheduleManageAccess(projId)`, `toggleProjectWorkItemDeadlineEditMode(projId, stepId)`, `openProjectActions(projId)`, `deleteProject(projId)`, `renderProjectWorkItemScheduleSummary()`.
