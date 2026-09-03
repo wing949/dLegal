@@ -169,8 +169,14 @@
         if (hasUpdate('myWorkProject')) nextState.myWorkProject = cleanValue(updates.myWorkProject, 'all');
         if (hasUpdate('myWorkQuery')) nextState.myWorkQuery = cleanValue(updates.myWorkQuery);
 
-        // Reset project/step when switching tab away from tracker, switching scope to mine, or explicitly clearing project
-        if ((hasUpdate('tab') && updates.tab !== 'tracker') || (hasUpdate('scope') && updates.scope === 'mine') || updates.project === '') {
+        // Reset project/step when switching tab away from tracker, switching to a
+        // dashboard scope without an explicit project, or explicitly clearing it.
+        // A detail link opened from "Công việc của tôi" updates scope and project
+        // together; that project must remain in the URL for reload/share.
+        const switchingToMineDashboard = hasUpdate('scope')
+            && updates.scope === 'mine'
+            && !hasUpdate('project');
+        if ((hasUpdate('tab') && updates.tab !== 'tracker') || switchingToMineDashboard || updates.project === '') {
             nextState.project = '';
             nextState.step = '';
             nextState.item = '';
@@ -213,6 +219,9 @@
             }
         }
 
+        if (nextState.project && nextState.scope !== 'portfolio') {
+            queryParams.set('scope', nextState.scope);
+        }
         if (nextState.drawerTab) queryParams.set('drawerTab', nextState.drawerTab);
         if (nextState.libField && nextState.libField !== 'all') queryParams.set('libField', nextState.libField);
         if (nextState.libType && nextState.libType !== 'all') queryParams.set('libType', nextState.libType);

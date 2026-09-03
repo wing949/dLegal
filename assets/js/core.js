@@ -1032,6 +1032,11 @@
                     restoreTrackerStateFromUrl(nextState);
                 }
             } else if (currentTab === 'tracker' && typeof restoreTrackerStateFromUrl === 'function') {
+                if (typeof window.confirmProjectScheduleDraftNavigation === 'function'
+                    && !window.confirmProjectScheduleDraftNavigation()) {
+                    window.history.forward?.();
+                    return;
+                }
                 restoreTrackerStateFromUrl(nextState);
             }
         });

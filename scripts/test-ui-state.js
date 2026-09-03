@@ -116,6 +116,49 @@ assert.equal(
     '/app'
 );
 
+const mineProjectUrl = buildUiStateUrl(
+    'https://legal.dacvn.top/app/cong-viec-cua-toi',
+    { tab: 'tracker', scope: 'mine', project: 'p_dn_01', step: '4', item: '2', drawerTab: 'revisions' }
+);
+assert.equal(
+    mineProjectUrl,
+    '/app/du-an/p_dn_01/buoc-4/dau-viec-2?scope=mine&drawerTab=revisions',
+    'Chi tiết mở từ Công việc của tôi phải giữ scope mine trong URL.'
+);
+assert.deepEqual(
+    readUiState(mineProjectUrl),
+    {
+        tab: 'tracker',
+        scope: 'mine',
+        project: 'p_dn_01',
+        step: '4',
+        item: '2',
+        drawerTab: 'revisions',
+        libField: 'all',
+        libType: 'all',
+        libQuery: '',
+        myWorkStatus: 'open',
+        myWorkProject: 'all',
+        myWorkQuery: ''
+    },
+    'Reload/chia sẻ chi tiết dự án phải khôi phục đúng scope mine.'
+);
+
+const completedProjectUrl = buildUiStateUrl(
+    'https://legal.dacvn.top/app/du-an-da-thuc-hien',
+    { tab: 'tracker', scope: 'completed', project: 'p_dn_01', step: '4' }
+);
+assert.equal(
+    completedProjectUrl,
+    '/app/du-an/p_dn_01/buoc-4?scope=completed',
+    'Chi tiết mở từ Dự án đã thực hiện phải giữ scope completed trong URL.'
+);
+assert.equal(
+    readUiState(completedProjectUrl).scope,
+    'completed',
+    'Reload/chia sẻ chi tiết dự án đã thực hiện phải khôi phục đúng scope completed.'
+);
+
 const nextUrl = buildUiStateUrl(
     'https://legal.dacvn.top/app?reason=auth-required&continue=%2Fapp',
     { tab: 'library', libField: 'Môi trường', libType: 'all', libQuery: '' }
@@ -185,8 +228,8 @@ const librarySource = fs.readFileSync('assets/js/library.js', 'utf8');
 const coreSource = fs.readFileSync('assets/js/core.js', 'utf8');
 assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải khôi phục tab từ URL.');
 assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
-assert.match(appHtml, /assets\/js\/ui-state[.]js\?v=202608(?:25-01|26-0[1-9])/, 'UI State routing phải tăng phiên bản cache khi triển khai.');
-assert.match(appHtml, /assets\/js\/core[.]js\?v=202608(?:17-03|25-01|26-0[1-9]|28-0[12]|29-0[1-9]|31-0[1-9])/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/ui-state[.]js\?v=(?:202608(?:25-01|26-0[1-9])|20260903-0[1-9])/, 'UI State routing phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/core[.]js\?v=(?:202608(?:17-03|25-01|26-0[1-9]|28-0[12]|29-0[1-9]|31-0[1-9])|20260903-0[1-9])/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=(?:202608(?:26-0[89]|26-1[0-9]|27-0[1-9]|27-1[0-9]|28-0[12]|29-0[1-9]|29-[12][0-9]|31-0[1-9])|20260903-0[1-9])/, 'Tracker slug router phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=202608(?:19-(?:06|07|08)|25-01|26-0[1-9])/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');

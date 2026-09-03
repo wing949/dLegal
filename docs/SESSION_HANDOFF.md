@@ -1450,3 +1450,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cut-over còn bị chặn nếu `DLEGAL_PROJECT_DATA_SPLIT` chưa bật; không thể chuyển `app_state` sang index-only trong khi client vẫn đọc schema v1.
 - Production chưa bật `DLEGAL_PROJECT_DATA_SPLIT`, `DLEGAL_PROJECT_DATA_SPLIT_CUTOVER` hoặc `DLEGAL_PROJECT_DATA_SPLIT_READY`; chỉ dual-write aggregate hiện vẫn giữ nguyên. Không có ghi/xóa dữ liệu Production trong bước này.
 - Regression đã đạt: `npm run test:project-data-split`, `node --test functions/test/projects.test.js`, `npm run test:auth-rpc`, `npm run test:auth-core`, `node scripts/test-project-overview-workflow.js`, `npm run test:firebase-sync`, `npm run test:project-archive`, `npm run test:ui-state`, `npm run test:ui-design`, `npm run test:firestore-rules`, `npm run test:storage-rules`, `npm run check:functions`.
+
+## 124. Bảo vệ deadline draft và deep link theo Scope (03/09/2026)
+
+- `selectProject()` và nút chuyển thủ tục dùng chung guard `confirmProjectScheduleDraftBeforeNavigation()`. Khi đang Sửa lịch có thay đổi chưa lưu, Hủy giữ nguyên thủ tục/chế độ và dữ liệu; Xác nhận bỏ chỉ xóa draft của step cũ rồi mới điều hướng. Chuyển project cũng được bảo vệ, còn thao tác render lại cùng step không hỏi lại.
+- Nút quay lại Dashboard và nhánh Back trình duyệt trong `core.js` đều gọi guard trước khi dọn detail; nếu người dùng Hủy thì URL/lifecycle hiện tại được giữ lại. Khi rời Dashboard thành công, drawer và deadline-edit state cũ được đóng/xóa.
+- `restoreTrackerStateFromUrl()` xác thực step và item theo project trước khi mở drawer. Deep link sai step được chuyển về step hợp lệ gần nhất; deep link item sai được đóng drawer và dọn item. Cả hai trường hợp đều giữ project, scope và hiển thị toast; project không tồn tại tiếp tục dùng luồng dọn URL hiện có.
+- `buildUiStateUrl()` giữ `scope=mine` hoặc `scope=completed` trên URL chi tiết dự án. Chỉ khi chuyển sang dashboard scope mà không có project tường minh mới xóa project khỏi URL, nên reload/chia sẻ từ **Công việc của tôi** hoặc **Dự án đã thực hiện** không mất ngữ cảnh.
+- Cache-buster: `ui-state.js?v=20260903-01`, `core.js?v=20260903-01`, `tracker.js?v=20260903-03`.
+- Kiểm thử đạt: `npm run test:ui-state`, `node scripts/test-project-overview-workflow.js`, `npm run test:firebase-sync`, `npm run test:project-data-split`, `npm run test:ui-design`, `npm run check:functions`, `git diff --check`. Dual-read/cut-over Schema v2 không thay đổi.

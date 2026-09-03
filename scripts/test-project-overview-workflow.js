@@ -4127,6 +4127,15 @@ function testAuditRemainingIssueContracts() {
 
     includes(tracker, 'function discardProjectWorkItemScheduleDraft(', 'Hủy lịch phải dùng helper xóa toàn bộ draft theo project và step.');
     assert.match(tracker, /function cancelStepScheduleAdjustment[\s\S]*window\.confirm/, 'Hủy chỉnh lịch trong drawer phải hỏi xác nhận khi draft dirty.');
+    const myWorkOpenStart = tracker.indexOf('function openTrackerMyWorkItem(');
+    const myWorkOpenEnd = tracker.indexOf('\nfunction getProjectWorkItemScopedKey', myWorkOpenStart);
+    assert.ok(myWorkOpenStart >= 0 && myWorkOpenEnd > myWorkOpenStart, 'Phải tìm được flow mở đầu việc từ Công việc của tôi.');
+    const myWorkOpenFlow = tracker.slice(myWorkOpenStart, myWorkOpenEnd);
+    assert.match(myWorkOpenFlow, /selectProject\(project\.id, \{[\s\S]*stepId: Number\(stepId\)[\s\S]*preserveScope: true/, 'Mở đầu việc từ Công việc của tôi phải đi qua guard chọn project dùng chung.');
+    assert.doesNotMatch(myWorkOpenFlow, /currentActiveProjectId\s*=/, 'Công việc của tôi không được ghi đè context trước khi guard chạy.');
+    assert.match(tracker, /function showProjectDashboard\(options = \{\}\) \{[\s\S]*confirmProjectScheduleDraftNavigation\(\)/, 'Nút quay lại Dashboard phải dùng guard draft chung.');
+    assert.match(tracker, /function confirmProjectScheduleDraftBeforeNavigation\(projectId, stepId\) \{[\s\S]*drawerState\.stepId/, 'Điều hướng phải nhận diện draft khi đang sửa deadline trong drawer.');
+    assert.match(core, /currentTab === 'tracker'[\s\S]*confirmProjectScheduleDraftNavigation\(\)[\s\S]*history\.forward/, 'Back trình duyệt phải giữ nguyên màn hình khi người dùng hủy bỏ draft.');
     assert.match(tracker, /function stopProjectWorkItemScheduleSubscription[\s\S]*scheduleSubscriptionToken/, 'Listener lịch phải có token vòng đời để chặn callback cũ.');
     assert.match(tracker, /if \(isProjectArchived\(targetProject\)\)[\s\S]*stopProjectWorkItemScheduleSubscription\(\)/, 'Chuyển sang archived phải luôn dừng listener lịch hiện tại.');
     includes(tracker, 'replaceUiState', 'Deep link tới project không tồn tại phải dọn project/step/item khỏi URL.');
@@ -4226,6 +4235,137 @@ async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
         type: 'warning'
     }, 'Deep link sai phải có toast giải thích cho người dùng.');
     assert.equal(result.dashboardShown, true, 'Deep link sai phải hiển thị Dashboard sau khi dọn URL.');
+
+    const invalidTargetResult = JSON.parse(vm.runInContext(`(() => {
+        projects = [${JSON.stringify(project)}];
+        const project = projects[0];
+        projectAccessState.phase = 'ready';
+        let replacedStates = [];
+        let drawerOpened = 0;
+        let selected = null;
+        window.DLegalUiState = { replaceUiState(state) { replacedStates.push(state); } };
+        canAccessProjectWorkspace = () => true;
+        selectProject = (projectId, options) => { selected = { projectId, options }; };
+        openProjectWorkItemDrawer = () => { drawerOpened += 1; };
+        closeProjectWorkItemDrawer = () => {};
+        showProjectDashboard = () => {};
+        showProjectWorkflowToast = () => {};
+        const invalidStep = restoreTrackerStateFromUrl({
+            tab: 'tracker', scope: 'portfolio', project: project.id, step: '999', item: '0', drawerTab: 'overview'
+        });
+        const invalidItem = restoreTrackerStateFromUrl({
+            tab: 'tracker', scope: 'portfolio', project: project.id, step: '1', item: '999', drawerTab: 'overview'
+        });
+        return JSON.stringify({ invalidStep, invalidItem, replacedStates, drawerOpened, selected });
+    })()`, context));
+    assert.equal(invalidTargetResult.invalidStep, true, 'Project hợp lệ nhưng step sai vẫn phải khôi phục về detail an toàn.');
+    assert.equal(invalidTargetResult.invalidItem, true, 'Project/step hợp lệ nhưng item sai vẫn phải khôi phục về detail an toàn.');
+    assert.equal(invalidTargetResult.drawerOpened, 0, 'Deep link item sai không được mở drawer giả.');
+    assert.equal(invalidTargetResult.replacedStates.length, 2, 'Mỗi deep link sai phải dọn URL đúng một lần.');
+    assert.equal(invalidTargetResult.replacedStates[0].step, '1', 'Step sai phải được thay bằng step hợp lệ fallback.');
+    assert.equal(invalidTargetResult.replacedStates[0].item, '', 'Step sai phải xóa luôn item phụ thuộc.');
+    assert.equal(invalidTargetResult.replacedStates[1].step, '1', 'Item sai phải giữ step hợp lệ.');
+    assert.equal(invalidTargetResult.replacedStates[1].item, '', 'Item sai phải được dọn khỏi URL.');
+}
+
+function testDeadlineNavigationPreservesDraft() {
+    const { context, project, elements } = createTrackerContext();
+    elements.set('trackerProjectDetailView', {
+        innerHTML: '',
+        classList: { add() {}, remove() {}, contains() { return true; } },
+        querySelector() { return null; }
+    });
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.startDates = { 1: '2026-01-01' };
+        project.schedule = { draft: {
+            startDates: { 1: '2026-01-02' },
+            deadlines: {},
+            stepDurations: {},
+            stepAssignees: {},
+            workItemTargets: {},
+            adjustingSteps: { 1: { isWorkItemBatchEdit: true } }
+        } };
+        projectWorkflowState.isDeadlineMode = true;
+        projectWorkflowState.deadlineModeStepId = 1;
+        currentActiveProjectId = project.id;
+        currentActiveStepId = 1;
+        canAccessProjectWorkspace = () => true;
+        let confirmAnswer = false;
+        let confirmCount = 0;
+        window.confirm = () => { confirmCount += 1; return confirmAnswer; };
+        const cancelled = selectComplianceStep(project.id, 2);
+        const afterCancel = {
+            result: cancelled,
+            step: currentActiveStepId,
+            mode: projectWorkflowState.isDeadlineMode,
+            draft: project.schedule.draft.startDates[1]
+        };
+        confirmAnswer = true;
+        const confirmed = selectComplianceStep(project.id, 2);
+        return JSON.stringify({
+            afterCancel,
+            confirmed,
+            stepAfterConfirm: currentActiveStepId,
+            modeAfterConfirm: projectWorkflowState.isDeadlineMode,
+            draftAfterConfirm: project.schedule.draft.startDates[1],
+            confirmCount
+        });
+    })()`, context));
+    assert.equal(result.afterCancel.result, false, 'Hủy xác nhận bỏ draft phải chặn chuyển thủ tục.');
+    assert.equal(result.afterCancel.step, 1, 'Hủy phải giữ nguyên thủ tục đang sửa.');
+    assert.equal(result.afterCancel.mode, true, 'Hủy phải giữ chế độ Sửa lịch.');
+    assert.equal(result.afterCancel.draft, '2026-01-02', 'Hủy không được xóa dữ liệu người dùng đã nhập.');
+    assert.equal(result.confirmed, true, 'Xác nhận bỏ draft phải cho phép chuyển thủ tục.');
+    assert.equal(result.stepAfterConfirm, 2, 'Sau khi xác nhận phải chuyển sang thủ tục mới.');
+    assert.equal(result.modeAfterConfirm, false, 'Sau khi bỏ draft phải tắt chế độ Sửa lịch cũ.');
+    assert.equal(result.draftAfterConfirm, undefined, 'Xác nhận bỏ phải xóa đúng draft của thủ tục cũ.');
+    assert.equal(result.confirmCount, 2, 'Mỗi lần điều hướng khi còn draft phải hỏi xác nhận.');
+
+    const navigationGuards = JSON.parse(vm.runInContext(`(() => {
+        let selected = null;
+        let drawerOpened = 0;
+        selectProject = (_projectId, options) => { selected = options; return false; };
+        openProjectWorkItemDrawer = () => { drawerOpened += 1; };
+        openTrackerMyWorkItem(projects[0].id, 2, 0);
+
+        currentActiveProjectId = projects[0].id;
+        currentActiveStepId = 2;
+        confirmProjectScheduleDraftNavigation = () => false;
+        const dashboardNavigation = showProjectDashboard();
+        return JSON.stringify({ selected, drawerOpened, dashboardNavigation, activeProjectId: currentActiveProjectId });
+    })()`, context));
+    assert.deepEqual(navigationGuards.selected, { stepId: 2, preserveScope: true }, 'Công việc của tôi phải chuyển context qua selectProject để guard được áp dụng.');
+    assert.equal(navigationGuards.drawerOpened, 0, 'Khi guard từ chối, Công việc của tôi không được mở drawer mới.');
+    assert.equal(navigationGuards.dashboardNavigation, false, 'Nút quay lại Dashboard phải dừng khi người dùng giữ draft.');
+    assert.equal(navigationGuards.activeProjectId, project.id, 'Hủy quay lại Dashboard phải giữ nguyên dự án đang mở.');
+
+    const drawerDraftNavigation = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.startDates = { 1: '2026-01-01' };
+        project.schedule = { draft: {
+            startDates: { 1: '2026-01-03' },
+            deadlines: {},
+            stepDurations: {},
+            stepAssignees: {},
+            workItemTargets: {},
+            adjustingSteps: { 1: { isDrawerEdit: true } }
+        } };
+        projectWorkflowState.isDeadlineMode = false;
+        projectWorkflowState.deadlineModeStepId = null;
+        projectWorkflowState.drawer = { open: true, projectId: project.id, stepId: 1, draftDirty: false };
+        currentActiveProjectId = project.id;
+        currentActiveStepId = 1;
+        let confirmCount = 0;
+        window.confirm = () => { confirmCount += 1; return false; };
+        const cancelled = confirmProjectScheduleDraftBeforeNavigation(project.id, 2);
+        const snapshot = { cancelled, confirmCount, draft: project.schedule.draft.startDates[1] };
+        projectWorkflowState.drawer.open = false;
+        return JSON.stringify(snapshot);
+    })()`, context));
+    assert.equal(drawerDraftNavigation.cancelled, false, 'Draft trong drawer phải được guard khi chuyển thủ tục.');
+    assert.equal(drawerDraftNavigation.confirmCount, 1, 'Draft trong drawer phải hỏi xác nhận đúng một lần.');
+    assert.equal(drawerDraftNavigation.draft, '2026-01-03', 'Hủy guard drawer không được xóa ngày đang nhập.');
 }
 
 function testProjectAcceptanceResultDraftFileRemoval() {
@@ -5958,6 +6098,7 @@ async function run() {
     testConfirmedPlanRegressionContracts();
     testAuditRemainingIssueContracts();
     await testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior();
+    testDeadlineNavigationPreservesDraft();
     testCompletedDashboardChartLifecycleIsolation();
     testCompletedDashboardShowsOnlyProjectInformationAndResults();
     testCompletedWorkspaceRendersElevenProcedureResultColumns();

@@ -3712,9 +3712,11 @@ function updateTrackerMyWorkFilter(field, value, event = null) {
 function openTrackerMyWorkItem(projectId, stepId, itemIndex) {
     const project = projects.find(candidate => String(candidate.id) === String(projectId));
     if (!project) return;
-    currentActiveProjectId = project.id;
-    currentActiveStepId = Number(stepId);
-    selectProject(project.id);
+    const selected = selectProject(project.id, {
+        stepId: Number(stepId),
+        preserveScope: true
+    });
+    if (selected === false) return;
     requestAnimationFrame(() => {
         openProjectWorkItemDrawer(project.id, Number(stepId), Number(itemIndex));
     });
@@ -5449,7 +5451,7 @@ async function updateProjectArchive(projId, archived, options = {}) {
         trackerDashboardScope = isArchiving ? 'completed' : 'portfolio';
         localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
         window.DLegalUiState?.replaceUiState?.({ scope: trackerDashboardScope, tab: 'tracker' });
-        showProjectDashboard();
+        showProjectDashboard({ skipDraftGuard: true });
         showProjectWorkflowToast(successToastMessage || `Đã ${actionLabel} dự án ${project.name}.`, 'success');
         return true;
     } catch (error) {
@@ -8109,8 +8111,19 @@ function renderFlowBoard(options = {}) {
 
 function showProjectDashboard(options = {}) {
     const syncHistory = options?.syncHistory !== false;
+    if (options?.skipDraftGuard !== true
+        && typeof confirmProjectScheduleDraftNavigation === 'function'
+        && !confirmProjectScheduleDraftNavigation()) {
+        return false;
+    }
+    if (projectWorkflowState.drawer?.open && typeof closeProjectWorkItemDrawer === 'function') {
+        closeProjectWorkItemDrawer({ force: true, restoreFocus: false, syncHistory: false });
+    }
     currentActiveProjectId = null;
     currentActiveStepId = null;
+    projectWorkflowState.activeProjectId = null;
+    projectWorkflowState.isDeadlineMode = false;
+    projectWorkflowState.deadlineModeStepId = null;
     if (syncHistory) {
         window.DLegalUiState?.replaceUiState?.({
             tab: 'tracker',
@@ -9283,7 +9296,7 @@ function renderComplianceRoadmap(project, status) {
 }
 
 function selectComplianceStep(projId, stepId) {
-    selectProject(projId, { stepId });
+    return selectProject(projId, { stepId });
 }
 
 function getComplianceStepNavigationAttributes(project, cell) {
@@ -10016,6 +10029,7 @@ function toggleProjectWorkItemDeadlineEditMode(projId, stepId) {
         exitProjectWorkItemDeadlineEditMode(projId, stepId);
         return;
     }
+    if (!confirmProjectScheduleDraftBeforeNavigation(projId, targetStepId)) return;
     projectWorkflowState.isDeadlineMode = true;
     projectWorkflowState.deadlineModeStepId = targetStepId;
     projectWorkflowState.isEditMode = false;
@@ -10343,6 +10357,51 @@ function confirmProjectScheduleDraftNavigation() {
 }
 
 window.confirmProjectScheduleDraftNavigation = confirmProjectScheduleDraftNavigation;
+
+function confirmProjectScheduleDraftBeforeNavigation(projectId, stepId) {
+    const currentProjectId = String(
+        (typeof currentActiveProjectId !== 'undefined' ? currentActiveProjectId : '')
+        || projectWorkflowState.activeProjectId
+        || ''
+    ).trim();
+    const drawerState = projectWorkflowState.drawer || {};
+    const currentStepId = Number(
+        projectWorkflowState.deadlineModeStepId
+        || (drawerState.open && drawerState.projectId === currentProjectId ? drawerState.stepId : '')
+        || (typeof currentActiveStepId !== 'undefined' ? currentActiveStepId : '')
+    );
+    const targetProjectId = String(projectId || '').trim();
+    const targetStepId = Number(stepId);
+    const currentProject = getProjectById(currentProjectId);
+    const hasDraft = hasUnsavedProjectWorkItemDeadlineDraft(currentProject, currentStepId);
+    const hasDeadlineContext = Boolean(projectWorkflowState.isDeadlineMode || hasDraft);
+    if (!hasDeadlineContext) return true;
+
+    if (currentProjectId === targetProjectId
+        && Number.isInteger(currentStepId)
+        && Number.isInteger(targetStepId)
+        && currentStepId === targetStepId) {
+        return true;
+    }
+
+    if (hasDraft
+        && typeof window.confirm === 'function'
+        && !window.confirm('Bạn có thay đổi lịch chưa lưu. Bạn có chắc muốn bỏ thay đổi không?')) {
+        return false;
+    }
+    if (hasDraft) discardProjectWorkItemScheduleDraft(currentProject, currentStepId);
+    if (hasDraft
+        && drawerState.open
+        && drawerState.projectId === currentProjectId
+        && typeof closeProjectWorkItemDrawer === 'function') {
+        closeProjectWorkItemDrawer({ force: true, restoreFocus: false, syncHistory: false });
+    }
+    projectWorkflowState.isDeadlineMode = false;
+    projectWorkflowState.deadlineModeStepId = null;
+    return true;
+}
+
+window.confirmProjectScheduleDraftBeforeNavigation = confirmProjectScheduleDraftBeforeNavigation;
 
 function requireProjectScheduleManageAccess(projectId = '') {
     if (canManageProjectSchedule(projectId)) return true;
@@ -12682,6 +12741,11 @@ function selectProject(projId, options = {}) {
     const previousProjectId = currentActiveProjectId;
     const proj = getProjectById(projId);
     if (!proj) return;
+    const requestedStepId = Number(options?.stepId);
+    const navigationStepId = Number.isInteger(requestedStepId)
+        ? requestedStepId
+        : Number(currentActiveStepId);
+    if (!confirmProjectScheduleDraftBeforeNavigation(proj.id, navigationStepId)) return false;
     const projectScope = isProjectArchived(proj) ? 'completed' : 'portfolio';
     const currentScope = typeof trackerDashboardScope === 'undefined' ? 'portfolio' : trackerDashboardScope;
     const effectiveScope = (currentScope === 'mine' || options?.preserveScope === true)
@@ -12693,7 +12757,6 @@ function selectProject(projId, options = {}) {
     }
     currentActiveProjectId = proj.id;
     projectWorkflowState.activeProjectId = String(proj.id);
-    const requestedStepId = Number(options?.stepId);
     const hasRequestedStep = Number.isInteger(requestedStepId)
         && getTrackerSteps(proj).some(step => step.id === requestedStepId);
     if (hasRequestedStep) {
@@ -12752,6 +12815,7 @@ function selectProject(projId, options = {}) {
     if (options?.skipProjectDetailsHydration !== true) {
         ensureProjectDetailsHydrated(proj.id).catch(() => {});
     }
+    return true;
 }
 
 function getProjectReportStatusLabel(project) {
@@ -16029,6 +16093,34 @@ async function updateAppraisalType(projId, type) {
     showProjectWorkflowToast(result?.error?.message || 'Không thể cập nhật hình thức thẩm định.', 'error');
 }
 
+function getProjectWorkflowDeepLinkTarget(project, uiState) {
+    const rawStep = String(uiState?.step || '').trim();
+    const requestedStepId = rawStep ? Number(rawStep) : null;
+    const availableStepIds = new Set(getTrackerSteps(project).map(step => Number(step.id)));
+    const hasValidStep = !rawStep
+        || (Number.isInteger(requestedStepId) && availableStepIds.has(requestedStepId));
+    const stepId = hasValidStep && Number.isInteger(requestedStepId)
+        ? requestedStepId
+        : getProjectWorkflowFallbackStepId(project, currentActiveStepId);
+    const rawItem = uiState?.item === null || uiState?.item === undefined
+        ? ''
+        : String(uiState.item).trim();
+    const requestedItemIndex = rawItem ? Number(rawItem) : null;
+    const target = rawItem && hasValidStep && Number.isInteger(requestedItemIndex)
+        ? getProjectWorkItemTarget(project.id, stepId, requestedItemIndex)
+        : null;
+    return {
+        rawStep,
+        rawItem,
+        requestedStepId,
+        requestedItemIndex,
+        hasValidStep,
+        stepId,
+        hasValidItem: !rawItem || Boolean(target),
+        target
+    };
+}
+
 function restoreTrackerStateFromUrl(requestedState = null) {
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return false;
     const uiState = requestedState || window.DLegalUiState?.readUiState?.() || {};
@@ -16043,18 +16135,44 @@ function restoreTrackerStateFromUrl(requestedState = null) {
     if (uiState.project) {
         const proj = getProjectById(uiState.project);
         if (proj) {
-            const stepId = uiState.step ? Number(uiState.step) : null;
-            selectProject(proj.id, { stepId, syncHistory: false });
+            const deepLinkTarget = getProjectWorkflowDeepLinkTarget(proj, uiState);
+            const selectedStepId = deepLinkTarget.stepId || null;
+            const selected = selectProject(proj.id, { stepId: selectedStepId, syncHistory: false });
+            if (selected === false) return false;
 
-            if (uiState.item !== '' && uiState.item !== null && uiState.item !== undefined) {
-                const itemIndex = Number(uiState.item);
-                const stepNum = Number(stepId || currentActiveStepId || 1);
-                if (Number.isInteger(itemIndex) && Number.isInteger(stepNum)) {
-                    openProjectWorkItemDrawer(proj.id, stepNum, itemIndex, {
-                        tab: uiState.drawerTab || 'overview',
-                        syncHistory: false
-                    });
-                }
+            if (!deepLinkTarget.hasValidStep) {
+                closeProjectWorkItemDrawer({ force: true, syncHistory: false });
+                window.DLegalUiState?.replaceUiState?.({
+                    tab: 'tracker',
+                    scope: typeof trackerDashboardScope !== 'undefined' ? trackerDashboardScope : 'portfolio',
+                    project: getProjectSlug(proj),
+                    step: selectedStepId ? String(selectedStepId) : '',
+                    item: '',
+                    drawerTab: ''
+                });
+                showProjectWorkflowToast('Thủ tục trong liên kết không còn tồn tại. Đã mở dự án ở bước gần nhất.', 'warning');
+                return true;
+            }
+
+            if (!deepLinkTarget.hasValidItem) {
+                closeProjectWorkItemDrawer({ force: true, syncHistory: false });
+                window.DLegalUiState?.replaceUiState?.({
+                    tab: 'tracker',
+                    scope: typeof trackerDashboardScope !== 'undefined' ? trackerDashboardScope : 'portfolio',
+                    project: getProjectSlug(proj),
+                    step: selectedStepId ? String(selectedStepId) : '',
+                    item: '',
+                    drawerTab: ''
+                });
+                showProjectWorkflowToast('Đầu việc trong liên kết không còn tồn tại. Đã mở thủ tục.', 'warning');
+                return true;
+            }
+
+            if (deepLinkTarget.target) {
+                openProjectWorkItemDrawer(proj.id, selectedStepId, deepLinkTarget.requestedItemIndex, {
+                    tab: uiState.drawerTab || 'overview',
+                    syncHistory: false
+                });
             } else {
                 closeProjectWorkItemDrawer({ force: true, syncHistory: false });
             }
