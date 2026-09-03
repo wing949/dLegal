@@ -54,6 +54,7 @@ class Db {
       delete: ref => writes.push({ ref, delete: true }),
     };
     const result = await worker(transaction);
+    this.lastWrites = writes.map(write => ({ ...write }));
     for (const write of writes) {
       if (write.create && this.docs.has(write.ref.path)) throw new Error(`duplicate ${write.ref.path}`);
     }
@@ -149,6 +150,143 @@ test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy",
     activatedBy: "editor-1",
     sourceStateRevision: 5,
   });
+});
+
+test("dual-write aggregate chỉ ghi các phần Schema v2 thực sự thay đổi", async () => {
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const project = {
+      id: "D2503",
+      name: "Tên cũ",
+      workflowWorkItems: {
+        1: [{ key: "permit", text: "Hồ sơ pháp lý" }],
+      },
+      schedule: { tasks: [{ id: "1", plannedStart: "2026-08-26" }] },
+    };
+    const db = new Db({
+      [APP_STATE_PATH]: state([project]),
+      [`${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject("D2503")}`]: activeMarker("D2503"),
+      "dlegal_projects/D2503": {
+        id: "D2503",
+        schemaVersion: 2,
+        splitProjectionComplete: true,
+        revision: 1,
+        itemComments: { 1: { 0: { text: "Bình luận đã đồng bộ" } } },
+      },
+    });
+
+    await saveProjectsAggregate({
+      db,
+      actor,
+      projects: [{ ...project, name: "Tên mới" }],
+      expectedRevision: 4,
+    });
+
+    const writtenPaths = db.lastWrites.map(write => write.ref.path);
+    assert.equal(writtenPaths.includes("dlegal_projects/D2503"), true,
+      "Sửa metadata vẫn phải cập nhật project detail Schema v2.");
+    assert.equal(writtenPaths.some(path => path.includes("/schedules/current")), false,
+      "Sửa metadata không được ghi lại lịch không đổi.");
+    assert.equal(writtenPaths.some(path => path.includes("/workItems/")), false,
+      "Sửa metadata không được ghi lại toàn bộ đầu việc không đổi.");
+    assert.deepEqual(db.docs.get("dlegal_projects/D2503").itemComments, {
+      1: { 0: { text: "Bình luận đã đồng bộ" } },
+    }, "Sửa metadata không được làm mất comment chỉ có trong project detail Schema v2.");
+  } finally {
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+  }
+});
+
+test("dual-write aggregate không đánh dấu projection dở dang là hoàn tất", async () => {
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const project = {
+      id: "D2504",
+      name: "Dự án đang backfill",
+      workflowWorkItems: { 1: [{ key: "permit", text: "Hồ sơ pháp lý" }] },
+    };
+    const db = new Db({
+      [APP_STATE_PATH]: state([project]),
+      [`${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject("D2504")}`]: activeMarker("D2504"),
+      "dlegal_projects/D2504": {
+        id: "D2504",
+        schemaVersion: 2,
+        migration: { sourceSchemaVersion: 1, sourceRevision: 4 },
+        splitProjectionComplete: false,
+        revision: 1,
+      },
+    });
+
+    await saveProjectsAggregate({
+      db,
+      actor,
+      projects: [{ ...project, name: "Dự án đang backfill - đã sửa" }],
+      expectedRevision: 4,
+    });
+
+    assert.equal(db.docs.get("dlegal_projects/D2504").splitProjectionComplete, false,
+      "Lưu metadata không được hợp thức hóa một migration chưa ghi xong toàn bộ child rows.");
+  } finally {
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+  }
+});
+
+test("dual-write aggregate từ chối xóa child row bằng aggregate save", async () => {
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const project = {
+      id: "D2505",
+      name: "Dự án có đầu việc",
+      workflowWorkItems: { 1: [{ key: "permit", text: "Hồ sơ pháp lý" }] },
+    };
+    const db = new Db({
+      [APP_STATE_PATH]: state([project]),
+      [`${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject("D2505")}`]: activeMarker("D2505"),
+      "dlegal_projects/D2505": { id: "D2505", schemaVersion: 2, splitProjectionComplete: true, revision: 1 },
+    });
+
+    await assert.rejects(
+      saveProjectsAggregate({
+        db,
+        actor,
+        projects: [{ ...project, workflowWorkItems: {} }],
+        expectedRevision: 4,
+      }),
+      error => error?.code === "failed-precondition" && /Schema v2|API nghiệp vụ/.test(error.message),
+    );
+    assert.equal(db.docs.get(APP_STATE_PATH).revision, 4,
+      "Không được ghi dở aggregate legacy khi yêu cầu xóa child chưa có API chuyên biệt.");
+  } finally {
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+  }
+});
+
+test("dual-write aggregate chặn sớm payload vượt ngân sách transaction", async () => {
+  const previousWrite = process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+  process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = "true";
+  try {
+    const db = new Db({ [APP_STATE_PATH]: state([]) });
+    const projects = Array.from({ length: 200 }, (_, index) => ({
+      id: `NEW-${index + 1}`,
+      name: `Dự án ${index + 1}`,
+    }));
+
+    await assert.rejects(
+      saveProjectsAggregate({ db, actor: assignmentActor, projects, expectedRevision: 4 }),
+      error => error?.code === "failed-precondition" && /transaction/i.test(error.message),
+    );
+    assert.equal(db.docs.get(APP_STATE_PATH).revision, 4,
+      "Payload bị chặn không được ghi một phần vào aggregate legacy.");
+  } finally {
+    if (previousWrite === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
+    else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previousWrite;
+  }
 });
 
 test("saveProjectsAggregate chặn cut-over khi dual-write chưa bật", async () => {

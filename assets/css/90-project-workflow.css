@@ -283,6 +283,8 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    container-type: inline-size;
+    container-name: pwi-work-list;
     overflow: auto;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
@@ -2548,8 +2550,37 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     }
 }
 
-@media (max-width: 900px) {
-    .pwi-work-table { min-width: 1000px; }
+/* The desktop table needs 1060px to keep all columns readable.  When the
+   actual checklist panel is narrower (including a 1366px viewport with the
+   navigation rail open), use the existing vertical cards instead of forcing
+   a horizontal 1000px scroll area. */
+@container pwi-work-list (max-width: 1059px) {
+    .pwi-work-table-wrap .pwi-work-table { display: none; }
+    .pwi-mobile-work-cards { display: grid; gap: 10px; min-width: 0; width: 100%; }
+    .pwi-work-card {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 1px solid var(--panel-border);
+        border-radius: var(--radius-card);
+        background: var(--card-bg);
+        overflow-wrap: anywhere;
+    }
+    .pwi-work-card--locked { background: color-mix(in srgb, var(--table-head-bg) 70%, var(--card-bg)); }
+    .pwi-work-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+    .pwi-work-card-index { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap; }
+    .pwi-work-card-title { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text-primary); text-align: left; overflow-wrap: anywhere; }
+    .pwi-work-card-title strong { display: block; white-space: normal; overflow-wrap: anywhere; }
+    .pwi-work-card-select { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height-md); }
+    .pwi-work-card-meta { display: grid; gap: 8px; margin: 12px 0 0; }
+    .pwi-work-card-meta > div { display: grid; grid-template-columns: minmax(104px, 0.7fr) minmax(0, 1.3fr); gap: 8px; align-items: center; min-width: 0; }
+    .pwi-work-card-meta dt { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+    .pwi-work-card-meta dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .pwi-work-card-meta .pwi-status-badge,
+    .pwi-work-card-meta .pwi-assignee,
+    .pwi-work-card-meta .pwi-deadline-display { max-width: 100%; }
+    .pwi-work-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 }
 
 @media (max-width: 680px) {
@@ -2588,31 +2619,7 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
         overflow-y: visible;
         scrollbar-width: auto;
     }
-    .pwi-work-table-wrap .pwi-work-table { display: none; }
-    .pwi-mobile-work-cards { display: grid; gap: 10px; min-width: 0; width: 100%; }
-    .pwi-work-card {
-        min-width: 0;
-        width: 100%;
-        box-sizing: border-box;
-        padding: 12px;
-        border: 1px solid var(--panel-border);
-        border-radius: var(--radius-card);
-        background: var(--card-bg);
-        overflow-wrap: anywhere;
-    }
-    .pwi-work-card--locked { background: color-mix(in srgb, var(--table-head-bg) 70%, var(--card-bg)); }
-    .pwi-work-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
-    .pwi-work-card-index { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap; }
-    .pwi-work-card-title { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text-primary); text-align: left; overflow-wrap: anywhere; }
-    .pwi-work-card-title strong { display: block; white-space: normal; overflow-wrap: anywhere; }
-    .pwi-work-card-select { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height-touch); }
-    .pwi-work-card-meta { display: grid; gap: 8px; margin: 12px 0 0; }
-    .pwi-work-card-meta > div { display: grid; grid-template-columns: minmax(104px, 0.7fr) minmax(0, 1.3fr); gap: 8px; align-items: center; min-width: 0; }
-    .pwi-work-card-meta dt { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
-    .pwi-work-card-meta dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-    .pwi-work-card-meta .pwi-status-badge,
-    .pwi-work-card-meta .pwi-assignee,
-    .pwi-work-card-meta .pwi-deadline-display { max-width: 100%; }
+    .pwi-work-card-select { min-height: var(--control-height-touch); }
     .pwi-work-card-meta .pwi-status-badge,
     .pwi-work-card-meta .pwi-assignee--button { min-height: var(--control-height-touch); }
     .pwi-work-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

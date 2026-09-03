@@ -1199,6 +1199,21 @@ async function run() {
         'Lỗi Storage object-not-found phải được phân loại là not-found'
     );
 
+    const permissionMediaStore = createStore({
+        user: ownerUser,
+        member: workspaceMember(ownerUser, 'owner'),
+        storageUrlHandler: async () => {
+            const error = new Error('permission denied');
+            error.code = 'storage/unauthorized';
+            throw error;
+        }
+    });
+    assert.equal(await permissionMediaStore.store.getProjectRenderingUrl(mediaPath), '');
+    assert.equal(permissionMediaStore.store.getProjectMediaError(mediaPath)?.errorKind, 'permission');
+    await permissionMediaStore.store.refreshAccessProfile();
+    assert.equal(permissionMediaStore.store.getProjectMediaError(mediaPath), null,
+        'Xác thực lại thành công phải xóa lỗi media do quyền cũ để giao diện có thể thử lại.');
+
     let retryAttempt = 0;
     const retryMediaStore = createStore({
         user: ownerUser,

@@ -1,8 +1,16 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 31/08/2026
+- Cập nhật: 03/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- **Gia cố rollout Schema v2 và checklist responsive (03/09/2026)** (`functions/src/projects.js`, `functions/src/project-data-split.js`, `assets/js/firebase-sync.js`, `assets/css/90-project-workflow.css`, `app.html`):
+  - `saveProjectsAggregate()` dual-write theo delta: thay đổi metadata chỉ ghi project detail v2; lịch, đầu việc, history và results chỉ ghi khi chính phần đó thay đổi. Chỉ marker tường minh `splitProjectionComplete` do migration ghi **sau khi tất cả batch thành công**, hoặc dự án mới, mới được xem là projection hoàn tất. Root có `migration` nhưng thiếu marker vẫn được backfill đầy đủ và không bị hợp thức hóa khi lưu metadata.
+  - Trong giai đoạn dual-write, `saveProjectsAggregate()` từ chối xóa work item/history/result qua aggregate để tránh child row cũ tồn tại ở v2; xóa phải đi qua RPC nghiệp vụ chuyên biệt. Budget write được kiểm tra trước khi đọc child và các child read chạy song song trong transaction.
+  - Backend ước lượng số write của transaction và chặn từ 401 write trở lên, trước khi ghi legacy aggregate hoặc dữ liệu v2. Các thao tác tạo/sửa theo một dự án vẫn nằm trong ngân sách; bulk lớn phải tách theo API nghiệp vụ.
+  - Đã đối chiếu reader hiện tại: kết quả và activity đọc đúng `dlegal_projects/{projectId}/workItems/...` khi canary v2 bật; không tạo thêm API trùng lặp.
+  - Sau `refreshAccessProfile()` xác nhận lại quyền đọc, chỉ lỗi media loại `permission` bị xóa để UI thử lại; lỗi `not-found`/`network` vẫn giữ nguyên chẩn đoán.
+  - Backup migration mới có trường `expiresAt` sau 30 ngày. **TTL Production chưa bật** vì cấu hình này sẽ xóa backup thực tế sau hạn; chỉ chạy khi có xác nhận riêng: `node scripts/configure-firestore-ttl.js --apply --firebase-cli-auth --collection-group dlegal_project_split_backups --field expiresAt --confirm-project dlegal-7678-c7a28`.
+  - Checklist tự chuyển sang card dọc khi chính panel nhỏ hơn 1060px (kể cả laptop có sidebar), còn panel rộng vẫn dùng bảng desktop; CSS/JS cache-buster: `90-project-workflow.css?v=20260903-01`, `firebase-sync.js?v=20260903-01`.
 - **Hoàn tất phạm vi dual-write nghiệp vụ trước canary Schema v2** (`functions/src/project-data-split.js`, RPC, work-item services, `projects.js`, `deleted-projects.js`):
   - Phân công, bắt đầu, mở lại, check-in, lưu hồ sơ/kết quả, lưu lịch, kết quả nghiệm thu, comment, iteration, archive/restore và xóa vĩnh viễn đã có đường ghi v2 tương ứng khi `DLEGAL_PROJECT_DATA_SPLIT_WRITE=true`.
   - Bắt đầu/mở lại đầu việc không còn ghi Firestore trực tiếp từ trình duyệt: chuyển qua Auth RPC để kiểm tra quyền, active marker và dual-write trong cùng transaction.

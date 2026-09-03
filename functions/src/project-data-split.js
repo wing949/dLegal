@@ -16,6 +16,7 @@ const INDEX_SCHEMA_VERSION = 2;
 const INDEX_WARNING_BYTES = 350 * 1024;
 const INDEX_MAX_BYTES = 450 * 1024;
 const MAX_PROJECTS = 200;
+const MIGRATION_BACKUP_RETENTION_DAYS = 30;
 const HEAVY_PROJECT_FIELDS = new Set([
   "schedule", "workflowWorkItems", "itemComments", "history", "results",
   "documents", "draft", "iterations", "acceptanceResults", "activity",
@@ -953,10 +954,13 @@ async function migrateAppState({ db, dryRun = true, now = new Date() }) {
     // rollback anchor; v2 documents are additive and can remain for a later
     // retry if cut-over is reverted.
     const backupBatch = db.batch();
+    const capturedAt = now instanceof Date ? now : new Date(now);
+    if (!Number.isFinite(capturedAt.getTime())) fail("invalid-argument", "Thời điểm sao lưu migration không hợp lệ.");
     backupBatch.set(db.doc(`${MIGRATION_BACKUP_COLLECTION}/${Number(state.revision || 0)}`), {
       schemaVersion: 1,
       sourceRevision: Number(state.revision || 0),
       capturedAt: now,
+      expiresAt: new Date(capturedAt.getTime() + MIGRATION_BACKUP_RETENTION_DAYS * 24 * 60 * 60 * 1000),
       state: clone(state),
     }, { merge: false });
     await backupBatch.commit();
@@ -964,6 +968,20 @@ async function migrateAppState({ db, dryRun = true, now = new Date() }) {
       const batch = db.batch();
       writes.slice(offset, offset + 400).forEach(write => batch.set(db.doc(write.path), { ...write.data, migratedAt: now }, { merge: false }));
       await batch.commit();
+    }
+    // Do not let the root document itself imply a completed projection: it can
+    // be committed in an earlier batch than its schedules, work items and
+    // history.  This marker is the only completion proof and is written only
+    // after every v2 document has committed successfully.
+    for (let offset = 0; offset < projects.length; offset += 400) {
+      const completionBatch = db.batch();
+      projects.slice(offset, offset + 400).forEach(project => {
+        completionBatch.set(db.doc(projectDocumentPath(projectIdentity(project))), {
+          splitProjectionComplete: true,
+          splitProjectionCompletedAt: now,
+        }, { merge: true });
+      });
+      await completionBatch.commit();
     }
     const indexBatch = db.batch();
     indexBatch.set(db.doc(APP_STATE_PATH), {
@@ -983,6 +1001,7 @@ module.exports = {
   PROJECT_COLLECTION,
   APP_STATE_PATH,
   MIGRATION_BACKUP_COLLECTION,
+  MIGRATION_BACKUP_RETENTION_DAYS,
   INDEX_SCHEMA_VERSION,
   INDEX_WARNING_BYTES,
   INDEX_MAX_BYTES,

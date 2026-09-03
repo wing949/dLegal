@@ -34,6 +34,9 @@ const {
 
 const MAX_PROJECTS = 200;
 const MAX_AGGREGATE_BYTES = 450 * 1024;
+// Firestore permits at most 500 writes in one transaction. Keep a safety
+// margin for future server-managed records added to this transaction.
+const MAX_SPLIT_TRANSACTION_WRITES = 400;
 const MAX_TREE_DEPTH = 12;
 const MAX_TREE_NODES = 20000;
 const MAX_COMMENT_LENGTH = 2000;
@@ -351,6 +354,67 @@ function projectScheduleSecurityProjection(project) {
 function hasProjectScheduleChange(previous, next) {
   return stableJson(projectScheduleSecurityProjection(previous)) !==
     stableJson(projectScheduleSecurityProjection(next));
+}
+
+function rowsById(rows) {
+  return new Map((rows || []).map(row => [String(row?.id || "").trim(), row]).filter(([id]) => Boolean(id)));
+}
+
+// `saveProjects` still accepts the legacy aggregate during the staged rollout.
+// Do not replay every child document when only metadata changed: apart from
+// wasting writes, that made a multi-project save exceed Firestore's 500-write
+// transaction ceiling. A root without a complete aggregate projection is
+// deliberately backfilled once so the transition cannot hide legacy data.
+function buildSplitAggregateDelta(previousProject, nextProject, rootSnapshot, { isNew = false } = {}) {
+  const next = splitProjectAggregate(nextProject);
+  const previous = previousProject ? splitProjectAggregate(previousProject) : null;
+  // A migration writes the root and child collections in separate batches.
+  // `migration` only describes the source; it must never prove that every
+  // child write committed.  The explicit marker is written after all batches.
+  const projectionComplete = rootSnapshot?.exists &&
+    rootSnapshot.data?.()?.splitProjectionComplete === true;
+  const writeFullProjection = !projectionComplete;
+  const changedRows = (nextRows, previousRows) => {
+    if (writeFullProjection) return nextRows;
+    const previousById = rowsById(previousRows);
+    return nextRows.filter(row => stableJson(previousById.get(String(row.id)) || null) !== stableJson(row));
+  };
+  const removedRows = (nextRows, previousRows) => {
+    if (writeFullProjection) return [];
+    const nextIds = new Set((nextRows || []).map(row => String(row?.id || "").trim()).filter(Boolean));
+    return (previousRows || []).filter(row => {
+      const id = String(row?.id || "").trim();
+      return Boolean(id) && !nextIds.has(id);
+    });
+  };
+  return {
+    ...next,
+    projectionComplete,
+    canMarkProjectionComplete: !projectionComplete && isNew === true && rootSnapshot?.exists !== true,
+    writeSchedule: writeFullProjection || stableJson(previous?.schedule || null) !== stableJson(next.schedule),
+    workItemsToWrite: changedRows(next.workItems, previous?.workItems),
+    historyToWrite: changedRows(next.history, previous?.history),
+    resultsToWrite: changedRows(next.results, previous?.results),
+    removedRows: {
+      workItems: removedRows(next.workItems, previous?.workItems),
+      history: removedRows(next.history, previous?.history),
+      results: removedRows(next.results, previous?.results),
+    },
+  };
+}
+
+function buildSplitProjectRoot(splitProject, nextProject, rootSnapshot) {
+  const existingRoot = rootSnapshot?.exists ? (rootSnapshot.data?.() || {}) : {};
+  const root = { ...splitProject };
+  // Comments are the only project-level heavy field still rendered directly
+  // from the detail root. Keep the current aggregate value when available,
+  // otherwise preserve the already dual-written v2 value during a metadata
+  // save so a stale editor cannot erase comments at cut-over.
+  const itemComments = Object.hasOwn(nextProject || {}, "itemComments")
+    ? nextProject.itemComments
+    : existingRoot.itemComments;
+  if (itemComments !== undefined) root.itemComments = cloneSafeJson(itemComments);
+  return root;
 }
 
 function assertProposalAcceptanceUsesDedicatedRpc(previous, next) {
@@ -1357,21 +1421,50 @@ async function saveProjectsAggregate({
     const splitTargets = [...new Set([...newIds, ...changedExistingIds])]
       .map(projectId => nextProjects.find(project => normalizeProjectId(project?.id) === projectId))
       .filter(Boolean);
-    const splitSnapshots = [];
+    let splitSnapshots = [];
     if (splitWrite) {
-      for (const project of splitTargets) {
+      splitSnapshots = await Promise.all(splitTargets.map(async project => {
         const splitId = projectIdentity(project);
         const detailRef = db.doc(projectDocumentPath(splitId));
-        const split = splitProjectAggregate(project);
-        const itemSnapshots = [];
-        for (const item of split.workItems) {
-          itemSnapshots.push({
-            item,
-            snapshot: await transaction.get(db.doc(`${projectSubcollectionPath(splitId, "workItems")}/${item.id}`)),
-          });
-        }
-        splitSnapshots.push({ project, splitId, split, snapshot: await transaction.get(detailRef), itemSnapshots });
+        const previousProject = previousById.get(normalizeProjectId(project?.id));
+        const snapshot = await transaction.get(detailRef);
+        const split = buildSplitAggregateDelta(previousProject, project, snapshot, {
+          isNew: newIds.includes(normalizeProjectId(project?.id)),
+        });
+        return { project, splitId, split, snapshot };
+      }));
+    }
+    if (splitWrite) {
+      const removedRows = splitSnapshots.flatMap(entry => [
+        ...entry.split.removedRows.workItems,
+        ...entry.split.removedRows.history,
+        ...entry.split.removedRows.results,
+      ]);
+      if (removedRows.length) {
+        fail(
+          "failed-precondition",
+          "Không thể xóa dữ liệu con qua lưu aggregate trong giai đoạn Schema v2. Hãy dùng API nghiệp vụ chuyên biệt để xóa an toàn.",
+          { removedRowCount: removedRows.length },
+        );
       }
+      const estimatedWriteCount = 1 + markerPlans.length + splitSnapshots.reduce((total, entry) => (
+        total + 1 + (entry.split.writeSchedule ? 1 : 0) + entry.split.workItemsToWrite.length
+          + entry.split.historyToWrite.length + entry.split.resultsToWrite.length
+      ), 0);
+      if (estimatedWriteCount > MAX_SPLIT_TRANSACTION_WRITES) {
+        fail(
+          "failed-precondition",
+          `Thao tác đồng bộ cần ${estimatedWriteCount} lượt ghi, vượt ngưỡng an toàn transaction. Hãy chia nhỏ thao tác hoặc dùng API nghiệp vụ theo từng dự án.`,
+          { estimatedWriteCount, maxWrites: MAX_SPLIT_TRANSACTION_WRITES },
+        );
+      }
+      splitSnapshots = await Promise.all(splitSnapshots.map(async entry => {
+        const itemSnapshots = await Promise.all(entry.split.workItemsToWrite.map(async item => ({
+          item,
+          snapshot: await transaction.get(db.doc(`${projectSubcollectionPath(entry.splitId, "workItems")}/${item.id}`)),
+        })));
+        return { ...entry, itemSnapshots };
+      }));
     }
     const persistedStateProjects = splitCutover
       ? nextProjects.map(buildProjectIndexEntry)
@@ -1386,11 +1479,17 @@ async function saveProjectsAggregate({
     if (splitWrite) {
       for (const { project, splitId, split, snapshot, itemSnapshots } of splitSnapshots) {
         const projectRevision = Number(snapshot?.exists ? snapshot.data()?.revision : 0) + 1;
-        split.project.revision = projectRevision;
-        split.project.updatedAt = now;
-        split.project.updatedBy = normalizedActor.uid;
-        transaction.set(db.doc(projectDocumentPath(splitId)), split.project, { merge: false });
-        transaction.set(db.doc(`${projectSubcollectionPath(splitId, "schedules")}/current`), split.schedule, { merge: false });
+        const splitProjectRoot = buildSplitProjectRoot(split.project, project, snapshot);
+        splitProjectRoot.revision = projectRevision;
+        splitProjectRoot.updatedAt = now;
+        splitProjectRoot.updatedBy = normalizedActor.uid;
+        splitProjectRoot.splitProjectionComplete = Boolean(
+          split.projectionComplete || split.canMarkProjectionComplete,
+        );
+        transaction.set(db.doc(projectDocumentPath(splitId)), splitProjectRoot, { merge: false });
+        if (split.writeSchedule) {
+          transaction.set(db.doc(`${projectSubcollectionPath(splitId, "schedules")}/current`), split.schedule, { merge: false });
+        }
         for (const { item, snapshot: itemSnapshot } of itemSnapshots) {
           const existing = itemSnapshot?.exists ? itemSnapshot.data() || {} : null;
           const nextItem = existing
@@ -1398,10 +1497,10 @@ async function saveProjectsAggregate({
             : item;
           transaction.set(db.doc(`${projectSubcollectionPath(splitId, "workItems")}/${item.id}`), nextItem, { merge: false });
         }
-        for (const entry of split.history) {
+        for (const entry of split.historyToWrite) {
           transaction.set(db.doc(`${projectSubcollectionPath(splitId, "history")}/${entry.id}`), entry, { merge: false });
         }
-        for (const entry of split.results) {
+        for (const entry of split.resultsToWrite) {
           transaction.set(db.doc(`${projectSubcollectionPath(splitId, "results")}/${entry.id}`), entry, { merge: false });
         }
       }

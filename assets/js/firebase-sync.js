@@ -577,7 +577,16 @@
     async function refreshAccessProfile() {
         if (!initStore()) return emptyAccessProfile('unavailable');
         invalidateAccessProfileCache();
-        return getAccessProfile(auth.currentUser, true);
+        const profile = await getAccessProfile(auth.currentUser, true);
+        // A Storage permission error can outlive the access profile that caused
+        // it.  Once a fresh, readable profile is confirmed, allow only those
+        // paths to be retried; retain not-found/network diagnostics unchanged.
+        if (profile?.canRead) {
+            for (const [storagePath, error] of projectMediaErrors.entries()) {
+                if (error?.errorKind === 'permission') projectMediaErrors.delete(storagePath);
+            }
+        }
+        return profile;
     }
 
     function getCurrentUserId() {

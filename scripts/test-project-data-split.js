@@ -124,6 +124,48 @@ function run() {
     assert.equal(report.sourceRevision, 3);
     assert.equal(report.projectCount, 1);
     assert.equal(report.projects[0].projectId, "2503");
+    const migrationRecords = new Map([
+      ["dlegal/app_state", { schemaVersion: 1, revision: 3, projects: [project] }],
+    ]);
+    const migrationDb = {
+      doc(path) {
+        return {
+          path,
+          async get() {
+            return {
+              exists: migrationRecords.has(path),
+              data: () => migrationRecords.get(path) || {},
+            };
+          },
+        };
+      },
+      collection(path) {
+        return {
+          where() { return this; },
+          async get() { return { docs: [] }; },
+          doc(id) { return migrationDb.doc(`${path}/${id}`); },
+        };
+      },
+      batch() {
+        const writes = [];
+        return {
+          set(ref, data, options = {}) { writes.push([ref.path, data, options]); },
+          async commit() {
+            writes.forEach(([path, data, options]) => {
+              const existing = migrationRecords.get(path) || {};
+              migrationRecords.set(path, options.merge ? { ...existing, ...data } : data);
+            });
+          },
+        };
+      },
+    };
+    const capturedAt = new Date("2026-09-03T00:00:00.000Z");
+    await migrateAppState({ db: migrationDb, dryRun: false, now: capturedAt });
+    const backup = migrationRecords.get("dlegal_project_split_backups/3");
+    assert.equal(backup.expiresAt.getTime(), Date.parse("2026-10-03T00:00:00.000Z"),
+      "Backup migration phải có hạn tự xóa sau 30 ngày.");
+    assert.equal(migrationRecords.get("dlegal_projects/2503").splitProjectionComplete, true,
+      "Chỉ migration ghi xong toàn bộ dữ liệu mới được đánh dấu projection hoàn tất.");
     const records = {
       "dlegal/app_state": { schemaVersion: 2, revision: 7, projects: [index] },
       "dlegal_projects/2503": { id: 2503, code: "D2503", name: "Cũ", lifecycleStatus: "archived", archived: true, revision: 2, logo: { storagePath: "private/logo.png" } },
