@@ -3181,7 +3181,7 @@ async function handleDeleteProjectAcceptanceResultAmendment(projectId, stepId, i
         const cleanupPendingCount = Number(mutation.cleanupPendingCount || 0);
         if (cleanupPendingCount > 0) {
             showProjectWorkflowToast(
-                `Đã xóa ${label}; ${cleanupPendingCount} tệp kết quả chưa thể dọn khỏi Storage. Hệ thống sẽ ghi nhận để xử lý lại.`,
+                `Đã xóa ${label}; ${cleanupPendingCount} tệp kết quả chưa thể dọn khỏi Storage. Đã ghi nhận để theo dõi.`,
                 'warning',
             );
         } else {
