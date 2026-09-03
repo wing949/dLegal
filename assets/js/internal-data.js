@@ -178,6 +178,26 @@ const INTERNAL_TEMPLATE_FILES = [
         stage: 'Quy hoạch tỷ lệ 1/500',
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_08_Quyet_dinh_phe_duyet_quy_hoach_DT_NT.docx',
         contentVersion: 'e980bb1473fba793220e840f96fe9f282f8fd5d88227b2d479112c9ae9fff617'
+    },
+    {
+        code: 'Biểu mẫu nội bộ DAC',
+        group: 'Nội bộ DAC',
+        type: 'Quyết định',
+        title: 'Quyết định chỉ định đơn vị lập quy hoạch (Việt - Anh - Trung)',
+        source: 'Biểu mẫu nội bộ DAC',
+        stage: 'Quy hoạch tỷ lệ 1/500',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Bieu_mau_noi_bo_DAC/2026_QD_CHI_DINH_DON_VI_LAP_QUY_HOACH_VN_EN_CN.docx',
+        contentVersion: '649c87243be31f41aab9eaa0c0d59d093127863196bc424e8b0fcbaa9176185c'
+    },
+    {
+        code: 'Biểu mẫu nội bộ DAC',
+        group: 'Nội bộ DAC',
+        type: 'Giấy ủy quyền',
+        title: 'Giấy ủy quyền thực hiện thủ tục pháp lý dự án (Việt - Anh - Trung)',
+        source: 'Biểu mẫu nội bộ DAC',
+        stage: 'Quy hoạch tỷ lệ 1/500',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Bieu_mau_noi_bo_DAC/2026_BIEUMAU_GIAYUYQUYEN_VN_EN_CN.docx',
+        contentVersion: 'ad68cd7bf849ec1cf9cd596c7fab88c46c5965533d650bb53e64a09c69083b84'
     }
 ];
 
