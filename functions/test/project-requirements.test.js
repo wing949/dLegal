@@ -12,10 +12,12 @@ test("tự chọn quy hoạch tổng mặt bằng khi đủ điều kiện đầ
   const result = Requirements.deriveProjectRequirements({
     landAreaHa: 8,
     constructionGroup: "industrial",
+    locationType: "kcn",
     hasApprovedUpperPlan: "yes",
     singleInvestor: "yes",
   });
-  assert.equal(result.planning.route, "master_plan");
+    assert.equal(result.planning.route, "master_plan");
+    assert.equal(result.planning.mode, "master_plan");
   assert.equal(result.workflowStepOverrides["2"].title, "Quy hoạch tổng mặt bằng");
   assert.equal(result.permit.includeStep, true);
   assert.equal(result.permit.status, "review_required");
@@ -33,6 +35,7 @@ test("giữ nhánh 1/500 khi diện tích vượt ngưỡng tham chiếu", () =>
 test("tự phân loại dùng mặc định quy hoạch phân khu và một chủ đầu tư", () => {
   const result = Requirements.deriveProjectRequirements({
     scaleDescription: "8 ha",
+    locationType: "kcn",
   });
   assert.equal(result.input.hasApprovedUpperPlan, "yes");
   assert.equal(result.input.singleInvestor, "yes");
@@ -42,12 +45,26 @@ test("tự phân loại dùng mặc định quy hoạch phân khu và một ch�
   assert.equal(result.planning.status, "derived");
 });
 
-test("chỉ bỏ bước GPXD khi người dùng xác nhận đã có căn cứ miễn", () => {
+test("giữ bước khởi công và ẩn hồ sơ GPXD khi người dùng xác nhận miễn", () => {
   const review = Requirements.deriveProjectRequirements({ permitAssessment: "exempt_review" });
   const confirmed = Requirements.deriveProjectRequirements({ permitAssessment: "exempt_confirmed" });
   assert.equal(review.permit.includeStep, true);
-  assert.equal(confirmed.permit.includeStep, false);
-  assert.equal(confirmed.workflowStepIds.includes(8), false);
+  assert.equal(confirmed.permit.includeStep, true);
+  assert.equal(confirmed.workflowStepIds.includes(8), true);
+  assert.deepEqual(confirmed.workflowItemVisibility["8"].hiddenKeys, [
+    "permit_request",
+    "construction_permit_certificate",
+    "geology_report",
+  ]);
+});
+
+test("thẩm định bởi cơ quan chuyên môn đồng bộ sang nhánh miễn GPXD", () => {
+  const result = Requirements.deriveProjectRequirements({
+    appraisalType: "cqcm",
+    permitAssessment: "required",
+  });
+  assert.equal(result.permit.status, "exempt_confirmed");
+  assert.deepEqual(result.permit.hideItemKeys, ["permit_request", "construction_permit_certificate"]);
 });
 
 test("backend chuẩn hóa và chặn lộ trình không khớp quyết định đầu vào", () => {
@@ -56,6 +73,7 @@ test("backend chuẩn hóa và chặn lộ trình không khớp quyết định 
     name: "Nhà máy thử nghiệm",
     landAreaHa: 8,
     constructionGroup: "industrial",
+    locationType: "kcn",
     hasApprovedUpperPlan: "yes",
     singleInvestor: "yes",
     workflowStepIds: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -70,7 +88,7 @@ test("backend chuẩn hóa và chặn lộ trình không khớp quyết định 
   );
   assert.doesNotThrow(() => normalizeProjectWorkflowRequirements(
     { permitAssessment: "exempt_confirmed" },
-    [1, 2, 3, 4, 5, 6, 7],
+    [1, 2, 3, 4, 5, 6, 7, 8],
     {},
   ));
 });

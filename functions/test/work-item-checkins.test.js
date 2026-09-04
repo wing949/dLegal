@@ -692,3 +692,34 @@ test("schema check-in chặn field thừa", async () => {
     error => error.code === "invalid-argument" && /trường không được hỗ trợ/.test(error.message),
   );
 });
+
+test("backend chặn check-in trực tiếp đầu việc kế thừa tự động", async () => {
+  const inheritedId = "project-1__s8__project_approval";
+  const inherited = workItem({
+    id: inheritedId,
+    stepId: 8,
+    itemKey: "project_approval",
+    status: "in_progress",
+  });
+  const db = new Db({
+    [`dlegal_project_work_items/${inheritedId}`]: inherited,
+    [`dlegal_active_projects/${markerId}`]: {
+      schemaVersion: 1,
+      id: markerId,
+      projectId: "project-1",
+      status: "active",
+      activatedAt: now,
+      activatedBy: "owner-1",
+      sourceStateRevision: 1,
+    },
+  });
+  await assert.rejects(
+    checkInWorkItem({
+      db,
+      actor,
+      input: { ...input({ workItemId: inheritedId }), expectedStateRevision: inherited.stateRevision },
+      now,
+    }),
+    error => error.code === "failed-precondition" && /liên kết tự động/.test(error.message),
+  );
+});

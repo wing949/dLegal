@@ -236,3 +236,24 @@ test("không giao đầu việc cho tài khoản đã bị khóa", async () => {
     error => error.code === "failed-precondition" && /không thể nhận đầu việc/.test(error.message),
   );
 });
+
+test("không cho phân công trực tiếp đầu việc kế thừa tự động từ bước nguồn", async () => {
+  await assert.rejects(
+    assignWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ stepId: 7, itemKey: "land_docs", title: "Hồ sơ pháp lý CĐT" }),
+      now,
+    }),
+    error => error.code === "failed-precondition" && /liên kết tự động/.test(error.message),
+  );
+  await assert.rejects(
+    assignWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ stepId: 8, itemKey: "project_approval", title: "Quyết định phê duyệt dự án" }),
+      now,
+    }),
+    error => error.code === "failed-precondition" && /liên kết tự động/.test(error.message),
+  );
+});

@@ -178,7 +178,7 @@ function testContracts() {
         assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
-    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=202608(?:17-01|19-02)/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
+    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260904-02/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
     includes(tracker, 'buildProjectWorkflowItemsSnapshot', 'Tạo dự án phải snapshot đầu việc từ Mẫu Lộ trình/Tổng quan dự án');
     includes(tracker, 'template.roadmapTemplate?.nodes', 'Tạo dự án phải ưu tiên đúng revision Mẫu lộ trình đã được backend gắn vào Mẫu tiến độ');
@@ -197,15 +197,15 @@ function testContracts() {
     );
     assert.equal(app.includes('newProjectScheduleMode'), false, 'Biểu mẫu thêm dự án không được hiển thị lựa chọn khởi tạo tiến độ');
     assert.equal(app.includes('newProjScheduleAnchor'), false, 'Biểu mẫu thêm dự án không được yêu cầu nhập ngày mốc tiến độ');
-    assert.equal(app.includes('id="newProjPlanningRoute"'), false, 'Biểu mẫu không nên hiển tùy chọn nhánh quy hoạch cho người dùng');
-    assert.equal(app.includes('id="newProjPermitAssessment"'), false, 'Biểu mẫu không nên hiển tùy chọn đánh giá GPXD cho người dùng');
-    assert.equal(app.includes('id="newProjHasApprovedUpperPlan"'), false, 'Biểu mẫu không nên hỏi lại quy hoạch phân khu đã có');
+    assert.equal(app.includes('id="newProjPlanningRoute"'), false, 'Nhánh quy hoạch vẫn do hệ thống suy luận theo dữ liệu dự án');
+    includes(app, 'id="newProjPermitAssessment"', 'Biểu mẫu phải cho phép xác nhận điều kiện miễn GPXD');
+    includes(app, 'id="newProjHasApprovedUpperPlan"', 'Biểu mẫu phải ghi nhận tình trạng quy hoạch cấp trên');
     assert.equal(app.includes('id="newProjSingleInvestor"'), false, 'Biểu mẫu không nên hỏi lại số chủ đầu tư');
     assert.equal(app.includes('id="newProjRequirementsPreview"'), false, 'Biểu mẫu không nên hiển thị thẻ thủ tục dự kiến');
     assert.equal(app.includes('id="newProjLandAreaHa"'), false, 'Biểu mẫu không nên lặp lại trường diện tích đất');
     assert.equal(app.includes('id="newProjConstructionGroup"'), false, 'Biểu mẫu không nên yêu cầu chọn nhóm công trình');
-    includes(tracker, "const hasApprovedUpperPlan = 'yes';", 'Luồng tạo dự án phải gửi mặc định quy hoạch phân khu đã có');
-    includes(tracker, "const singleInvestor = 'yes';", 'Luồng tạo dự án phải gửi mặc định một chủ đầu tư');
+    assert.equal(tracker.includes("const hasApprovedUpperPlan = 'yes';"), false, 'Luồng tạo dự án không được gán cứng quy hoạch cấp trên');
+    assert.equal(tracker.includes("const singleInvestor = 'yes';"), false, 'Luồng tạo dự án không được gán cứng số chủ đầu tư');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'Điều chỉnh Tiến độ của thủ tục pháp lý', 'Popup chỉnh lịch phải có tiêu đề phản ánh đúng nghiệp vụ.');
@@ -425,7 +425,7 @@ function testContracts() {
     includes(tracker, 'async function saveProjectEditModal(projId)', 'Thiếu thao tác lưu chỉnh sửa thông tin dự án');
     includes(tracker, 'Chỉnh sửa thông tin dự án', 'Hộp chỉnh sửa phải có tiêu đề rõ ràng');
     includes(tracker, 'Mã dự án đã tồn tại. Vui lòng nhập mã khác.', 'Cập nhật dự án phải chặn trùng mã dự án');
-    includes(tracker, "location: industrialPark ? 'kcn' : 'non-kcn'", 'Cập nhật dự án phải đồng bộ phân loại vị trí');
+    includes(tracker, 'location: locationType', 'Cập nhật dự án phải đồng bộ phân loại vị trí');
     includes(tracker, 'ảnh đã lưu; PNG/JPEG, tối đa 10 MB mỗi ảnh.', 'Cập nhật ảnh phải hiển thị số lượng ảnh đã lưu');
     includes(app, 'id="newProjLogo"', 'Khởi tạo dự án phải có ô đính kèm logo dự án');
     assert.match(
@@ -1290,9 +1290,13 @@ function testProjectReportBehavior() {
     includes(reportHtml, 'Revision', 'Báo cáo thiếu cột revision');
     includes(reportHtml, 'Deadline', 'Báo cáo thiếu cột deadline');
     includes(reportHtml, 'class="work-step-cell work-step-cell--screen" rowspan="3"', 'Báo cáo phải gộp ô thủ tục theo toàn bộ đầu việc của bước trên màn hình');
+    const expectedPrintableWorkItemCells = vm.runInContext(
+        'getProjectWorkflowStepIds(projects[0]).reduce((count, stepId) => count + getStepDocuments(projects[0], stepId).length, 0)',
+        context
+    );
     assert.equal(
         (reportHtml.match(/class="work-step-cell work-step-cell--print"/g) || []).length,
-        54,
+        expectedPrintableWorkItemCells,
         'Báo cáo phải có một ô thủ tục độc lập cho từng đầu việc khi in để các bước có thể ngắt trang tự nhiên'
     );
     assert.equal(
@@ -1638,7 +1642,7 @@ function testConfigurableProjectWorkflowBehavior() {
         return JSON.stringify({
             steps,
             initialTotal: initialProjection.totalItems,
-            expectedTotal: [1, 3, 8].reduce((sum, stepId) => sum + (STEP_DOCUMENTS[stepId] || []).length, 0),
+            expectedTotal: [1, 3, 8].reduce((sum, stepId) => sum + getStepDocuments(projects[0], stepId).length, 0),
             completedSteps: completeProjection.completedSteps,
             activeStep: completeProjection.activeStep,
             progress: completeProjection.progress,

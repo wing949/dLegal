@@ -46,11 +46,11 @@ const RAW_WORK_ITEM_CATALOG = Object.freeze({
     "bim_data",
   ]),
   6: Object.freeze([
-    "construction_review_report",
-    "post_approval_design_appraisal_notice",
+    "project_approval",
     "construction_reviewed_drawings",
     "post_approval_design_reviewed_explanation",
-    "project_approval",
+    "construction_review_report",
+    "post_approval_design_appraisal_notice",
     "drawing_approval",
   ]),
   7: Object.freeze([
@@ -68,6 +68,7 @@ const RAW_WORK_ITEM_CATALOG = Object.freeze({
     "construction_reviewed_drawings",
     "drawing_approval",
     "approval_1_500",
+    "project_approval",
     "permit_technical_infrastructure_connection_agreement",
     "geology_report",
     "env_permit",
@@ -80,7 +81,12 @@ const AUTO_FROM_STEP_ONE = Object.freeze(new Set([
   "2:cdt_legal",
   "4:cdt_legal",
   "5:cdt_legal",
+  "7:land_docs",
   "8:cdt_legal",
+]));
+
+const AUTO_FROM_STEP_SIX = Object.freeze(new Set([
+  "8:project_approval",
 ]));
 
 const CONDITIONAL_PERMIT = "8:permit_request";
@@ -93,6 +99,7 @@ const WORK_ITEM_CATALOG = Object.freeze(Object.fromEntries(
       itemKey,
       itemIndex,
       isAutoFromStep1: AUTO_FROM_STEP_ONE.has(`${stepId}:${itemKey}`),
+      isAutoFromStep6: AUTO_FROM_STEP_SIX.has(`${stepId}:${itemKey}`),
       isConditionalPermit: `${stepId}:${itemKey}` === CONDITIONAL_PERMIT,
     })))];
   }),
@@ -129,12 +136,13 @@ function legacyWorkItemStatus(project, catalogEntry) {
   );
   if (checkedItems.has(catalogEntry.itemIndex)) return "completed";
 
-  if (catalogEntry.isAutoFromStep1) {
-    if (completedSteps.has(1)) return "completed";
+  const inheritedStepId = catalogEntry.isAutoFromStep1 ? 1 : catalogEntry.isAutoFromStep6 ? 6 : 0;
+  if (inheritedStepId) {
+    if (completedSteps.has(inheritedStepId)) return "completed";
     const stepOneChecks = numberSet(
-      project.checkedItems?.[1] ?? project.checkedItems?.["1"],
+      project.checkedItems?.[inheritedStepId] ?? project.checkedItems?.[String(inheritedStepId)],
     );
-    const stepOneItems = WORK_ITEM_CATALOG["1"] || [];
+    const stepOneItems = WORK_ITEM_CATALOG[String(inheritedStepId)] || [];
     if (
       stepOneItems.length &&
       stepOneItems.every(item => stepOneChecks.has(item.itemIndex))

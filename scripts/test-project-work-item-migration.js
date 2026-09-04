@@ -121,6 +121,7 @@ async function run() {
         itemKey: item.key,
         itemIndex,
         isAutoFromStep1: item.isAutoFromStep1 === true,
+        isAutoFromStep6: item.isAutoFromStep6 === true,
         isConditionalPermit: item.isConditionalPermit === true,
       }))]),
   );
@@ -138,11 +139,11 @@ async function run() {
   const total = Object.entries(stepDocuments)
     .filter(([stepId]) => Number(stepId) <= 8)
     .reduce((sum, [, items]) => sum + items.length, 0);
-  assert.equal(total, 54, "Migration phải nhận đủ 54 đầu việc đang hiển thị");
+  assert.equal(total, 55, "Migration phải nhận đủ 55 đầu việc đang hiển thị");
   const ids = Object.entries(stepDocuments)
     .filter(([stepId]) => Number(stepId) <= 8)
     .flatMap(([stepId, items]) => items.map(item => makeWorkItemId("project-1", Number(stepId), item.key)));
-  assert.equal(new Set(ids).size, 54, "Mỗi đầu việc phải có ID ổn định và duy nhất");
+  assert.equal(new Set(ids).size, 55, "Mỗi đầu việc phải có ID ổn định và duy nhất");
   assert.equal(
     /[!'()*]/.test(makeWorkItemId("Nhà máy (A)!", 2, "tờ trình (mới)")),
     false,
@@ -173,6 +174,68 @@ async function run() {
   assert.equal(example.workItem.legacyAssigneeLabel, "Mr.Kim");
   assert.equal(example.workItem.legacyComment, "Cần rà soát lại");
 
+  const stepEightApproval = stepDocuments[8].find(item => item.key === "project_approval");
+  assert.ok(stepEightApproval, "Bước 8 phải có đầu việc project_approval tự liên kết từ Bước 6");
+  const inheritedStepSix = migrationRecord({
+    project: {
+      id: "project-1",
+      completedSteps: [],
+      checkedItems: { 6: [0, 1, 2, 3, 4, 5] },
+      stepAssignees: {},
+      itemComments: {},
+    },
+    projectId: "project-1",
+    stepId: 8,
+    item: stepEightApproval,
+    itemIndex: 9,
+    actorUid: "migration-work-items-v1",
+    now: { testTimestamp: true },
+  });
+  assert.equal(inheritedStepSix.workItem.isAutoLinked, true);
+  assert.equal(inheritedStepSix.workItem.status, "completed");
+  assert.deepEqual(
+    inheritedStepSix.workItem.sourceWorkItemIds,
+    [
+      "project-1__s6__project_approval",
+      "project-1__s6__construction_reviewed_drawings",
+      "project-1__s6__post_approval_design_reviewed_explanation",
+      "project-1__s6__construction_review_report",
+      "project-1__s6__post_approval_design_appraisal_notice",
+      "project-1__s6__drawing_approval",
+    ],
+  );
+  const partiallyCheckedInherited = migrationRecord({
+    project: {
+      id: "project-1",
+      completedSteps: [],
+      checkedItems: { 6: [0, 1, 2, 3, 4] },
+      stepAssignees: {},
+      itemComments: {},
+    },
+    projectId: "project-1",
+    stepId: 8,
+    item: stepEightApproval,
+    itemIndex: 9,
+    actorUid: "migration-work-items-v1",
+    now: { testTimestamp: true },
+  });
+  assert.equal(
+    partiallyCheckedInherited.workItem.status,
+    "not_started",
+    "Bản ghi tự liên kết chỉ hoàn thành khi toàn bộ bước nguồn hoàn thành",
+  );
+  const exemptPermit = stepDocuments[8].find(item => item.key === "permit_request");
+  const exemptPermitRecord = migrationRecord({
+    project: { id: "project-1", appraisalType: "cqcm", completedSteps: [], checkedItems: {} },
+    projectId: "project-1",
+    stepId: 8,
+    item: exemptPermit,
+    itemIndex: 0,
+    actorUid: "migration-work-items-v1",
+    now: { testTimestamp: true },
+  });
+  assert.equal(exemptPermitRecord.workItem.status, "not_applicable");
+
   const fakeDb = new FakeFirestore([{
     id: "project-1",
     completedSteps: [],
@@ -190,9 +253,9 @@ async function run() {
     stepDocuments,
     now: { testTimestamp: true },
   });
-  assert.equal(dryRun.discovered, 54);
+  assert.equal(dryRun.discovered, 55);
   assert.equal(dryRun.created, 0);
-  assert.equal(dryRun.missing, 54);
+  assert.equal(dryRun.missing, 55);
   assert.equal(dryRun.verifiedExisting, 0);
   assert.equal(dryRun.conflicts, 0);
   assert.equal(dryRun.missingMigrationEvents, 0);
@@ -218,15 +281,15 @@ async function run() {
     stepDocuments,
     now: { testTimestamp: true },
   });
-  assert.equal(firstApply.created, 54);
-  assert.equal(firstApply.missing, 54);
+  assert.equal(firstApply.created, 55);
+  assert.equal(firstApply.missing, 55);
   assert.equal(firstApply.verifiedExisting, 0);
-  assert.equal(firstApply.postVerified, 54);
+  assert.equal(firstApply.postVerified, 55);
   assert.equal(firstApply.activeMarkersCreated, 1);
   assert.equal(firstApply.activeMarkersPostVerified, 1);
   assert.equal(firstApply.markerLinksUpdated, 0);
-  assert.equal(firstApply.markerLinksPostVerified, 54);
-  assert.equal(fakeDb.documents.size, 109, "Mỗi đầu việc có audit event và dự án có marker hoạt động");
+  assert.equal(firstApply.markerLinksPostVerified, 55);
+  assert.equal(fakeDb.documents.size, 111, "Mỗi đầu việc có audit event và dự án có marker hoạt động");
   assert.deepEqual(fakeDb.documents.get("dlegal_active_projects/active_cHJvamVjdC0x"), {
     schemaVersion: 1,
     id: "active_cHJvamVjdC0x",
@@ -247,18 +310,18 @@ async function run() {
     now: { testTimestamp: true },
   });
   assert.equal(secondApply.created, 0);
-  assert.equal(secondApply.skippedExisting, 54);
+  assert.equal(secondApply.skippedExisting, 55);
   assert.equal(secondApply.missing, 0);
-  assert.equal(secondApply.verifiedExisting, 54);
-  assert.equal(secondApply.postVerified, 54);
+  assert.equal(secondApply.verifiedExisting, 55);
+  assert.equal(secondApply.postVerified, 55);
   assert.equal(secondApply.conflicts, 0);
   assert.equal(secondApply.missingMigrationEvents, 0);
   assert.equal(secondApply.activeMarkersCreated, 0);
   assert.equal(secondApply.activeMarkersVerifiedExisting, 1);
   assert.equal(secondApply.activeMarkersPostVerified, 1);
   assert.equal(secondApply.markerLinksUpdated, 0);
-  assert.equal(secondApply.markerLinksPostVerified, 54);
-  assert.equal(fakeDb.documents.size, 109, "Chạy lại migration không tạo bản ghi trùng");
+  assert.equal(secondApply.markerLinksPostVerified, 55);
+  assert.equal(fakeDb.documents.size, 111, "Chạy lại migration không tạo bản ghi trùng");
 
   const markerLinkBootstrapDb = new FakeFirestore(fakeDb.projects);
   markerLinkBootstrapDb.documents = new Map(fakeDb.documents);
@@ -275,7 +338,7 @@ async function run() {
     now: { testTimestamp: true },
   });
   assert.equal(markerLinkDryRun.missing, 0);
-  assert.equal(markerLinkDryRun.workItemsMissingMarkerLink, 54);
+  assert.equal(markerLinkDryRun.workItemsMissingMarkerLink, 55);
   assert.equal(markerLinkDryRun.activeMarkersVerifiedExisting, 1);
   const markerLinkApply = await migrate({ ...baseOptions, apply: true }, {
     db: markerLinkBootstrapDb,
@@ -283,8 +346,8 @@ async function run() {
     now: { testTimestamp: true },
   });
   assert.equal(markerLinkApply.created, 0);
-  assert.equal(markerLinkApply.markerLinksUpdated, 54);
-  assert.equal(markerLinkApply.markerLinksPostVerified, 54);
+  assert.equal(markerLinkApply.markerLinksUpdated, 55);
+  assert.equal(markerLinkApply.markerLinksPostVerified, 55);
   assert.equal(
     markerLinkBootstrapDb.documents.get("dlegal_project_work_items/project-1__s1__irc").projectMarkerId,
     "active_cHJvamVjdC0x",
@@ -308,7 +371,7 @@ async function run() {
   assert.equal(bootstrapOnly.created, 0, "Bootstrap marker không tạo lại đầu việc đã migration");
   assert.equal(bootstrapOnly.activeMarkersCreated, 1);
   assert.equal(bootstrapOnly.activeMarkersPostVerified, 1);
-  assert.equal(bootstrapOnlyDb.documents.size, 109);
+  assert.equal(bootstrapOnlyDb.documents.size, 111);
 
   const conflictDb = new FakeFirestore(fakeDb.projects);
   conflictDb.documents = new Map(fakeDb.documents);
@@ -323,7 +386,7 @@ async function run() {
     now: { testTimestamp: true },
   });
   assert.equal(conflictDryRun.conflicts, 1, "Dry-run phải báo xung đột định danh");
-  assert.equal(conflictDryRun.verifiedExisting, 53);
+  assert.equal(conflictDryRun.verifiedExisting, 54);
   assert.equal(conflictDryRun.missingMigrationEvents, 0);
   const conflictSize = conflictDb.documents.size;
   await assert.rejects(
@@ -350,7 +413,7 @@ async function run() {
   });
   assert.equal(missingEventDryRun.conflicts, 0);
   assert.equal(missingEventDryRun.missingMigrationEvents, 1);
-  assert.equal(missingEventDryRun.verifiedExisting, 53);
+  assert.equal(missingEventDryRun.verifiedExisting, 54);
   const missingEventSize = missingEventDb.documents.size;
   await assert.rejects(
     () => migrate({ ...baseOptions, apply: true }, {
@@ -423,7 +486,7 @@ async function run() {
       now: { testTimestamp: true },
     }),
     error => error?.code === "MIGRATION_INTEGRITY_CONFLICT" &&
-      error?.summary?.conflicts === 1 && error?.summary?.missing === 107,
+      error?.summary?.conflicts === 1 && error?.summary?.missing === 109,
     "Phải tiền kiểm toàn bộ dự án trước khi ghi batch đầu tiên",
   );
   assert.equal(preflightDb.documents.size, 2, "Xung đột dự án sau không được gây ghi một phần dự án trước");
@@ -440,7 +503,7 @@ async function run() {
     }),
     error => error?.code === "MIGRATION_INTEGRITY_CONFLICT" &&
       error?.summary?.missingMigrationEvents === 1 &&
-      error?.summary?.postVerified === 53,
+      error?.summary?.postVerified === 54,
     "Apply phải hậu kiểm đủ parent và migration event",
   );
 

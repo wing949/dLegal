@@ -55,6 +55,12 @@ const ARCHIVED_PROJECT_METADATA_FIELDS = Object.freeze([
   "scale",
   "constructionLevel",
   "location",
+  "locationType",
+  "planningRoute",
+  "permitAssessment",
+  "isPermitExempt",
+  "hasApprovedUpperPlan",
+  "singleInvestor",
 ]);
 
 function isProjectArchivedRecord(project) {
@@ -89,16 +95,31 @@ function normalizeProjectWorkflowRequirements(project, workflowStepIds, customWo
     Object.hasOwn(project, "workflowRequirementProfile") ||
     Object.hasOwn(project, "landAreaHa") ||
     Object.hasOwn(project, "constructionGroup") ||
+    Object.hasOwn(project, "constructionLevel") ||
+    Object.hasOwn(project, "location") ||
+    Object.hasOwn(project, "locationType") ||
+    Object.hasOwn(project, "industrialPark") ||
+    Object.hasOwn(project, "industrialZoneId") ||
     Object.hasOwn(project, "planningRoute") ||
-    Object.hasOwn(project, "permitAssessment")
+    Object.hasOwn(project, "permitAssessment") ||
+    Object.hasOwn(project, "isPermitExempt") ||
+    Object.hasOwn(project, "is_permit_exempt")
   );
   if (!hasRequirementInput) return;
   const derived = ProjectRequirements.deriveProjectRequirements({
     scaleDescription: project.scaleDescription,
     landAreaHa: project.landAreaHa,
     constructionGroup: project.constructionGroup,
+    constructionLevel: project.constructionLevel,
+    location: project.location,
+    locationType: project.locationType,
+    industrialPark: project.industrialPark,
+    industrialZoneId: project.industrialZoneId,
     planningRoute: project.planningRoute,
     permitAssessment: project.permitAssessment,
+    isPermitExempt: project.isPermitExempt,
+    is_permit_exempt: project.is_permit_exempt,
+    appraisalType: project.appraisalType,
     hasApprovedUpperPlan: project.hasApprovedUpperPlan,
     singleInvestor: project.singleInvestor,
   });
@@ -114,6 +135,9 @@ function normalizeProjectWorkflowRequirements(project, workflowStepIds, customWo
   project.workflowStepOverrides = derived.workflowStepOverrides;
   project.landAreaHa = derived.input.landAreaHa;
   project.constructionGroup = derived.input.constructionGroup;
+  project.constructionLevel = derived.input.constructionLevel;
+  project.locationType = derived.input.locationType;
+  project.isPermitExempt = derived.input.isPermitExempt;
   project.planningRoute = derived.input.planningRoute;
   project.permitAssessment = derived.input.permitAssessment;
   project.hasApprovedUpperPlan = derived.input.hasApprovedUpperPlan;

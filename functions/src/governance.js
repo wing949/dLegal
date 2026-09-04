@@ -6,6 +6,7 @@ const { COLLECTIONS } = require("./constants");
 const { fail } = require("./errors");
 const { PERMISSIONS, assertPermission, hasPermission, loadRolePolicy } = require("./permissions");
 const { APP_STATE_PATH, normalizeProjectId } = require("./deleted-projects");
+const { getWorkItemCatalogEntry } = require("./work-item-catalog");
 
 const MAX_REVISION = 1_000_000;
 const MAX_REVISION_NAME_LENGTH = 120;
@@ -153,6 +154,18 @@ function canonicalRoadmapNodeTitle(node) {
   return rawTitle;
 }
 
+function canonicalWorkItemFlags(node, item) {
+  const stepMatch = /^CP(\d+)$/i.exec(String(node?.code || "").trim());
+  const catalogEntry = stepMatch
+    ? getWorkItemCatalogEntry(Number(stepMatch[1]), item?.key || item?.id)
+    : null;
+  return {
+    isAutoFromStep1: catalogEntry ? catalogEntry.isAutoFromStep1 : item?.isAutoFromStep1 === true,
+    isAutoFromStep6: catalogEntry ? catalogEntry.isAutoFromStep6 : item?.isAutoFromStep6 === true,
+    isConditionalPermit: catalogEntry ? catalogEntry.isConditionalPermit : item?.isConditionalPermit === true,
+  };
+}
+
 function publicSettings(data, fallback) {
   const current = data && typeof data === "object" ? data : {};
   const merged = {
@@ -215,6 +228,7 @@ function publicProjectWorkflowTemplate(data) {
         completionRequirement: String(item.completionRequirement || ""),
         templateRef: String(item.templateRef || ""),
         assetIds: Array.isArray(item.assetIds) ? [...new Set(item.assetIds.map(String))] : [],
+        ...canonicalWorkItemFlags(node, item),
         active: item.active !== false,
         order: Number.isInteger(item.order) ? item.order : 0,
       })),
@@ -298,6 +312,7 @@ function normalizeRoadmapNodes(value) {
         completionRequirement: text(workItem.completionRequirement, "Roadmap completion requirement", 120),
         templateRef: text(workItem.templateRef, "Roadmap template reference", 500),
         assetIds: [...new Set(rawWorkItemAssetIds.map(asset => id(asset, "Roadmap work item template asset", 360)))],
+        ...canonicalWorkItemFlags({ code }, workItem),
         context,
         order: itemOrder,
         active: workItem.active !== false,

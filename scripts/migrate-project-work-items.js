@@ -13,6 +13,8 @@ const {
   isValidActiveProjectMarker,
   projectMarkerIdForProject,
 } = require("../functions/src/deleted-projects");
+const { WORK_ITEM_CATALOG } = require("../functions/src/work-item-catalog");
+const { DLEGAL_PROJECT_WORKFLOW_STEPS } = require("../assets/js/data/project-workflow-catalog");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const STATE_DOC_PATH = "dlegal/app_state";
@@ -45,6 +47,9 @@ function argumentsFrom(argv) {
 }
 
 function loadStepDocuments() {
+  if (DLEGAL_PROJECT_WORKFLOW_STEPS && typeof DLEGAL_PROJECT_WORKFLOW_STEPS === "object") {
+    return DLEGAL_PROJECT_WORKFLOW_STEPS;
+  }
   const trackerPath = path.join(__dirname, "..", "assets", "js", "tracker.js");
   const source = fs.readFileSync(trackerPath, { encoding: "utf8" });
   const marker = "const STEP_DOCUMENTS = ";
@@ -93,6 +98,12 @@ function legacyComment(project, stepId, itemIndex) {
   return "";
 }
 
+function inheritedSourceStepId(item) {
+  if (item?.isAutoFromStep1 === true) return 1;
+  if (item?.isAutoFromStep6 === true) return 6;
+  return 0;
+}
+
 function isLegacyCompleted(project, stepId, itemIndex, item) {
   const completedSteps = Array.isArray(project.completedSteps) ? project.completedSteps : [];
   const checkedItems = project?.checkedItems?.[stepId]
@@ -100,22 +111,38 @@ function isLegacyCompleted(project, stepId, itemIndex, item) {
     ?? [];
   if (completedSteps.some(value => Number(value) === stepId)) return true;
   if (Array.isArray(checkedItems) && checkedItems.some(value => Number(value) === itemIndex)) return true;
-  if (item.isAutoFromStep1) {
-    const stepOneCompleted = completedSteps.some(value => Number(value) === 1);
-    const stepOneChecks = project?.checkedItems?.[1] ?? project?.checkedItems?.["1"] ?? [];
-    return stepOneCompleted || (Array.isArray(stepOneChecks) && stepOneChecks.length >= 3);
+  const inheritedStepId = inheritedSourceStepId(item);
+  if (inheritedStepId) {
+    if (completedSteps.some(value => Number(value) === inheritedStepId)) return true;
+    const sourceChecks = project?.checkedItems?.[inheritedStepId]
+      ?? project?.checkedItems?.[String(inheritedStepId)]
+      ?? [];
+    const sourceCatalog = WORK_ITEM_CATALOG[String(inheritedStepId)] || [];
+    const checkedIndexes = new Set(
+      Array.isArray(sourceChecks)
+        ? sourceChecks.map(Number).filter(Number.isInteger)
+        : [],
+    );
+    return sourceCatalog.length > 0 && sourceCatalog.every(source => (
+      checkedIndexes.has(source.itemIndex)
+    ));
   }
   return false;
 }
 
 function sourceWorkItemIds(projectId, item) {
-  if (!item.isAutoFromStep1) return [];
-  return ["irc", "erc", "land_contract"].map(key => makeWorkItemId(projectId, 1, key));
+  const sourceStepId = inheritedSourceStepId(item);
+  if (!sourceStepId) return [];
+  return (WORK_ITEM_CATALOG[String(sourceStepId)] || []).map(source => (
+    makeWorkItemId(projectId, sourceStepId, source.itemKey)
+  ));
 }
 
 function migrationRecord({ project, projectId, stepId, item, itemIndex, actorUid, now }) {
   const id = makeWorkItemId(projectId, stepId, item.key);
   const completed = isLegacyCompleted(project, stepId, itemIndex, item);
+  const notApplicable = item?.isConditionalPermit === true
+    && String(project?.appraisalType || "").trim().toLowerCase() === "cqcm";
   const legacyAssigneeLabel = String(
     project?.stepAssignees?.[stepId] ?? project?.stepAssignees?.[String(stepId)] ?? "",
   ).trim().slice(0, 120);
@@ -136,7 +163,7 @@ function migrationRecord({ project, projectId, stepId, item, itemIndex, actorUid
     legacyComment: comment,
     isAutoLinked: sources.length > 0,
     sourceWorkItemIds: sources,
-    status: completed ? "completed" : "not_started",
+    status: notApplicable ? "not_applicable" : completed ? "completed" : "not_started",
     latestRevision: 0,
     latestRevisionId: "",
     stateRevision: 1,

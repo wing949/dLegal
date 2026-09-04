@@ -2172,6 +2172,11 @@
         "en": "Decision approving construction investment projects",
         "zh-CN": "关于批准建设投资项目的决定"
     },
+    "Quyết định phê duyệt dự án đầu tư xây dựng công trình (kế thừa từ Bước 6)": {
+        "vi": "Quyết định phê duyệt dự án đầu tư xây dựng công trình (kế thừa từ Bước 6)",
+        "en": "Decision approving the construction investment project (inherited from Step 6)",
+        "zh-CN": "批准建设投资项目的决定（继承自第6步）"
+    },
     "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt": {
         "vi": "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
         "en": "The decision to approve construction design is implemented after the project is approved",
@@ -2296,6 +2301,11 @@
         "vi": "Thông báo khởi công gửi cơ quan thẩm quyền",
         "en": "Notice of construction commencement sent to competent authorities",
         "zh-CN": "向主管部门发出开工通知"
+    },
+    "Thông báo khởi công gửi cơ quan thẩm quyền (gửi trước ngày khởi công tối thiểu 03 ngày làm việc)": {
+        "vi": "Thông báo khởi công gửi cơ quan thẩm quyền (gửi trước ngày khởi công tối thiểu 03 ngày làm việc)",
+        "en": "Notice of construction commencement sent to competent authorities (at least 03 working days before commencement)",
+        "zh-CN": "向主管部门发出开工通知（至少在开工日前03个工作日提交）"
     },
     "Thông báo kết quả thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt": {
         "vi": "Thông báo kết quả thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
@@ -2516,6 +2526,101 @@
         "vi": "Xác định yêu cầu tổ chức không gian, kiến trúc cảnh quan, hạ tầng kỹ thuật và các chỉ tiêu sử dụng đất",
         "en": "Determine requirements for spatial organization, landscape architecture, technical infrastructure and land use criteria",
         "zh-CN": "确定空间组织、景观设计、技术基础设施和土地使用标准的要求"
+    },
+    "IRC (Giấy chứng nhận đăng ký đầu tư)/ Quyết định chấp thuận chủ trương đầu tư": {
+        "vi": "IRC (Giấy chứng nhận đăng ký đầu tư)/ Quyết định chấp thuận chủ trương đầu tư",
+        "en": "IRC (Investment Registration Certificate) / Investment policy approval decision",
+        "zh-CN": "IRC（投资登记证）/投资政策批准决定"
+    },
+    "Giấy tờ hợp pháp về đất đai (Hợp đồng thuê đất/ Biên bản bàn giao đất trên thực địa/ Trích lục bản đồ địa chính/ Giấy CN QSDĐ)": {
+        "vi": "Giấy tờ hợp pháp về đất đai (Hợp đồng thuê đất/ Biên bản bàn giao đất trên thực địa/ Trích lục bản đồ địa chính/ Giấy CN QSDĐ)",
+        "en": "Lawful land documents (land lease contract / on-site handover record / cadastral map extract / land-use-right certificate)",
+        "zh-CN": "合法土地文件（土地租赁合同/现场交地记录/地籍图摘录/土地使用权证）"
+    },
+    "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)": {
+        "vi": "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)",
+        "en": "Investor legal dossier (IRC, ERC and lawful land documents)",
+        "zh-CN": "投资方法律文件（IRC、ERC及合法土地文件）"
+    },
+    "Cơ sở dữ liệu GIS (tùy địa phương)": {
+        "vi": "Cơ sở dữ liệu GIS (tùy địa phương)",
+        "en": "GIS database (depending on the locality)",
+        "zh-CN": "GIS数据库（视地方情况而定）"
+    },
+    "Bản vẽ thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)": {
+        "vi": "Bản vẽ thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)",
+        "en": "Basic design drawings (architecture, structure, MEP and technical infrastructure)",
+        "zh-CN": "基础设计图纸（建筑、结构、机电及技术基础设施）"
+    },
+    "Thuyết minh thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)": {
+        "vi": "Thuyết minh thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)",
+        "en": "Basic design explanation (architecture, structure, MEP and technical infrastructure)",
+        "zh-CN": "基础设计说明（建筑、结构、机电及技术基础设施）"
+    },
+    "Dữ liệu BIM (áp dụng đối với công trình cấp II trở lên)": {
+        "vi": "Dữ liệu BIM (áp dụng đối với công trình cấp II trở lên)",
+        "en": "BIM data (applicable to Grade II or higher works)",
+        "zh-CN": "BIM数据（适用于二级及以上工程）"
+    },
+    "Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra": {
+        "vi": "Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra",
+        "en": "Verified explanation of construction design after project approval",
+        "zh-CN": "项目批准后经审查的施工设计说明"
+    },
+    "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)": {
+        "vi": "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)",
+        "en": "Construction drawing design dossier (architecture, structure, MEP, technical infrastructure, fire-safety electrical drawings and fire protection)",
+        "zh-CN": "施工图设计文件（建筑、结构、机电、技术基础设施、消防电气图及消防设计）"
+    },
+    "Tờ trình chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)": {
+        "vi": "Tờ trình chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)",
+        "en": "Submission for approval of the 1/500 general site plan",
+        "zh-CN": "1:500总平面规划批准申请"
+    },
+    "Tờ trình thẩm định/phê duyệt đồ án quy hoạch chi tiết xây dựng tỷ lệ 1/500": {
+        "vi": "Tờ trình thẩm định/phê duyệt đồ án quy hoạch chi tiết xây dựng tỷ lệ 1/500",
+        "en": "Submission for appraisal/approval of the 1/500 detailed construction plan",
+        "zh-CN": "1:500详细建设规划评审/批准申请"
+    },
+    "Bản vẽ Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)": {
+        "vi": "Bản vẽ Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)",
+        "en": "1/500 general site plan drawings",
+        "zh-CN": "1:500总平面规划图"
+    },
+    "Hồ sơ bản vẽ Quy hoạch chi tiết xây dựng tỷ lệ 1/500": {
+        "vi": "Hồ sơ bản vẽ Quy hoạch chi tiết xây dựng tỷ lệ 1/500",
+        "en": "1/500 detailed construction plan drawings",
+        "zh-CN": "1:500详细建设规划图纸"
+    },
+    "Thuyết minh Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)": {
+        "vi": "Thuyết minh Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)",
+        "en": "Explanation of the 1/500 general site plan",
+        "zh-CN": "1:500总平面规划说明"
+    },
+    "Thuyết minh đồ án Quy hoạch chi tiết xây dựng tỷ lệ 1/500": {
+        "vi": "Thuyết minh đồ án Quy hoạch chi tiết xây dựng tỷ lệ 1/500",
+        "en": "Explanation of the 1/500 detailed construction plan",
+        "zh-CN": "1:500详细建设规划说明"
+    },
+    "Dự thảo Văn bản chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)": {
+        "vi": "Dự thảo Văn bản chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)",
+        "en": "Draft approval document for the 1/500 general site plan",
+        "zh-CN": "1:500总平面规划批准文件草案"
+    },
+    "Dự thảo Quyết định phê duyệt đồ án QH chi tiết 1/500 (kèm Dự thảo Quy định quản lý và Tờ trình Mẫu 07)": {
+        "vi": "Dự thảo Quyết định phê duyệt đồ án QH chi tiết 1/500 (kèm Dự thảo Quy định quản lý và Tờ trình Mẫu 07)",
+        "en": "Draft decision approving the 1/500 detailed plan (with draft management regulations and Form 07 submission)",
+        "zh-CN": "批准1:500详细规划的决定草案（附管理规定草案和表格07申请）"
+    },
+    "Văn bản chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500) kèm bản vẽ được duyệt": {
+        "vi": "Văn bản chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500) kèm bản vẽ được duyệt",
+        "en": "Approval document for the 1/500 general site plan with approved drawings",
+        "zh-CN": "附批准图纸的1:500总平面规划批准文件"
+    },
+    "Quyết định phê duyệt đồ án Quy hoạch chi tiết xây dựng tỷ lệ 1/500 kèm bản vẽ được duyệt": {
+        "vi": "Quyết định phê duyệt đồ án Quy hoạch chi tiết xây dựng tỷ lệ 1/500 kèm bản vẽ được duyệt",
+        "en": "Decision approving the 1/500 detailed construction plan with approved drawings",
+        "zh-CN": "附批准图纸的1:500详细建设规划批准决定"
     }
 });
 

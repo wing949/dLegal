@@ -447,8 +447,8 @@ test("project creators receive the roadmap work-item catalog, not investment-roa
       revision: 7,
       value: {
         nodes: [{
-          id: "cp1", code: "CP1", title: "Giấy tờ pháp lý", active: true,
-          workItems: [{ id: "cp1_irc", key: "irc", title: "ERC", legalBasis: "", assetIds: ["shared-work-item-template"], active: true, order: 1 }],
+          id: "cp2", code: "CP2", title: "Quy hoạch tỷ lệ 1/500", active: true,
+          workItems: [{ id: "cp2_cdt_legal", key: "cdt_legal", title: "Hồ sơ pháp lý", legalBasis: "", assetIds: ["shared-work-item-template"], active: true, order: 1 }],
         }],
       },
     },
@@ -458,9 +458,32 @@ test("project creators receive the roadmap work-item catalog, not investment-roa
     actor: { uid: "editor-1", role: "editor", permissions: ["project.create"] },
   });
   assert.equal(template.revision, 7);
-  assert.deepEqual(template.nodes[0].workItems.map(item => item.key), ["irc"]);
+  assert.deepEqual(template.nodes[0].workItems.map(item => item.key), ["cdt_legal"]);
   assert.equal("children" in template.nodes[0].workItems[0], false);
   assert.deepEqual(template.nodes[0].workItems[0].assetIds, ["shared-work-item-template"]);
+  assert.equal(template.nodes[0].workItems[0].isAutoFromStep1, true, "Catalog chuẩn phải giữ cờ kế thừa khi đọc template");
+  assert.equal(template.nodes[0].workItems[0].isAutoFromStep6, false);
+  assert.equal(template.nodes[0].workItems[0].isConditionalPermit, false);
+
+  const stepEightTemplate = await getDefaultProjectWorkflowTemplate({
+    db: new Db({
+      "dlegal_governance_settings/roadmap": {
+        revision: 8,
+        value: {
+          nodes: [{
+            id: "cp8", code: "CP8", title: "Giấy phép xây dựng/ Thông báo khởi công", active: true,
+            workItems: [
+              { id: "cp8_project_approval", key: "project_approval", title: "Quyết định phê duyệt dự án", active: true, order: 1 },
+              { id: "cp8_permit", key: "permit_request", title: "Đơn GPXD", active: true, order: 2 },
+            ],
+          }],
+        },
+      },
+    }),
+    actor: { uid: "editor-1", role: "editor", permissions: ["project.create"] },
+  });
+  assert.equal(stepEightTemplate.nodes[0].workItems[0].isAutoFromStep6, true);
+  assert.equal(stepEightTemplate.nodes[0].workItems[1].isConditionalPermit, true);
 });
 
 test("roadmap revisions can be selected and old snapshots can be deleted safely", async () => {

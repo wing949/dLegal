@@ -2,9 +2,9 @@
 // This catalog is shared by the project dashboard and the Owner/Admin template editor.
 const DLEGAL_PROJECT_WORKFLOW_STEPS = {
     1: [
-        { text: "IRC (Chấp thuận chủ trương đầu tư)", key: "irc" },
+        { text: "IRC (Giấy chứng nhận đăng ký đầu tư)/ Quyết định chấp thuận chủ trương đầu tư", key: "irc" },
         { text: "ERC (Giấy chứng nhận đăng ký doanh nghiệp)", key: "erc" },
-        { text: "Hợp đồng thuê đất", key: "land_contract" }
+        { text: "Giấy tờ hợp pháp về đất đai (Hợp đồng thuê đất/ Biên bản bàn giao đất trên thực địa/ Trích lục bản đồ địa chính/ Giấy CN QSDĐ)", key: "land_contract" }
     ],
     2: [
         {
@@ -25,7 +25,7 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
                 }
             ]
         },
-        { text: "Hồ sơ bản vẽ Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "drawings_1_500" },
+        { text: "Bản vẽ Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "drawings_1_500" },
         { text: "Thuyết minh Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "explanation_1_500" },
         { text: "Công văn tổ chức lấy ý kiến cộng đồng dân cư hoặc Lấy ý kiến các doanh nghiệp lân cận", key: "consultation_request" },
         {
@@ -43,8 +43,8 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
         { text: "Quyết định chỉ định đơn vị tư vấn lập quy hoạch", key: "consultant_decision" },
         { text: "Báo cáo tổng hợp lấy ý kiến cộng đồng dân cư trong vùng quy hoạch xây dựng hoặc biên bản lấy ý kiến các DN lân cận", key: "consultation_report" },
         { text: "Chứng chỉ hành nghề chủ trì các bộ môn", key: "certificates" },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
-        { text: "Cơ sở dữ liệu GIS", key: "gis_database" }
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Cơ sở dữ liệu GIS (tùy địa phương)", key: "gis_database" }
     ],
     3: [
         {
@@ -57,14 +57,14 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
         { text: "Bản vẽ thỏa thuận TMB và đấu nối HTKT", key: "infra_drawings" }
     ],
     4: [
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ bản vẽ Thiết kế cơ sở của dự án", key: "basic_design_drawings" },
         { text: "Các công việc khác thuộc trách nhiệm của Tư vấn độc lập", key: "consultant_tasks" }
     ],
     5: [
         { text: "Giấy Ủy quyền", key: "power_of_attorney" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         {
             text: "Tờ trình thẩm định Báo cáo nghiên cứu khả thi",
@@ -82,8 +82,8 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
                 }
             ]
         },
-        { text: "Bản vẽ thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_docs" },
-        { text: "Thuyết minh Thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_explanation" },
+        { text: "Bản vẽ thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)", key: "basic_design_docs" },
+        { text: "Thuyết minh thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)", key: "basic_design_explanation" },
         { text: "Thuyết minh báo cáo nghiên cứu khả thi", key: "feasibility_report" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế cơ sở",
@@ -100,9 +100,27 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
         { text: "Bản vẽ thiết kế cơ sở đã được thẩm tra", key: "basic_design_reviewed_drawings" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "technical_infrastructure_connection_agreement" },
-        { text: "Dữ liệu BIM (Cấp II trở lên, nhóm B)", key: "bim_data" }
+        { text: "Dữ liệu BIM (áp dụng đối với công trình cấp II trở lên)", key: "bim_data" }
     ],
     6: [
+        {
+            text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình",
+            key: "project_approval",
+            templateRef: "Mẫu số 09, 10 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 09 - Quyết định phê duyệt dự án BCNCKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx"
+                },
+                {
+                    label: "Mẫu 10 - Quyết định phê duyệt dự án BCKTKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx"
+                }
+            ]
+        },
+        { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
+        { text: "Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án",
             key: "construction_review_report",
@@ -127,24 +145,6 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
                 }
             ]
         },
-        { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
-        { text: "Thuyết minh thiết kế đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
-        {
-            text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình",
-            key: "project_approval",
-            templateRef: "Mẫu số 09, 10 Phụ lục I",
-            legalRef: "Nghị định 217/2026/NĐ-CP",
-            templateFiles: [
-                {
-                    label: "Mẫu 09 - Quyết định phê duyệt dự án BCNCKT",
-                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx"
-                },
-                {
-                    label: "Mẫu 10 - Quyết định phê duyệt dự án BCKTKT",
-                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx"
-                }
-            ]
-        },
         {
             text: "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
             key: "drawing_approval",
@@ -165,8 +165,8 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
             templateRef: "Mẫu PC11",
             legalRef: "Nghị định 105/2025/NĐ-CP"
         },
-        { text: "Giấy tờ đất đai hợp pháp hoặc văn bản chủ trương đầu tư/xây dựng", key: "land_docs" },
-        { text: "Hồ sơ thiết kế kỹ thuật / thi công thể hiện chi tiết PCCC", key: "fire_design" }
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "land_docs", isAutoFromStep1: true },
+        { text: "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)", key: "fire_design" }
     ],
     8: [
         {
@@ -198,7 +198,7 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
                 }
             ]
         },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án",
@@ -227,12 +227,13 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
             ]
         },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
+        { text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình (kế thừa từ Bước 6)", key: "project_approval", isAutoFromStep6: true },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "permit_technical_infrastructure_connection_agreement" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
         {
-            text: "Thông báo khởi công gửi cơ quan thẩm quyền",
+            text: "Thông báo khởi công gửi cơ quan thẩm quyền (gửi trước ngày khởi công tối thiểu 03 ngày làm việc)",
             key: "start_notice",
             templateRef: "Phụ lục V",
             legalRef: "Nghị định 207/2026/NĐ-CP",
