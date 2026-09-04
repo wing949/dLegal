@@ -197,10 +197,19 @@ Hệ thống ứng dụng mới bắt buộc phải có cơ chế **tự động
 * **THỐNG NHẤT SẮP XẾP LẠI THỨ TỰ:**
   1. **`project_approval`**: Quyết định phê duyệt dự án đầu tư *(Mẫu số 09 Phụ lục I NĐ 217 - Căn cứ pháp lý đầu vào)*
   2. **`construction_reviewed_drawings`**: Bản vẽ TKXD sau phê duyệt đã được thẩm tra *(Đóng dấu thẩm tra Mẫu số 14)*
-  3. **`post_approval_design_reviewed_explanation`**: Thuyết minh thiết kế đã được thẩm tra
+  3. **`post_approval_design_reviewed_explanation`**: **Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra**
   4. **`construction_review_report`**: Báo cáo kết quả thẩm tra TKXD sau phê duyệt dự án *(Mẫu số 11 Phụ lục I NĐ 217)*
   5. **`post_approval_design_appraisal_notice`**: Thông báo kết quả thẩm định TKXD triển khai sau phê duyệt *(Mẫu số 12 Phụ lục I NĐ 217 của CĐT)*
   6. **`drawing_approval`**: Quyết định phê duyệt thiết kế xây dựng triển khai sau phê duyệt *(Mẫu số 13 Phụ lục I NĐ 217 của CĐT)*
+
+#### 4.1. Điều chỉnh đầu việc `post_approval_design_reviewed_explanation`
+* **Mã key:** `post_approval_design_reviewed_explanation` *(Bước 6: TK BVTC)*
+* **Tên hiện tại:** `Thuyết minh thiết kế đã được thẩm tra`
+* **ĐỔI THÀNH:** 
+  > **`Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra`**
+* **Lý do:** Đồng bộ chuẩn hóa cấu trúc tên gọi tương ứng với `construction_reviewed_drawings` *(Bản vẽ TKXD sau phê duyệt đã được thẩm tra)* và Báo cáo thẩm tra Mẫu 11 Phụ lục I NĐ 217/2026.
+* **Trạng thái code:** `[CHƯA SỬA CODE]`
+
 * **Căn cứ pháp lý:** Điều 39, 41 (Khoản 4, Khoản 5) và Điều 42 Nghị định 217/2026/NĐ-CP.
 * *(Ghi chú thêm: Xem xét chuyển `project_approval` về làm kết quả chính thức của Bước 5 khi tiến hành refactor cấu trúc).*
 * **Trạng thái code:** `[CHƯA SỬA CODE]`
