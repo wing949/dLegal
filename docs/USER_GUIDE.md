@@ -50,7 +50,7 @@
 * **Thanh tìm kiếm & Thao tác nhanh**: Tìm kiếm dự án tức thì theo tên, mã hiệu, chủ đầu tư; chuyển đổi nhanh chế độ hiển thị biểu đồ Gantt tổng hợp theo Ngày, Tuần, Tháng hoặc Quý.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Nhấp trực tiếp vào tên dự án hoặc dòng thủ tục trên bảng tổng quan để truy cập thẳng vào không gian làm việc chi tiết của dự án tương ứng mà không cần qua menu trung gian.
+  Nhấp trực tiếp vào tên dự án hoặc dòng thủ tục trên bảng tổng quan để truy cập thẳng vào không gian làm việc chi tiết của dự án tương ứng mà không cần qua menu trung gian.
 </div>
 
 </div>
@@ -70,7 +70,7 @@
 * **Bộ lọc đa chiều theo Địa bàn**: Lọc nhanh danh sách dự án theo Tỉnh/Thành phố hoặc Khu công nghiệp cụ thể, hỗ trợ đắc lực cho các buổi giao ban vùng miền của Ban Điều hành.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Mỗi sáng khi đăng nhập hệ thống, hãy chọn tab <em>"Công việc của tôi"</em> để kiểm tra các đầu việc cần xử lý trong ngày và các mốc deadline cận kề trong tuần.
+  Mỗi sáng khi đăng nhập hệ thống, hãy chọn tab <em>"Công việc của tôi"</em> để kiểm tra các đầu việc cần xử lý trong ngày và các mốc deadline cận kề trong tuần.
 </div>
 
 </div>
@@ -94,7 +94,7 @@
 * **Nhận diện thương hiệu & Ảnh phối cảnh**: Đính kèm Logo Chủ đầu tư và Ảnh phối cảnh 3D dự án để đồng bộ hiển thị trên toàn bộ biểu mẫu báo cáo tiến độ xuất cho đối tác quốc tế.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Nhập chính xác tên tiếng Anh và tiếng Trung của dự án ngay từ đầu để phục vụ việc xuất báo cáo tiến độ đa ngôn ngữ tự động cho các Chủ đầu tư FDI.
+  Nhập chính xác tên tiếng Anh và tiếng Trung của dự án ngay từ đầu để phục vụ việc xuất báo cáo tiến độ đa ngôn ngữ tự động cho các Chủ đầu tư FDI.
 </div>
 
 </div>
@@ -115,7 +115,7 @@
 * **Điều hướng mượt mà**: Các nút hành động chính trên Header dự án luôn cố định vị trí, giúp kỹ sư dễ dàng chuyển đổi tác vụ mà không cần cuộn trang lên xuống nhiều lần.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Sử dụng nút <em>"Quay lại Dự án đang thực hiện"</em> trên Header để quay về màn hình danh mục mà vẫn giữ nguyên các bộ lọc địa bàn đã chọn trước đó.
+  Sử dụng nút <em>"Quay lại Dự án đang thực hiện"</em> trên Header để quay về màn hình danh mục mà vẫn giữ nguyên các bộ lọc địa bàn đã chọn trước đó.
 </div>
 
 </div>
@@ -144,7 +144,7 @@
 | **08** | Cấp Giấy phép xây dựng (GPXD) / Thông báo khởi công | 15 - 20 ngày làm việc | 🔴 **Mốc hoàn thành Đích** |
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Khi điều chỉnh thời hạn một thủ tục trên biểu đồ, hệ thống sẽ tự động tính toán lại ngày bắt đầu dự kiến của các thủ tục kế tiếp có ràng buộc phụ thuộc.
+  Khi điều chỉnh thời hạn một thủ tục trên biểu đồ, hệ thống sẽ tự động tính toán lại ngày bắt đầu dự kiến của các thủ tục kế tiếp có ràng buộc phụ thuộc.
 </div>
 
 </div>
@@ -165,7 +165,7 @@
 * **So sánh trực quan độ lệch tiến độ**: Giao diện đặt song song thanh tiến độ thực tế/điều chỉnh nằm trên thanh Baseline ban đầu, giúp Ban Điều hành và Chủ đầu tư nhận diện tức thì mức độ sai lệch tính bằng số ngày cụ thể.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Khi tạo một đợt Revision mới, bắt buộc phải ghi rõ nguyên nhân phát sinh vào ô lý do để phục vụ công tác giải trình và bảo vệ tiến độ trước Chủ đầu tư.
+  Khi tạo một đợt Revision mới, bắt buộc phải ghi rõ nguyên nhân phát sinh vào ô lý do để phục vụ công tác giải trình và bảo vệ tiến độ trước Chủ đầu tư.
 </div>
 
 </div>
@@ -188,7 +188,7 @@
 * **Phân công & Giám sát trách nhiệm**: Phân quyền phân minh giữa Người phụ trách chính (Assignee) và Người phối hợp, bảo đảm mọi đầu việc đều có người chịu trách nhiệm trực tiếp về tiến độ và chất lượng hồ sơ.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Sử dụng nút <em>"📅 Sửa lịch"</em> ở đầu bảng khi cần đồng bộ điều chỉnh tiến độ của cả nhóm việc sau cuộc họp thống nhất kế hoạch với đối tác tư vấn.
+  Sử dụng nút <em>"📅 Sửa lịch"</em> ở đầu bảng khi cần đồng bộ điều chỉnh tiến độ của cả nhóm việc sau cuộc họp thống nhất kế hoạch với đối tác tư vấn.
 </div>
 
 </div>
@@ -210,7 +210,7 @@
 * **Kiểm duyệt & Lưu vết**: Mọi lượt check-in đều tự động gắn tem thời gian thực và định danh kỹ sư thực hiện, tạo lập dòng nhật ký minh bạch cho toàn bộ dự án.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Luôn đính kèm ảnh chụp Biên nhận hẹn trả kết quả khi check-in để làm bằng chứng pháp lý rõ ràng về thời hạn thụ lý của cơ quan quản lý nhà nước.
+  Luôn đính kèm ảnh chụp Biên nhận hẹn trả kết quả khi check-in để làm bằng chứng pháp lý rõ ràng về thời hạn thụ lý của cơ quan quản lý nhà nước.
 </div>
 
 </div>
@@ -233,7 +233,7 @@
 * **Quản lý các đợt Điều chỉnh Kết quả (Amendments)**: Cho phép lưu trữ và theo dõi các lần điều chỉnh giấy phép xây dựng hoặc bổ sung quy hoạch qua các đợt sửa đổi mà không ghi đè mất dữ liệu gốc.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Hãy dán link thư mục SharePoint của dự án vào ô liên kết tài liệu để toàn bộ đội ngũ dự án có thể truy cập ngay bộ bản vẽ thẩm duyệt gốc chất lượng cao.
+  Hãy dán link thư mục SharePoint của dự án vào ô liên kết tài liệu để toàn bộ đội ngũ dự án có thể truy cập ngay bộ bản vẽ thẩm duyệt gốc chất lượng cao.
 </div>
 
 </div>
@@ -255,7 +255,7 @@
 * **Bảo toàn tính toàn vẹn dữ liệu**: Khi một bước được tắt, hệ thống tự động ẩn bước đó khỏi biểu đồ Gantt và bảng checklist, đồng thời tái tính toán lại tổng số thủ tục và tỷ lệ phần trăm hoàn thành của dự án một cách chính xác.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Chỉ người có quyền Quản lý dự án (Project Manager) hoặc Quản trị viên (Admin) mới có quyền điều chỉnh cấu hình lộ trình để đảm bảo tính tuân thủ pháp lý xuyên suốt.
+  Chỉ người có quyền Quản lý dự án (Project Manager) hoặc Quản trị viên (Admin) mới có quyền điều chỉnh cấu hình lộ trình để đảm bảo tính tuân thủ pháp lý xuyên suốt.
 </div>
 
 </div>
@@ -283,7 +283,7 @@
 | Giấy phép Xây dựng (GPXD) | Construction Permit | 建筑工程施工许可证 | STEP-08 |
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Trước khi xuất báo cáo định kỳ cho Chủ đầu tư nước ngoài, hãy xuất file PDF song ngữ (Anh - Việt hoặc Trung - Việt) để gửi trước đối tác theo dõi.
+  Trước khi xuất báo cáo định kỳ cho Chủ đầu tư nước ngoài, hãy xuất file PDF song ngữ (Anh - Việt hoặc Trung - Việt) để gửi trước đối tác theo dõi.
 </div>
 
 </div>
@@ -308,7 +308,7 @@
 * **Thông tin pháp lý toàn diện**: Mỗi thủ tục đều cung cấp đầy đủ: Thẩm quyền thụ lý (BQL KCN / Sở Xây dựng / UBND Tỉnh), Thời hạn tối đa luật định (ngày làm việc) và Căn cứ pháp lý viện dẫn chính xác đến từng điều khoản.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Nhấp vào từng nút thủ tục trên cây quy trình để tra cứu nhanh cơ quan thụ lý và thời gian xử lý tối đa theo quy định mới nhất.
+  Nhấp vào từng nút thủ tục trên cây quy trình để tra cứu nhanh cơ quan thụ lý và thời gian xử lý tối đa theo quy định mới nhất.
 </div>
 
 </div>
@@ -327,7 +327,7 @@
 * **Tối ưu hóa trình chiếu & Họp giao ban**: Sơ đồ hỗ trợ chế độ xem toàn màn hình (Full Screen), phục vụ đắc lực cho việc thuyết trình phương án pháp lý với khách hàng và in ấn poster khổ lớn treo tại văn phòng điều hành công trường.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Bấm phím <code>F</code> hoặc nút toàn màn hình ở góc trên để kích hoạt chế độ xem toàn cảnh khi thuyết trình lộ trình pháp lý cho khách hàng.
+  Bấm phím <code>F</code> hoặc nút toàn màn hình ở góc trên để kích hoạt chế độ xem toàn cảnh khi thuyết trình lộ trình pháp lý cho khách hàng.
 </div>
 
 </div>
@@ -344,7 +344,7 @@
 * **Tải về biểu mẫu chuẩn chỉ với 1 chạm**: Cung cấp đường dẫn tải file `.docx` mẫu đã chuẩn hóa sẵn sàng để điền thông tin dự án và gửi cơ quan nhà nước.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Khi cần soạn thảo hồ sơ nộp cơ quan chức năng, hãy vào mục Biểu mẫu, đọc trước bản preview online rồi tải file Word gốc về để đảm bảo đúng mẫu quy định.
+  Khi cần soạn thảo hồ sơ nộp cơ quan chức năng, hãy vào mục Biểu mẫu, đọc trước bản preview online rồi tải file Word gốc về để đảm bảo đúng mẫu quy định.
 </div>
 
 </div>
@@ -368,7 +368,7 @@
 * **Tra cứu nhanh phục vụ tư vấn địa điểm**: Giúp đội ngũ phát triển dự án nhanh chóng đánh giá tính khả thi về mặt quy hoạch khi khách hàng FDI tìm kiếm địa điểm xây dựng nhà máy.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Sử dụng ô tìm kiếm ở đầu danh mục KCN để tra cứu nhanh số điện thoại và email đầu mối liên hệ của Ban Quản lý KCN nơi dự án đang đóng chân.
+  Sử dụng ô tìm kiếm ở đầu danh mục KCN để tra cứu nhanh số điện thoại và email đầu mối liên hệ của Ban Quản lý KCN nơi dự án đang đóng chân.
 </div>
 
 </div>
@@ -390,7 +390,7 @@
 * **Tác nghiệp tức thì ngoài công trường**: Cho phép kỹ sư kiểm tra tiến độ, xem nhanh deadline, chụp ảnh biên nhận và check-in nhật ký tiến độ trực tiếp từ điện thoại thông minh ngay tại hiện trường.
 
 <div class="guide-tip-box">
-  <strong>💡 Mẹo kỹ sư:</strong> Khi gặp câu hỏi hóc búa về căn cứ pháp lý từ Chủ đầu tư trong cuộc họp, hãy mở AI Copilot để tra cứu nhanh điều khoản luật viện dẫn chính xác.
+  Khi gặp câu hỏi hóc búa về căn cứ pháp lý từ Chủ đầu tư trong cuộc họp, hãy mở AI Copilot để tra cứu nhanh điều khoản luật viện dẫn chính xác.
 </div>
 
 </div>
