@@ -3,6 +3,10 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Loại bỏ cụm nhãn "Mẹo kỹ sư" trong Cẩm nang Hướng dẫn Sử dụng (04/09/2026)** (`docs/USER_GUIDE.md`, `docs/USER_GUIDE.pdf`):
+  - Theo yêu cầu của người dùng, loại bỏ hoàn toàn cụm nhãn `<strong>💡 Mẹo kỹ sư:</strong>` tại toàn bộ 16 phân hệ chức năng trong `USER_GUIDE.md`.
+  - Giữ lại các câu hướng dẫn thao tác trực tiếp, tự nhiên và trang trọng trong các khung chỉ dẫn `.guide-tip-box`, nâng cao tính chuẩn mực cho tài liệu doanh nghiệp.
+  - Biên dịch lại `docs/USER_GUIDE.pdf`, kiểm tra xác nhận bố cục giữ nguyên 10 trang A4 chuẩn xác, văn bản hiển thị mạch lạc, không lỗi font.
 - **Khắc phục lỗi render chữ tàng hình trong PDF do Emoji Type3 Font, Giãn hàng 1.5 & Cập nhật Lời giới thiệu DLegal (04/09/2026)** (`scripts/generate-guide-pdf.js`, `docs/USER_GUIDE.md`, `docs/ADMIN_GUIDE.md`, `docs/GUIDE.md`, `docs/USER_GUIDE.pdf`, `docs/ADMIN_GUIDE.pdf`, `docs/GUIDE.pdf`):
   - Khắc phục triệt để lỗi hiển thị trắng chữ (invisible text glitch) trên các trình đọc PDF của Windows (Edge/Chrome/Acrobat): nguyên nhân do các emoji màu (`💡`, `📌`, `🟢`, `🔵`...) khi xuất từ Chromium bị biến thành font Type3 kèm nhóm mặt nạ trong suốt (`Transparency Group`), làm lỗi chuỗi ma trận đồ họa và khiến các khối văn bản sau emoji bị rơi vào trạng thái `Alpha = 0` (trong suốt trùng màu nền).
   - Bổ sung hàm tiền xử lý `sanitizeEmojisForPdf()` trong `scripts/generate-guide-pdf.js`: tự động chuyển đổi toàn bộ emoji màu sang vector SVG inline chuẩn và chấm màu CSS thuần; triệt tiêu hoàn toàn 100% font Type3 (`Type3 count = 0`) trên toàn bộ các trang PDF, bảo đảm tương thích hoàn hảo trên mọi phần mềm đọc PDF.
