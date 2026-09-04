@@ -25,7 +25,7 @@ const TARGETS = [
     }
 ];
 
-function renderMarkdownTable(lines) {
+function renderMarkdownTable(lines, isToc = false) {
     if (lines.length < 2) return '';
     const parseCells = row => row.split('|').slice(1, -1).map(c => c.trim());
     const headerCells = parseCells(lines[0]);
@@ -39,7 +39,8 @@ function renderMarkdownTable(lines) {
             rows.push(parseCells(lines[i]));
         }
     }
-    let html = '<table class="guide-table">\n<thead>\n<tr>\n';
+    const tableClass = isToc ? 'guide-table guide-toc-table' : 'guide-table';
+    let html = `<table class="${tableClass}">\n<thead>\n<tr>\n`;
     headerCells.forEach(h => {
         html += `  <th>${inlineFormat(h)}</th>\n`;
     });
@@ -57,25 +58,11 @@ function renderMarkdownTable(lines) {
 
 function sanitizeEmojisForPdf(text) {
     if (!text) return '';
-    const iconTip = '<svg class="guide-svg-icon icon-tip" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm-2 17h4v1h-4v-1zm1-19c2.76 0 5 2.24 5 5 0 1.83-.98 3.42-2.45 4.29l-.55.33V16h-4v-1.38l-.55-.33C7.98 13.42 7 11.83 7 9c0-2.76 2.24-5 5-5z"/></svg>';
-    const iconPin = '<svg class="guide-svg-icon icon-pin" viewBox="0 0 24 24"><path d="M16 9V4l1 0c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1l1 0v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>';
-    const iconStar = '<svg class="guide-svg-icon icon-star" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
-    const iconCalendar = '<svg class="guide-svg-icon icon-calendar" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>';
-
-    return text
-        .replace(/💡/g, iconTip)
-        .replace(/📌/g, iconPin)
-        .replace(/🌟/g, iconStar)
-        .replace(/📅/g, iconCalendar)
-        .replace(/🟢/g, '<span class="guide-dot dot-green"></span>')
-        .replace(/🔵/g, '<span class="guide-dot dot-blue"></span>')
-        .replace(/🔴/g, '<span class="guide-dot dot-red"></span>')
-        .replace(/🟡/g, '<span class="guide-dot dot-yellow"></span>')
-        .replace(/🟣/g, '<span class="guide-dot dot-purple"></span>');
+    return text.replace(/[💡📌🌟📅🟢🔵🔴🟡🟣]/g, '');
 }
 
 function markdownToHtml(md) {
-    // Sanitize any emojis that trigger Chromium Type3 font glitches in PDF
+    // Sanitize any emojis that trigger font glitches or visual clutter in PDF
     md = sanitizeEmojisForPdf(md);
 
     // 1. Process local images to base64
@@ -101,6 +88,7 @@ function markdownToHtml(md) {
     let inList = false;
     let inOrderedList = false;
     let inBlockquote = false;
+    let tableIndex = 0;
 
     for (let i = 0; i < lines.length; i++) {
         let line = lines[i];
@@ -124,7 +112,9 @@ function markdownToHtml(md) {
                 i++;
                 tableLines.push(lines[i]);
             }
-            out.push(renderMarkdownTable(tableLines));
+            tableIndex++;
+            const isToc = (tableIndex === 1);
+            out.push(renderMarkdownTable(tableLines, isToc));
             continue;
         }
 
@@ -272,14 +262,14 @@ async function generateAllPdfs() {
     <style>
         @page {
             size: A4;
-            margin: 14mm 14mm 14mm 14mm;
+            margin: 16mm 16mm 16mm 16mm;
         }
         *, *::before, *::after {
             box-sizing: border-box;
         }
         body {
-            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-            font-size: 8.8pt;
+            font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+            font-size: 12pt;
             line-height: 1.5;
             color: #1e293b;
             background: #ffffff;
@@ -296,69 +286,60 @@ async function generateAllPdfs() {
             border: none;
         }
         .guide-section-block {
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-            margin-bottom: 8px;
-            padding-bottom: 8px;
-            border-bottom: 1px dashed #cbd5e1;
-        }
-        .guide-section-block:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-            padding-bottom: 0;
+            margin: 0;
+            padding: 0;
+            border: none;
         }
         h1.guide-h1 {
-            font-size: 16pt;
-            font-weight: 800;
-            color: #1e3a8a;
-            border-bottom: 2.5px solid #2f6df6;
-            padding-bottom: 6px;
+            font-size: 18pt;
+            font-weight: 700;
+            color: #0f172a;
+            border-bottom: 2px solid #1e3a8a;
+            padding-bottom: 8px;
             margin-top: 0;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-            letter-spacing: -0.3px;
+            margin-bottom: 12px;
+            letter-spacing: -0.2px;
             page-break-after: avoid;
         }
         h2.guide-h2 {
-            font-size: 11.5pt;
+            font-size: 13.5pt;
             font-weight: 700;
-            color: #1e293b;
-            background: #f1f5f9;
-            padding: 5px 10px;
-            border-left: 4px solid #2f6df6;
-            border-radius: 0 5px 5px 0;
-            margin-top: 10px;
+            color: #1e3a8a;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 4px;
+            margin-top: 14px;
             margin-bottom: 8px;
             page-break-after: avoid;
         }
         h3.guide-h3 {
-            font-size: 10.2pt;
+            font-size: 12pt;
             font-weight: 700;
-            color: #1d4ed8;
-            margin-top: 5px;
-            margin-bottom: 4px;
+            color: #0f172a;
+            margin-top: 10px;
+            margin-bottom: 5px;
             page-break-after: avoid;
         }
         h4.guide-h4 {
-            font-size: 9.2pt;
-            font-weight: 600;
+            font-size: 11.5pt;
+            font-weight: 700;
             color: #334155;
-            margin-top: 5px;
-            margin-bottom: 3px;
+            margin-top: 8px;
+            margin-bottom: 4px;
             page-break-after: avoid;
         }
         p {
             margin-top: 0;
-            margin-bottom: 5px;
+            margin-bottom: 6px;
             text-align: justify;
         }
         ul, ol {
-            margin-top: 2px;
+            margin-top: 3px;
             margin-bottom: 6px;
-            padding-left: 18px;
+            padding-left: 20px;
         }
         li {
-            margin-bottom: 3px;
+            margin-bottom: 4px;
+            line-height: 1.45;
         }
         strong {
             font-weight: 700;
@@ -369,22 +350,23 @@ async function generateAllPdfs() {
             color: #475569;
         }
         code {
-            font-family: Consolas, 'Courier New', Courier, monospace;
-            font-size: 8pt;
+            font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+            font-size: 0.9em;
+            font-weight: 600;
             background: #f1f5f9;
-            color: #be185d;
-            padding: 1px 4px;
+            color: #0f172a;
+            padding: 1.5px 5px;
             border-radius: 3px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid #cbd5e1;
         }
         blockquote {
-            margin: 6px 0;
-            padding: 6px 10px;
+            margin: 8px 0;
+            padding: 6px 12px;
             background: #f8fafc;
-            border-left: 3.5px solid #3b82f6;
-            border-radius: 0 6px 6px 0;
+            border-left: 3px solid #1e3a8a;
+            border-radius: 0 4px 4px 0;
             color: #334155;
-            font-size: 8.5pt;
+            font-size: 10.5pt;
         }
         blockquote p {
             margin-bottom: 2px;
@@ -395,91 +377,139 @@ async function generateAllPdfs() {
         hr {
             border: 0;
             border-top: 1px solid #e2e8f0;
-            margin: 10px 0;
+            margin: 12px 0;
         }
         a {
-            color: #2563eb;
+            color: #1e3a8a;
             text-decoration: none;
+            font-weight: 600;
         }
         a:hover {
             text-decoration: underline;
         }
         .guide-figure {
-            margin: 5px 0;
-            padding: 3px;
-            background: #f8fafc;
+            margin: 10px 0 14px 0;
+            padding: 0;
+            background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 6px;
+            border-radius: 4px;
             text-align: center;
             page-break-inside: avoid;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            width: 100%;
         }
         .guide-figure img {
-            max-width: 95%;
-            max-height: 58mm;
-            height: auto;
-            object-fit: contain;
-            border-radius: 5px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: 82mm !important;
+            object-fit: contain !important;
             display: block;
             margin: 0 auto;
         }
         .guide-figure figcaption {
-            font-size: 7.8pt;
-            font-weight: 600;
+            font-size: 9.5pt;
+            font-style: italic;
             color: #64748b;
-            margin-top: 3px;
-            padding-bottom: 1px;
+            padding: 6px 10px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
         }
         .guide-tip-box {
-            margin: 5px 0;
-            padding: 5px 8px;
-            background: #eff6ff;
-            border-left: 3px solid #2563eb;
-            border-radius: 0 5px 5px 0;
-            font-size: 8.2pt;
-            color: #1e3a8a;
-            line-height: 1.4;
+            margin: 8px 0 10px 0;
+            padding: 8px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #1e3a8a;
+            border-radius: 0 4px 4px 0;
+            font-size: 11pt;
+            color: #334155;
+            line-height: 1.5;
+            page-break-inside: avoid;
         }
         .guide-tip-box strong {
-            color: #1d4ed8;
+            color: #0f172a;
         }
+
+        /* Ẩn hoàn toàn badge để giao diện đồng bộ, chuẩn mực, không vụn vặt */
+        .badge {
+            display: none !important;
+        }
+
+        /* Bảng mục lục trang bìa thu gọn để trọn vẹn Trang 1 */
+        .guide-cover-box {
+            margin-bottom: 6px;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+        }
+        .guide-cover-box p {
+            margin-bottom: 0;
+            line-height: 1.4;
+            font-size: 10.5pt;
+        }
+        .guide-toc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8.2pt !important;
+            line-height: 1.25 !important;
+            margin: 4px 0 6px 0 !important;
+            border-top: 1.5px solid #1e3a8a;
+            border-bottom: 1.5px solid #1e3a8a;
+        }
+        .guide-toc-table th {
+            padding: 3px 6px !important;
+            background: #f8fafc;
+            color: #0f172a;
+            font-weight: 700;
+            border-bottom: 1px solid #cbd5e1;
+            text-align: left;
+        }
+        .guide-toc-table td {
+            padding: 2px 6px !important;
+            line-height: 1.25 !important;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .guide-toc-table + .guide-tip-box {
+            font-size: 8.5pt;
+            padding: 5px 10px;
+            margin-top: 5px;
+            line-height: 1.35;
+        }
+
+        /* Tất cả bảng nội dung: Phong cách Executive Minimalist, ô hàng thoáng đãng, đồng bộ Arial 11pt */
         .guide-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 6px 0;
-            font-size: 8pt;
+            margin: 10px 0 14px 0;
+            font-size: 11pt;
+            border-top: 1.5px solid #1e3a8a;
+            border-bottom: 1.5px solid #1e3a8a;
         }
         .guide-table th {
-            background: #f1f5f9;
-            color: #1e293b;
+            background: #f8fafc;
+            color: #0f172a;
             font-weight: 700;
             text-align: left;
-            padding: 4px 6px;
-            border: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            border-bottom: 1px solid #cbd5e1;
+            line-height: 1.45;
         }
         .guide-table td {
-            padding: 3.5px 6px;
-            border: 1px solid #e2e8f0;
-            vertical-align: top;
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            line-height: 1.45;
+            color: #1e293b;
+        }
+        .guide-table tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
         .guide-table tr:nth-child(even) td {
-            background: #f8fafc;
+            background: #fcfdfe;
         }
-        .badge {
-            display: inline-block;
-            padding: 1px 5px;
-            border-radius: 3px;
-            font-size: 7.2pt;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-            margin-right: 3px;
-        }
-        .badge-blue { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
-        .badge-green { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-        .badge-amber { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-        .badge-red { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-        .badge-purple { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
         .guide-svg-icon {
             display: inline-block;
             vertical-align: -1.5px;
@@ -579,12 +609,12 @@ async function generateAllPdfs() {
             printBackground: true,
             displayHeaderFooter: true,
             headerTemplate: `
-                <div style="font-size: 8pt; color: #94a3b8; width: 100%; text-align: right; padding-right: 16mm; font-family: 'Segoe UI', Arial, sans-serif;">
+                <div style="font-size: 8pt; color: #94a3b8; width: 100%; text-align: right; padding-right: 16mm; font-family: Arial, sans-serif; font-size: 8.5pt;">
                     <strong>DLegal</strong> &mdash; ${target.title}
                 </div>
             `,
             footerTemplate: `
-                <div style="font-size: 8.5pt; color: #64748b; width: 100%; text-align: center; font-family: 'Segoe UI', Arial, sans-serif; display: flex; justify-content: space-between; padding-left: 16mm; padding-right: 16mm;">
+                <div style="font-size: 8.5pt; color: #64748b; width: 100%; text-align: center; font-family: Arial, sans-serif; font-size: 8.5pt; display: flex; justify-content: space-between; padding-left: 16mm; padding-right: 16mm;">
                     <span>https://legal.dinco.app/</span>
                     <span>Trang <span class="pageNumber"></span> / <span class="totalPages"></span></span>
                 </div>
