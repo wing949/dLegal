@@ -1,8 +1,16 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 03/09/2026
+- Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
-- Production: `https://legal.dacvn.top/app`
+- Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Hoàn thiện Cẩm nang Hướng dẫn Sử dụng (User Guide) & Tinh giản Bố cục 10 Trang (04/09/2026)** (`docs/USER_GUIDE.md`, `scripts/generate-guide-pdf.js`, `docs/USER_GUIDE.pdf`):
+  - Theo yêu cầu người dùng, loại bỏ hoàn toàn Khối 4 Trụ cột (`Trụ cột I, II, III, IV`) và Bảng Ma trận RACI ở Trang 1; thay thế bằng Bảng Mục lục Tổng quan 16 chức năng hệ thống chuẩn mực, lấp đầy trang bìa hài hòa.
+  - Xử lý triệt để phản ánh "Có nhiều màn hình bị trắng, lỗi": loại bỏ toàn bộ các ảnh chụp màn hình rỗng, mảng trắng lớn hoặc dính cảnh báo auth/dữ liệu rỗng (`user-02`, `user-03`, `user-04`, `user-06`, `user-07`, `user-08`, `user-09`, `user-10`, `user-11`, `user-13`, `user-19`, `user-20`).
+  - Thay thế toàn diện bằng các bảng dữ liệu quy chuẩn nghiệp vụ Markdown thực chiến: Bảng Scope Tabs, Bảng Quy chuẩn Thông số Dự án, Bảng Đối chiếu Chuỗi 8 bước & Đường găng, Bảng So sánh Baseline vs Revision, Bảng Quy chuẩn Checklist & Sửa lịch hàng loạt, Bảng Phân khu Drawer Chi tiết & Check-in, Bảng Quản lý Kết quả Pháp lý & SharePoint, Bảng Kịch bản Tùy chỉnh Lộ trình theo loại hình dự án, Bảng Đối chiếu Thuật ngữ Tam ngữ (Việt - Anh - Trung), Bảng Phân tầng Cây Quy trình 4 Cấp, Bảng Cấu trúc Dữ liệu KCN/CCN Toàn quốc, và Bảng Tình huống Tác nghiệp & Câu lệnh Mẫu AI Copilot.
+  - Cập nhật cổng truy cập chính thức: `https://legal.dinco.app/` trên toàn bộ tài liệu (Trang 1, tip box và footer script).
+  - Loại bỏ khối box liên hệ thừa tại chân trang 10 theo yêu cầu.
+  - Chỉ giữ lại 3 ảnh chụp giao diện thực tế rõ nét và giàu dữ liệu nhất: Dashboard Portfolio (`user-01`), Flowchart Pháp lý tương tác (`user-14`), và Trình đọc Biểu mẫu DOCX trực tuyến (`user-17`).
+  - Render lại hoàn chỉnh `docs/USER_GUIDE.pdf` (dung lượng tối ưu 2.03 MB), xác nhận chuẩn xác 10 trang A4, không có trang thừa hay khoảng trống lệch.
 - **Tối ưu hóa toàn diện truy vấn và vòng đời listener Tab "Công việc của tôi" (03/09/2026)** (`assets/js/firebase-sync.js`, `assets/js/tracker.js`, `functions/src/work-item-assignments.js`, `firestore.indexes.json`, `firebase.json`, `app.html`, `scripts/test-project-overview-workflow.js`, `scripts/test-ui-state.js`):
   - Bổ sung `options.assigneeUid` vào `subscribeAllProjectWorkItems()` với truy vấn Firestore có chủ đích: `.where('projectLifecycleStatus', '==', 'active').where('assigneeUid', '==', normalizedAssigneeUid)`.
   - Cơ chế Graceful Fallback tự phục hồi: nếu truy vấn ném lỗi `failed-precondition` do thiếu composite index collectionGroup trên môi trường hiện tại, hàm tự động bắt lỗi và fallback về query `projectLifecycleStatus == 'active'` cơ bản, không làm gián đoạn UI.
