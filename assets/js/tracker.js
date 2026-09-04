@@ -6297,7 +6297,7 @@ function renderTracker() {
             ? trackerLifecycleText('project.completed.createTitle', 'Thêm dự án đã thực hiện')
             : trackerLifecycleText('project.active.createTitle', 'Khởi tạo dự án mới');
     }
-    if (createButtonLabel) {
+    if (createButtonLabel && !document.getElementById('trackerCreateProjectButton')?.hasAttribute('aria-busy')) {
         createButtonLabel.textContent = isCompletedScope
             ? trackerLifecycleText('project.completed.createAction', 'Thêm vào dự án đã thực hiện')
             : trackerLifecycleText('project.active.createAction', 'Thêm dự án');
@@ -6306,9 +6306,10 @@ function renderTracker() {
 
     const scopedProjects = getTrackerLifecycleProjects(projects);
     if (scopedProjects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
-        const scopedActiveId = scopedProjects.some(project => String(project.id) === String(currentActiveProjectId))
+        const subscribableProjects = scopedProjects.filter(project => !window.DLegalProjectCreateFastPath?.isPending?.(project.id));
+        const scopedActiveId = subscribableProjects.some(project => String(project.id) === String(currentActiveProjectId))
             ? currentActiveProjectId
-            : (isCompletedScope ? null : scopedProjects[0].id);
+            : (isCompletedScope ? null : subscribableProjects[0]?.id || null);
         if (isCompletedScope) {
             stopProjectWorkItemsSubscription();
             stopProjectWorkItemScheduleSubscription();
@@ -6393,7 +6394,8 @@ function renderTracker() {
             const activeStepId = getDerivedProjectActiveStepId(project);
             const activeStep = getTrackerSteps(project).find(s => s.id === activeStepId);
             const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${activeStepId}`;
-            const statusClass = isProjectArchived(project) ? 'gray' : status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+            const isCreatePending = Boolean(window.DLegalProjectCreateFastPath?.isPending?.(project.id));
+            const statusClass = isCreatePending ? 'yellow' : isProjectArchived(project) ? 'gray' : status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
             const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
             const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
             const projLogoUrl = getProjectLogoUrl(project);
@@ -6432,11 +6434,11 @@ function renderTracker() {
                                     <div><i style="width:${summary.progress}%" aria-hidden="true"></i></div>
                                 </div>
                             </td>
-                            <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.archived', 'Kho lưu trữ') : getStatusText(status)}</span></td>
+                            <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}"${isCreatePending ? ' aria-live="polite"' : ''}>${isCreatePending ? 'Đang lưu…' : isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.archived', 'Kho lưu trữ') : getStatusText(status)}</span></td>
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
-                                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-archive-btn" title="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}" aria-label="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')} ${escapeHtml(project.name)}" onclick="event.stopPropagation(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})"><i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i></button>` : ''}
-                                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-delete-btn" title="${trackerLifecycleText('tracker.table.deleteProjectTitle', 'Xóa dự án')}" aria-label="${trackerLifecycleText('tracker.table.deleteProjectAria', 'Xóa dự án {name}', { name: project.name })}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
+                                    ${!isCreatePending && canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-archive-btn" title="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}" aria-label="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')} ${escapeHtml(project.name)}" onclick="event.stopPropagation(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})"><i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i></button>` : ''}
+                                    ${!isCreatePending && canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-delete-btn" title="${trackerLifecycleText('tracker.table.deleteProjectTitle', 'Xóa dự án')}" aria-label="${trackerLifecycleText('tracker.table.deleteProjectAria', 'Xóa dự án {name}', { name: project.name })}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -12790,6 +12792,10 @@ function selectProject(projId, options = {}) {
     const previousProjectId = currentActiveProjectId;
     const proj = getProjectById(projId);
     if (!proj) return;
+    if (window.DLegalProjectCreateFastPath?.isPending?.(proj.id)) {
+        showProjectWorkflowToast('Dự án đang được lưu. Vui lòng chờ hệ thống xác nhận trước khi mở chi tiết.', 'info');
+        return false;
+    }
     const requestedStepId = Number(options?.stepId);
     const navigationStepId = Number.isInteger(requestedStepId)
         ? requestedStepId
@@ -15727,6 +15733,7 @@ async function createNewProject() {
         return;
     }
 
+    let keepCreateButtonBusy = false;
     try {
         const createButton = document.getElementById('trackerCreateProjectButton');
         if (createButton?.disabled) return;
@@ -15805,47 +15812,117 @@ async function createNewProject() {
         return;
     }
 
-    const initialSave = await flushProjectChanges();
-    if (!initialSave?.ok) {
-        projects.splice(newProjectIndex, 1);
-        alert(
-            initialSave?.error?.message ||
-            'Không thể tạo dự án vì dữ liệu chưa đồng bộ được. Vui lòng thử lại.'
-        );
-        return;
-    }
-    ensureWorkspaceDeadlineNotificationsSubscription();
+    const fastPath = window.DLegalProjectCreateFastPath;
+    const shouldUseFastPath = !isCreatingCompletedProject
+        && typeof fastPath?.begin === 'function';
+    const previousActiveProjectId = currentActiveProjectId;
+    const previousDashboardScope = typeof trackerDashboardScope === 'undefined'
+        ? 'portfolio'
+        : trackerDashboardScope;
+    const persistCreatedProject = async () => {
+        const initialSave = await flushProjectChanges();
+        if (!initialSave?.ok) {
+            throw initialSave?.error || new Error(
+                'Không thể tạo dự án vì dữ liệu chưa đồng bộ được. Vui lòng thử lại.'
+            );
+        }
+        ensureWorkspaceDeadlineNotificationsSubscription();
 
-    await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
+        await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
+
+        let projectMediaSaveFailed = false;
+        if (logoFile || renderingFiles.length) {
+            try {
+                const [logo, renderings] = await Promise.all([
+                    logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
+                    renderingFiles.length
+                        ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(newProj, file)))
+                        : Promise.resolve([])
+                ]);
+                const persistedProject = applyUploadedProjectImages(newId, { logo, renderings });
+                if (!persistedProject) throw new Error('Không tìm thấy dự án để lưu logo hoặc ảnh phối cảnh.');
+                saveProjectsState();
+                const mediaSave = await flushProjectChanges();
+                if (!mediaSave?.ok) {
+                    throw new Error(
+                        mediaSave?.error?.message ||
+                        'Không thể lưu thông tin logo hoặc ảnh phối cảnh vào dự án.'
+                    );
+                }
+            } catch (error) {
+                console.warn('Project media could not be saved after project creation.', error);
+                projectMediaSaveFailed = true;
+                if (!shouldUseFastPath && !isCreatingCompletedProject) {
+                    showProjectWorkflowToast(
+                        'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.',
+                        'success'
+                    );
+                }
+            }
+        }
+        return { ok: true, project: newProj, projectMediaSaveFailed };
+    };
 
     let projectMediaSaveFailed = false;
-    if (logoFile || renderingFiles.length) {
-        try {
-            const [logo, renderings] = await Promise.all([
-                logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
-                renderingFiles.length
-                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(newProj, file)))
-                    : Promise.resolve([])
-            ]);
-            const persistedProject = applyUploadedProjectImages(newId, { logo, renderings });
-            if (!persistedProject) throw new Error('Không tìm thấy dự án để lưu logo hoặc ảnh phối cảnh.');
-            saveProjectsState();
-            const mediaSave = await flushProjectChanges();
-            if (!mediaSave?.ok) {
-                throw new Error(
-                    mediaSave?.error?.message ||
-                    'Không thể lưu thông tin logo hoặc ảnh phối cảnh vào dự án.'
+    if (shouldUseFastPath) {
+        keepCreateButtonBusy = true;
+        const operation = fastPath.begin({
+            project: newProj,
+            projects,
+            render: renderTracker,
+            persist: persistCreatedProject,
+            onCommitted: (result) => {
+                fastPath.resetForm?.(document);
+                setCreateProjectButtonBusyState(
+                    document.getElementById('trackerCreateProjectButton'),
+                    false,
+                    isCreatingCompletedProject
                 );
-            }
-        } catch (error) {
-            console.warn('Project media could not be saved after project creation.', error);
-            projectMediaSaveFailed = true;
-            if (!isCreatingCompletedProject) {
+                // Do not steal focus or replace a project the user opened while the
+                // background write was running.
+                const currentDashboardScope = typeof trackerDashboardScope === 'undefined'
+                    ? 'portfolio'
+                    : trackerDashboardScope;
+                if (
+                    (typeof currentTab === 'undefined' || currentTab === 'tracker')
+                    && currentDashboardScope === previousDashboardScope
+                    && String(currentActiveProjectId || '') === String(previousActiveProjectId || '')
+                ) {
+                    selectProject(newId);
+                }
+                if (result?.projectMediaSaveFailed) {
+                    showProjectWorkflowToast(
+                        'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.',
+                        'success'
+                    );
+                }
+            },
+            onFailed: (error) => {
+                setCreateProjectButtonBusyState(
+                    document.getElementById('trackerCreateProjectButton'),
+                    false,
+                    isCreatingCompletedProject
+                );
                 showProjectWorkflowToast(
-                    'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.',
-                    'success'
+                    error?.message || 'Không thể tạo dự án. Vui lòng thử lại.',
+                    'error'
                 );
             }
+        });
+        if (operation) return;
+        keepCreateButtonBusy = false;
+    } else {
+        try {
+            const persistence = await persistCreatedProject();
+            projectMediaSaveFailed = Boolean(persistence?.projectMediaSaveFailed);
+        } catch (error) {
+            // Preserve the pre-fast-path behaviour for deployments that do not
+            // have the helper yet (and for the completed-project flow): a failed
+            // initial write must not leave an optimistic row behind.
+            const optimisticIndex = projects.findIndex(project => project === newProj);
+            if (optimisticIndex >= 0) projects.splice(optimisticIndex, 1);
+            alert(error?.message || 'Không thể tạo dự án vì dữ liệu chưa đồng bộ được. Vui lòng thử lại.');
+            return;
         }
     }
 
@@ -15887,7 +15964,9 @@ async function createNewProject() {
     renderTracker();
     selectProject(newId);
     } finally {
-        setCreateProjectButtonBusyState(document.getElementById('trackerCreateProjectButton'), false, isCreatingCompletedProject);
+        if (!keepCreateButtonBusy) {
+            setCreateProjectButtonBusyState(document.getElementById('trackerCreateProjectButton'), false, isCreatingCompletedProject);
+        }
     }
 }
 

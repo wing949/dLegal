@@ -3,6 +3,11 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Tạo dự án phản hồi tức thì với đồng bộ nền (04/09/2026)** (`assets/js/project-create-fast-path.js`, `assets/js/tracker.js`, `app.html`, `scripts/test-project-create-fast-path.js`):
+  - Luồng tạo dự án active đưa bản ghi vào state và render ngay, hiển thị trạng thái `Đang lưu…`; không còn chờ toàn bộ `flushProjectChanges()`, gợi ý KCN hoặc upload media trước khi người dùng thấy dự án.
+  - Đồng bộ Firebase, upload media và các side effect tiếp tục chạy nền; khi thành công bản ghi pending được xác nhận, khi thất bại bản ghi tạm được hoàn tác và hiển thị lỗi. Không cho mở chi tiết, archive hoặc xóa trong lúc đang lưu.
+  - Snapshot/lifecycle listener không khởi tạo cho dự án pending; thao tác chọn dự án đang lưu được chặn an toàn. Luồng tạo trực tiếp vào danh sách đã thực hiện vẫn dùng đường cũ cho tới khi có RPC tạo archived nguyên tử.
+  - Bổ sung đo mốc `dlegal-project-create-click` → `dlegal-project-create-visible`, cache-buster `tracker.js?v=20260904-02` và kiểm thử `npm run test:project-create-fast-path`.
 - **Khắc phục lỗi Xóa vĩnh viễn dự án bị lỗi nội bộ khi dọn Storage (04/09/2026)** (`functions/src/deleted-projects.js`, `functions/test/deleted-projects.test.js`):
   - **Nguyên nhân**: Auth RPC quét toàn bộ `private/projects/` rồi gọi metadata cho mọi tệp không khớp tiền tố. Khi bucket lớn hoặc quyền listing toàn bucket bị nghẽn, thao tác xóa trả lỗi `internal` và UI chỉ hiển thị thông báo chung.
   - **Khắc phục**: Chỉ liệt kê Storage theo tiền tố chính xác `private/projects/<projectId>/` của các dự án đang chờ xóa; dedupe tệp theo tên; đồng thời lưu các `storagePath` đã biết vào kế hoạch xóa để tiếp tục dọn tệp legacy có metadata khớp mà không cần quét toàn bucket.

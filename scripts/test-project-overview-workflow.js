@@ -21,6 +21,7 @@ const featureFiles = [
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
     'assets/js/tracker.js',
+    'assets/js/project-create-fast-path.js',
     'assets/js/tracker-deleted-projects-tab.js',
     'assets/js/i18n-app-catalog.js',
     'assets/js/internal-data.js',
@@ -92,6 +93,7 @@ function testContracts() {
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
@@ -166,6 +168,7 @@ function testContracts() {
         'assets/js/schedule-manager.js',
         'assets/js/core.js',
         'assets/js/tracker.js',
+        'assets/js/project-create-fast-path.js',
         'assets/js/roadmap.js',
         'assets/js/internal-data.js',
         'assets/js/app-intelligence.js',
