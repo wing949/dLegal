@@ -1,7 +1,7 @@
 # CẨM NANG HƯỚNG DẪN SỬ DỤNG HỆ THỐNG DLEGAL (USER GUIDE)
 
 > **Hệ thống Quản lý Pháp lý & Tiến độ Dự án Đầu tư Xây dựng DLegal**  
-> *Tài liệu Hướng dẫn Toàn diện dành cho Kỹ sư Dự án, Quản lý Pháp lý & Ban Điều hành*
+> *Tài liệu Hướng dẫn Toàn diện dành cho Chuyên viên Dự án, Quản lý Pháp lý & Ban Điều hành*
 
 <div class="guide-cover-box">
   <div style="border-bottom: 1.5px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 8px;"><span style="font-weight: 700; color: #1e3a8a; font-size: 10pt; letter-spacing: 0.5px;">DLEGAL ENTERPRISE PLATFORM</span></div>
@@ -21,13 +21,10 @@
 | **07** | **Danh sách Đầu việc (Checklist) & Sửa Hạn Hàng loạt** | Quản lý checklist con, phân công nhân sự và chế độ sửa deadline tập trung |
 | **08** | **Drawer Chi tiết Đầu việc & Check-in Tiến độ** | Ngăn kéo thông tin, căn cứ pháp lý, tải biên nhận và cập nhật tỷ lệ hoàn thành |
 | **09** | **Quản lý Kết quả Pháp lý & Nghiệm thu Hồ sơ** | Số hóa số quyết định, ngày ban hành và liên kết tệp lưu trữ đám mây tốc độ cao |
-| **10** | **Tùy chỉnh Lộ trình Thủ tục Đặc thù Dự án** | Bật/tắt các bước thủ tục không áp dụng theo đặc thù công trình và nguồn vốn |
-| **11** | **Xuất Báo cáo Tiến độ Đa ngôn ngữ (Việt - Anh - Trung)** | Tự động biên dịch bảng tiến độ phục vụ báo cáo Chủ đầu tư nước ngoài FDI |
-| **12** | **Phân hệ Cây Quy trình Đầu tư 4 Cấp Pháp lý** | Tra cứu thẩm quyền, thời hạn luật định và điều kiện thụ lý từng bước thủ tục |
-| **13** | **Sơ đồ Pháp lý Tương tác (Flowchart & Mindmap)** | Trực quan hóa dòng chảy hồ sơ và sơ đồ tư duy liên kết văn bản lập quy |
-| **14** | **Thư viện Pháp luật & Trình đọc Biểu mẫu DOCX Online** | Tra cứu văn bản quy phạm và xem trước trực tiếp các biểu mẫu hành chính chuẩn |
-| **15** | **Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN** | Quản lý thông tin liên hệ cơ quan ban ngành và quy hoạch KCN trên 63 tỉnh thành |
-| **16** | **Trợ lý AI Copilot & Trải nghiệm Di động (Mobile)** | Trợ lý pháp lý thông minh 24/7 và giao diện tối ưu hóa cho thiết bị di động |
+| **10** | **Xuất Báo cáo Tiến độ Đa ngôn ngữ (Việt - Anh - Trung)** | Tự động biên dịch bảng tiến độ phục vụ báo cáo Chủ đầu tư nước ngoài FDI |
+| **11** | **Sơ đồ Pháp lý Tương tác (Flowchart & Mindmap)** | Trực quan hóa dòng chảy hồ sơ và sơ đồ tư duy liên kết văn bản lập quy |
+| **12** | **Thư viện Pháp luật & Trình đọc Biểu mẫu DOCX Online** | Tra cứu văn bản quy phạm và xem trước trực tiếp các biểu mẫu hành chính chuẩn |
+| **13** | **Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN** | Quản lý thông tin liên hệ cơ quan ban ngành và quy hoạch KCN trên 63 tỉnh thành |
 
 <div class="guide-tip-box" style="margin-top: 6px;">
   <strong>Ba nguyên tắc vàng khi vận hành:</strong> (1) Mọi ngày tháng nhập và hiển thị tuân thủ chuẩn <code>dd/MM/yyyy</code>; (2) Cập nhật biên nhận/kết quả ngay trong ngày làm việc với cơ quan thụ lý; (3) Mọi điều chỉnh mốc tiến độ phải lưu vết qua đợt Revision kèm lý do cụ thể. Cổng truy cập: <a href="https://legal.dinco.app/"><strong>https://legal.dinco.app/</strong></a>.
@@ -59,7 +56,7 @@
 |---|---|---|
 | **Dự án đang thực hiện** | Quản lý toàn bộ Portfolio đang triển khai | Giám sát tiến độ 8 bước, phân tích đường găng và nhận diện điểm nghẽn tức thì |
 | **Dự án đã thực hiện (Archived)** | Dự án đã hoàn thành / Đóng hồ sơ | Tra cứu hồ sơ hoàn công, đối chiếu giấy phép và lưu trữ số hóa vĩnh viễn |
-| **Công việc của tôi** | Cá nhân Kỹ sư / Cán bộ Pháp lý | Bộ lọc riêng hiển thị các đầu việc được giao, deadline cận kề trong 7 ngày tới |
+| **Công việc của tôi** | Cá nhân Chuyên viên / Cán bộ Pháp lý | Bộ lọc riêng hiển thị các đầu việc được giao, deadline cận kề trong 7 ngày tới |
 
 * **Phân định rõ ràng không gian dự án**: Thanh chuyển tab đầu bảng phân tách mạch lạc giữa 3 chế độ xem chuyên sâu, loại bỏ hoàn toàn sự chồng chéo dữ liệu giữa các giai đoạn dự án.
 * **Bộ lọc đa chiều theo Địa bàn**: Lọc nhanh danh sách dự án theo Tỉnh/Thành phố hoặc Khu công nghiệp cụ thể, hỗ trợ đắc lực cho các buổi giao ban vùng miền của Ban Điều hành.
@@ -108,12 +105,12 @@
 | Nút chức năng | Vị trí thao tác | Chức năng điều hành thực hiện |
 |---|---|---|
 | **Chỉnh sửa thông tin** | Nút bấm trên Header | Cập nhật thông tin quy mô, diện tích đất ($m^2$), diện tích sàn, tổng mức đầu tư |
-| **Tùy chỉnh lộ trình** | Nút bấm cạnh danh sách bước | Mở hộp thoại cấu hình bật/tắt các thủ tục đặc thù không áp dụng cho dự án |
+| **Khóa Baseline** | Nút bấm trên Header | Lưu vết mốc tiến độ gốc cam kết ban đầu để đo lường độ lệch thực tế |
 | **Xuất báo cáo** | Nút bấm trên Header | Xuất tức thì bảng tiến độ chi tiết và biểu đồ Gantt ra tệp PDF hoặc Excel |
 | **Lưu trữ / Đóng dự án** | Nút bấm trên Header | Chuyển trạng thái dự án sang "Archived" sau khi hoàn tất nghiệm thu đưa vào sử dụng |
 
 * **Khu vực Header điều hành tập trung**: Hiển thị nổi bật các thông số cốt lõi của dự án được chọn: Huy hiệu mã dự án, tên đầy đủ, ngày khởi công/hoàn thành tổng thể, thanh tiến độ lũy kế và tình trạng pháp lý hiện tại.
-* **Điều hướng mượt mà**: Các nút hành động chính trên Header dự án luôn cố định vị trí, giúp kỹ sư dễ dàng chuyển đổi tác vụ mà không cần cuộn trang lên xuống nhiều lần.
+* **Điều hướng mượt mà**: Các nút hành động chính trên Header dự án luôn cố định vị trí, giúp chuyên viên dễ dàng chuyển đổi tác vụ mà không cần cuộn trang lên xuống nhiều lần.
 
 <div class="guide-tip-box">
   Sử dụng nút <em>"Quay lại Dự án đang thực hiện"</em> trên Header để quay về màn hình danh mục mà vẫn giữ nguyên các bộ lọc địa bàn đã chọn trước đó.
@@ -182,7 +179,7 @@
 ![Bảng Danh sách Đầu việc và Chế độ Sửa lịch Hàng loạt](guide-images/user-08-work-items-list.png)
 
 * **Chi tiết hóa từng bước thủ tục**: Mỗi thủ tục pháp lý được bẻ nhỏ thành các đầu việc tác nghiệp cụ thể kèm căn cứ pháp lý, biểu mẫu yêu cầu, cơ quan thẩm quyền và nhân sự phụ trách.
-* **Tính năng Sửa lịch hàng loạt (**[Sửa lịch]**)**: Cho phép kỹ sư mở nhanh chế độ chỉnh sửa hạn hoàn thành (Deadline) của toàn bộ đầu việc trong bước bằng bộ chọn ngày chuẩn `dd/MM/yyyy`, tự động tránh các ngày nghỉ/lễ theo luật lao động.
+* **Tính năng Sửa lịch hàng loạt (**[Sửa lịch]**)**: Cho phép chuyên viên mở nhanh chế độ chỉnh sửa hạn hoàn thành (Deadline) của toàn bộ đầu việc trong bước bằng bộ chọn ngày chuẩn `dd/MM/yyyy`, tự động tránh các ngày nghỉ/lễ theo luật lao động.
 * **Phân công & Giám sát trách nhiệm**: Phân quyền phân minh giữa Người phụ trách chính (Assignee) và Người phối hợp, bảo đảm mọi đầu việc đều có người chịu trách nhiệm trực tiếp về tiến độ và chất lượng hồ sơ.
 
 </div>
@@ -191,7 +188,7 @@
 
 #### Bảng Quy chuẩn Checklist & Thao tác Sửa lịch Nhóm việc
 
-| Thành phần tác nghiệp | Nội dung quản lý | Hướng dẫn thao tác của Kỹ sư |
+| Thành phần tác nghiệp | Nội dung quản lý | Hướng dẫn thao tác của Chuyên viên |
 |---|---|---|
 | **Đầu việc con (Work Item)** | Từng công tác cụ thể trong bước | Nhấp đúp để mở Drawer xem văn bản pháp lý viện dẫn và biểu mẫu tương ứng |
 | **Sửa hạn hàng loạt (**[Sửa lịch]**)** | Cập nhật deadline nhóm việc | Nhấp nút Sửa lịch ở header bước để chỉnh sửa ngày hết hạn hàng loạt cho toàn bộ đầu việc |
@@ -209,7 +206,7 @@
 
 ![Ngăn kéo Drawer Chi tiết Đầu việc và Lịch sử Check-in Hiện trường](guide-images/user-09-work-item-drawer.png)
 
-| Phân khu Drawer | Nội dung nghiệp vụ hiển thị | Thao tác Kỹ sư cần thực hiện |
+| Phân khu Drawer | Nội dung nghiệp vụ hiển thị | Thao tác Chuyên viên cần thực hiện |
 |---|---|---|
 | **Thông tin & Căn cứ** | Tên đầu việc, quy chuẩn kỹ thuật, điều khoản luật viện dẫn | Đọc kỹ yêu cầu trước khi triển khai và chuẩn bị biểu mẫu |
 | **Check-in Tiến độ** | Thanh trượt tỷ lệ hoàn thành (0% ➔ 100%), ghi chú làm việc | Cập nhật ngay sau buổi làm việc với cán bộ thụ lý |
@@ -217,8 +214,8 @@
 | **Nhật ký Thao tác** | Dòng lịch sử ghi nhận thời gian thực và người cập nhật | Đảm bảo tính minh bạch và lưu vết trách nhiệm thực thi |
 
 * **Drawer trượt tra cứu chuyên sâu**: Nhấp vào bất kỳ đầu việc nào để mở ngăn kéo trượt (Drawer) từ cạnh phải màn hình, hiển thị trọn bộ: Mô tả nghiệp vụ, trình tự nộp hồ sơ, văn bản quy phạm pháp luật viện dẫn và biểu mẫu mẫu đính kèm.
-* **Quy trình Check-in Tiến độ kèm Minh chứng**: Kỹ sư cập nhật tỷ lệ hoàn thành thực tế (0% ➔ 100%), ghi lại nhật ký làm việc với chuyên viên thụ lý hồ sơ và tải lên tài liệu minh chứng (Biên nhận hồ sơ, Giấy hẹn trả kết quả, Công văn hướng dẫn).
-* **Kiểm duyệt & Lưu vết**: Mọi lượt check-in đều tự động gắn tem thời gian thực và định danh kỹ sư thực hiện, tạo lập dòng nhật ký minh bạch cho toàn bộ dự án.
+* **Quy trình Check-in Tiến độ kèm Minh chứng**: Chuyên viên cập nhật tỷ lệ hoàn thành thực tế (0% ➔ 100%), ghi lại nhật ký làm việc với cán bộ thụ lý hồ sơ và tải lên tài liệu minh chứng (Biên nhận hồ sơ, Giấy hẹn trả kết quả, Công văn hướng dẫn).
+* **Kiểm duyệt & Lưu vết**: Mọi lượt check-in đều tự động gắn tem thời gian thực và định danh chuyên viên thực hiện, tạo lập dòng nhật ký minh bạch cho toàn bộ dự án.
 
 <div class="guide-tip-box">
   Luôn đính kèm ảnh chụp Biên nhận hẹn trả kết quả khi check-in để làm bằng chứng pháp lý rõ ràng về thời hạn thụ lý của cơ quan quản lý nhà nước.
@@ -256,31 +253,7 @@
 
 <div class="guide-section-block">
 
-### 10. Tùy chỉnh Lộ trình Thủ tục Đặc thù Dự án
-
-![Hộp thoại Tùy biến Quy trình Lộ trình Đặc thù Dự án](guide-images/user-11-project-workflow-customization.png)
-
-| Kịch bản loại hình dự án | Thủ tục được bật / tắt tương ứng | Lợi ích tối ưu thời gian |
-|---|---|---|
-| **Thuê nhà xưởng có sẵn** | Tắt thủ tục Giao đất/Thuê đất; chỉ làm GPXD cải tạo | Rút ngắn 60 - 90 ngày chuẩn bị |
-| **Dự án trong KCN có ĐTM** | Chuyển Báo cáo ĐTM sang Đăng ký Môi trường cấp cơ sở | Rút ngắn 30 - 45 ngày thẩm định |
-| **Công trình cấp IV / Miễn phép** | Tắt bước Thẩm định BCNCKT và Cấp Giấy phép xây dựng | Rút ngắn 20 - 30 ngày chờ duyệt |
-| **Cải tạo không tăng quy mô** | Tắt bước Thẩm duyệt PCCC nếu giữ nguyên giải pháp thoát nạn | Rút ngắn 15 - 20 ngày thụ lý |
-| **Logistics & Kho bãi chuyên dụng** | Bật thủ tục thẩm duyệt PCCC kho hàng cao tầng và tải trọng sàn | Kiểm soát tối đa an toàn vận hành |
-
-* **Thích ứng với đa dạng loại hình dự án**: Mỗi dự án đầu tư có yêu cầu pháp lý khác nhau tùy thuộc tính chất công trình: Dự án xây mới hoàn toàn, Thuê nhà xưởng có sẵn, Cải tạo mở rộng hoặc Công trình phụ trợ trong KCN.
-* **Bật / Tắt thủ tục linh hoạt**: Cho phép người quản lý bật hoặc tắt các bước thủ tục không áp dụng (Ví dụ: Dự án thuộc diện miễn Giấy phép xây dựng, Dự án chỉ cần Đăng ký môi trường thay vì Báo cáo ĐTM) với một nút gạt đơn giản.
-* **Bảo toàn tính toàn vẹn dữ liệu**: Khi một bước được tắt, hệ thống tự động ẩn bước đó khỏi biểu đồ Gantt và bảng checklist, đồng thời tái tính toán lại tổng số thủ tục và tỷ lệ phần trăm hoàn thành của dự án một cách chính xác.
-
-<div class="guide-tip-box">
-  Chỉ người có quyền Quản lý dự án (Project Manager) hoặc Quản trị viên (Admin) mới có quyền điều chỉnh cấu hình lộ trình để đảm bảo tính tuân thủ pháp lý xuyên suốt.
-</div>
-
-</div>
-
-<div class="guide-section-block">
-
-### 11. Xuất Báo cáo Tiến độ Đa ngôn ngữ (Việt - Anh - Trung)
+### 10. Xuất Báo cáo Tiến độ Đa ngôn ngữ (Việt - Anh - Trung)
 
 * **Báo cáo chuẩn mực chỉ với một cú nhấp chuột**: Xuất toàn bộ bức tranh tiến độ của dự án, tình trạng từng thủ tục, danh sách đầu việc và ảnh chụp biểu đồ Gantt thành các định dạng tài liệu văn phòng chuyên nghiệp: PDF in ấn và bảng tính Excel.
 * **Hỗ trợ Tam ngữ (Tiếng Việt - Tiếng Anh - Tiếng Trung)**: Hệ thống tự động chuyển ngữ các tiêu đề cột, tên thủ tục và trạng thái thực hiện theo ngôn ngữ lựa chọn. Phục vụ đắc lực cho công tác báo cáo định kỳ tuần/tháng với các Chủ đầu tư FDI đến từ Đài Loan, Trung Quốc, Singapore, Hàn Quốc, Nhật Bản và Âu Mỹ.
@@ -312,33 +285,7 @@
 
 <div class="guide-section-block">
 
-### 12. Phân hệ Cây Quy trình Đầu tư 4 Cấp Pháp lý
-
-![Cây Phân cấp Quy trình Đầu tư 4 Cấp Pháp lý](guide-images/user-13-investment-roadmap-tree.png)
-
-| Phân tầng kiến trúc | Phạm vi & Quy mô pháp lý | Căn cứ tra cứu & Sản phẩm đầu ra |
-|:---:|---|---|
-| **Cấp 1: Giai đoạn** | 3 Giai đoạn lớn: Chuẩn bị đầu tư ➔ Lập dự án & Thiết kế ➔ Thi công & Nghiệm thu | Khung quản trị tổng thể toàn bộ vòng đời dự án |
-| **Cấp 2: Thủ tục chính** | 8 Bước thủ tục chuẩn theo Luật Đầu tư 2020 & Luật Xây dựng 2020 | Xác định đường găng (Critical Path) và mốc Milestone |
-| **Cấp 3: Thủ tục thành phần** | 24 Thủ tục pháp lý chuyên ngành (Đất đai, PCCC, Môi trường, Đấu nối...) | Thẩm quyền giải quyết, thời hạn luật định và điều kiện thụ lý |
-| **Cấp 4: Đầu việc & Biểu mẫu** | Danh mục hồ sơ thành phần, checklist đầu việc chi tiết & biểu mẫu Word | Mẫu tờ trình, biên nhận, căn cứ điều khoản quy phạm |
-
-* **Cấu trúc 4 cấp chuẩn mực khoa học**: Phân hệ được ví như cuốn cẩm nang pháp lý sống động, phân tầng rõ ràng:
-  * **Cấp 1 - Giai đoạn**: Chuẩn bị đầu tư ➔ Lập dự án & Thiết kế ➔ Xin phép xây dựng ➔ Thi công & Nghiệm thu.
-  * **Cấp 2 - Thủ tục**: Danh mục các thủ tục hành chính bắt buộc theo quy định pháp luật hiện hành.
-  * **Cấp 3 - Bước thực hiện**: Trình tự các bước triển khai hồ sơ tại cơ quan có thẩm quyền.
-  * **Cấp 4 - Đầu việc chi tiết**: Thành phần hồ sơ, nộp biểu mẫu và sản phẩm đầu ra pháp lý.
-* **Thông tin pháp lý toàn diện**: Mỗi thủ tục đều cung cấp đầy đủ: Thẩm quyền thụ lý (BQL KCN / Sở Xây dựng / UBND Tỉnh), Thời hạn tối đa luật định (ngày làm việc) và Căn cứ pháp lý viện dẫn chính xác đến từng điều khoản.
-
-<div class="guide-tip-box">
-  Nhấp vào từng nút thủ tục trên cây quy trình để tra cứu nhanh cơ quan thụ lý và thời gian xử lý tối đa theo quy định mới nhất.
-</div>
-
-</div>
-
-<div class="guide-section-block">
-
-### 13. Sơ đồ Dòng chảy Quy trình Pháp lý Tương tác (Flowchart)
+### 11. Sơ đồ Dòng chảy Quy trình Pháp lý Tương tác (Flowchart)
 
 ![Sơ đồ Flowchart Dòng chảy Phê duyệt Hồ sơ Pháp lý Tương tác](guide-images/user-14-flowchart-interactive.png)
 
@@ -353,25 +300,37 @@
 
 <div class="guide-section-block">
 
-### 14. Sơ đồ Tư duy Mindmap Quan hệ Pháp lý Đa chiều
+#### Sơ đồ Tư duy Mindmap Quan hệ Pháp lý Đa chiều
 
 ![Sơ đồ Tư duy Mindmap Quan hệ Pháp lý Đa chiều Xuyên suốt](guide-images/user-15-mindmap-interactive.png)
 
 * **Kết nối đa chiều giữa các đạo luật**: Xâu chuỗi mắt xích liên kết giữa Luật Đầu tư 2020, Luật Xây dựng 2020, Luật Đất đai 2024, Luật PCCC và Luật Bảo vệ Môi trường 2020.
-* **Tra cứu nhanh mối quan hệ phụ thuộc**: Giúp kỹ sư nhận diện sự tác động dây chuyền giữa các bước thủ tục, tránh tình trạng bỏ sót các điều kiện tiên quyết khi lập hồ sơ.
+* **Tra cứu nhanh mối quan hệ phụ thuộc**: Giúp chuyên viên nhận diện sự tác động dây chuyền giữa các bước thủ tục, tránh tình trạng bỏ sót các điều kiện tiên quyết khi lập hồ sơ.
+
+#### Bảng Đối chiếu Mối Liên kết Pháp lý Đa ngành giữa các Đạo luật
+
+| Đạo luật chuyên ngành | Thủ tục pháp lý cốt lõi | Mắt xích ràng buộc với thủ tục kế tiếp |
+|---|---|---|
+| **Luật Đầu tư 2020** | Chấp thuận Chủ trương & Cấp IRC | Điều kiện tiên quyết để thực hiện thủ tục đất đai và quy hoạch 1/500 |
+| **Luật Quy hoạch đô thị** | Phê duyệt Quy hoạch 1/500 | Căn cứ định vị công trình, mật độ xây dựng và thỏa thuận đấu nối hạ tầng |
+| **Luật BVMT 2020** | Báo cáo ĐTM / Giấy phép Môi trường | Phải có quyết định phê duyệt trước khi thẩm định Báo cáo NCKT xây dựng |
+| **Luật PCCC** | Thẩm duyệt Thiết kế PCCC | Bắt buộc có văn bản thẩm duyệt trước khi nộp hồ sơ xin cấp Giấy phép xây dựng |
+| **Luật Xây dựng 2020** | Giấy phép Xây dựng (GPXD) | Mốc pháp lý cuối cùng xác lập quyền khởi công xây dựng công trình trên thực địa |
+
+<div class="guide-tip-box">
+  Luôn bám sát thứ tự ràng buộc giữa các luật chuyên ngành để triển khai song song các thủ tục độc lập, rút ngắn tối đa thời gian chuẩn bị dự án.
+</div>
 
 </div>
 
 <div class="guide-section-block">
 
-### 15. Thư viện Pháp luật & Trình đọc Biểu mẫu DOCX Online
-
-![Thư viện Văn bản Quy phạm Pháp luật và Tiêu chuẩn Xây dựng](guide-images/user-16-legal-library.png)
+### 12. Thư viện Pháp luật & Trình đọc Biểu mẫu DOCX Online
 
 ![Thư viện Văn bản Pháp luật và Trình đọc Biểu mẫu DOCX](guide-images/user-17-docx-viewer-modal.png)
 
 * **Thư viện văn bản pháp quy liên tục cập nhật**: Hệ thống lưu trữ và chuẩn hóa đầy đủ các Luật, Nghị định, Thông tư mới nhất về đầu tư xây dựng, môi trường, phòng cháy chữa cháy và quản lý Khu công nghiệp tại Việt Nam.
-* **Trình đọc Biểu mẫu DOCX trực tuyến (Không cần Office)**: Tích hợp công nghệ giải mã và hiển thị file Microsoft Word DOCX trực tiếp trên trình duyệt. Kỹ sư có thể đọc, kiểm tra nội dung và định dạng của các biểu mẫu hành chính (Mẫu đơn đề nghị cấp GPXD, Đơn xin giao đất...) mà không cần cài đặt phần mềm Word trên máy tính.
+* **Trình đọc Biểu mẫu DOCX trực tuyến (Không cần Office)**: Tích hợp công nghệ giải mã và hiển thị file Microsoft Word DOCX trực tiếp trên trình duyệt. Chuyên viên có thể đọc, kiểm tra nội dung và định dạng của các biểu mẫu hành chính (Mẫu đơn đề nghị cấp GPXD, Đơn xin giao đất...) mà không cần cài đặt phần mềm Word trên máy tính.
 * **Tải về biểu mẫu chuẩn chỉ với 1 chạm**: Cung cấp đường dẫn tải file `.docx` mẫu đã chuẩn hóa sẵn sàng để điền thông tin dự án và gửi cơ quan nhà nước.
 
 <div class="guide-tip-box">
@@ -382,11 +341,11 @@
 
 <div class="guide-section-block">
 
-### 16. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN
+### 13. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN
 
-* **Danh bạ Cơ quan & Đối tác Chuyên ngành**: Quản lý tập trung thông tin liên hệ của Ban Quản lý các KCN tỉnh, Sở Xây dựng, Cảnh sát PCCC & CNCH, các đơn vị tư vấn thiết kế, nhà thầu khảo sát địa chất và công ty hạ tầng KCN.
-* **Danh mục KCN/CCN Toàn quốc**: Kho dữ liệu chi tiết về vị trí địa lý, quy mô diện tích, ngành nghề thu hút đầu tư, hạ tầng cấp điện/nước/xử lý nước thải và bản đồ quy hoạch 1/2000 của các Khu công nghiệp trên khắp 63 tỉnh thành.
-* **Tra cứu nhanh phục vụ tư vấn địa điểm**: Giúp đội ngũ phát triển dự án nhanh chóng đánh giá tính khả thi về mặt quy hoạch khi khách hàng FDI tìm kiếm địa điểm xây dựng nhà máy.
+* **Danh bạ Cơ quan & Đối tác Chuyên ngành**: Quản lý tập trung thông tin liên hệ của Ban Quản lý KCN, Sở Xây dựng, Cảnh sát PCCC, đơn vị tư vấn và công ty hạ tầng.
+* **Danh mục KCN/CCN Toàn quốc**: Kho dữ liệu chi tiết về vị trí địa lý, diện tích, ngành nghề thu hút đầu tư, hạ tầng điện/nước/xả thải và bản đồ quy hoạch 1/2000 tại 63 tỉnh thành.
+* **Thẩm tra quy hoạch nhanh chóng**: Giúp đội ngũ dự án nhanh chóng đánh giá tính khả thi quy hoạch khi khách hàng FDI tìm kiếm địa điểm xây dựng nhà máy.
 
 ![Cơ sở Dữ liệu Quy hoạch và Hạ tầng KCN Toàn quốc](guide-images/user-19-internal-industrial-zones.png)
 
@@ -407,84 +366,5 @@
 <div class="guide-tip-box">
   Sử dụng ô tìm kiếm ở đầu danh mục KCN để tra cứu nhanh số điện thoại và email đầu mối liên hệ của Ban Quản lý KCN nơi dự án đang đóng chân.
 </div>
-
-</div>
-
-<div class="guide-section-block">
-
-### 17. Trợ lý AI Copilot & Trải nghiệm Di động (Mobile)
-
-* **Trợ lý AI Pháp lý DLegal Copilot**: Tích hợp mô hình ngôn ngữ lớn chuyên sâu về pháp luật đầu tư xây dựng Việt Nam. Hỗ trợ hỏi đáp 24/7 về các tình huống pháp lý phức tạp, hướng dẫn thủ tục chuyển nhượng đất, tra cứu quy chuẩn kỹ thuật xây dựng (QCVN) và định hướng tháo gỡ điểm nghẽn dự án.
-* **Giao diện Tối ưu trên Thiết bị Di động (Mobile Responsive)**: Thiết kế chuẩn chạm tay (Touch-first UI) với chiều cao điều khiển tối thiểu 44px, thanh điều hướng dưới đáy (Bottom Bar) và thao tác vuốt trượt linh hoạt.
-* **Tác nghiệp tức thì ngoài công trường**: Cho phép kỹ sư kiểm tra tiến độ, xem nhanh deadline, chụp ảnh biên nhận và check-in nhật ký tiến độ trực tiếp từ điện thoại thông minh ngay tại hiện trường.
-* **Chế độ Lưu trữ Cục bộ (Offline Support)**: Duy trì hiển thị danh mục đầu việc trọng tâm và số điện thoại liên hệ cơ quan thụ lý, hỗ trợ kỹ sư tra cứu thông suốt ngay cả ở khu vực sóng yếu ngoài công trường.
-
-![Trợ lý Trí tuệ Nhân tạo DLegal Copilot Hỗ trợ Pháp lý 24/7](guide-images/user-20-ai-assistant-chatbot.png)
-
-#### Bảng Tình huống Tác nghiệp & Câu lệnh Mẫu cho Trợ lý AI Copilot
-
-| Tình huống tác nghiệp | Câu lệnh mẫu cho Trợ lý AI Copilot | Kết quả cung cấp tức thì |
-|---|---|---|
-| **Tra cứu căn cứ pháp lý** | *"Dự án sản xuất linh kiện điện tử trong KCN có phải lập Báo cáo ĐTM không?"* | AI viện dẫn chính xác Luật BVMT 2020 và Nghị định 08/2022/NĐ-CP |
-| **Tháo gỡ điểm nghẽn** | *"Hồ sơ thẩm duyệt PCCC bị cơ quan cảnh sát yêu cầu bổ sung khoảng cách an toàn"* | Đề xuất giải pháp bọc vật liệu chống cháy theo QCVN 06:2022/BXD |
-| **Soạn thảo công văn** | *"Soạn giúp công văn gửi BQL KCN xin thỏa thuận vị trí đấu nối giao thông và thoát nước"* | Xuất khung công văn chuẩn thể thức hành chính chỉ trong 10 giây |
-| **Tư vấn điều chỉnh dự án** | *"Thủ tục điều chỉnh tăng vốn đầu tư và kéo dài tiến độ thực hiện dự án FDI"* | Hướng dẫn chi tiết trình tự nộp hồ sơ tại Ban Quản lý KCN |
-| **Tác nghiệp hiện trường** | Xem deadline 7 ngày, check-in tiến độ và đính kèm ảnh biên nhận qua điện thoại | Giao diện chạm tay mượt mà, không cần mang máy tính ra công trường |
-
-<div class="guide-tip-box">
-  Khi gặp câu hỏi hóc búa về căn cứ pháp lý từ Chủ đầu tư trong cuộc họp, hãy mở AI Copilot để tra cứu nhanh điều khoản luật viện dẫn chính xác.
-</div>
-
-</div>
-
-<div class="guide-section-block">
-
-## BẢNG TRA CỨU NHANH & QUY CHUẨN VẬN HÀNH
-
-### 1. Bảng Phím tắt Nhanh & Thao tác Tiện ích trên Hệ thống
-
-| Phím tắt / Thao tác | Vị trí áp dụng | Chức năng thực hiện |
-|---|---|---|
-| `Ctrl` + `K` (hoặc `Cmd` + `K`) | Mọi màn hình | Mở thanh tìm kiếm nhanh dự án, thủ tục hoặc văn bản pháp luật |
-| `Esc` | Modal / Drawer | Đóng ngay hộp thoại đang mở hoặc ngăn kéo chi tiết |
-| `Alt` + `1` đến `Alt` + `5` | Thanh Sidebar | Chuyển nhanh giữa các phân hệ: Dashboard, Quy trình, Thư viện, Dữ liệu |
-| `Click đúp dòng đầu việc` | Bảng Checklist | Mở Drawer xem chi tiết căn cứ pháp lý và lịch sử check-in |
-| **[Sửa lịch]** | Header bước thủ tục | Bật chế độ sửa hạn hoàn thành (Deadline) hàng loạt cho cả nhóm việc |
-| `Nút F` (Full Screen) | Sơ đồ Flowchart / Mindmap | Chuyển đổi chế độ toàn màn hình để thuyết trình hoặc hội ý dự án |
-
-### 2. Bảng Quy chuẩn Mã màu Trạng thái & Mức độ Cảnh báo
-
-| Mã màu hiển thị | Nhãn trạng thái | Ý nghĩa nghiệp vụ & Hành động yêu cầu |
-|---|---|---|
-| **Xanh lá cây** | Hoàn thành / Đúng hạn | Thủ tục/đầu việc đã được nghiệm thu hoặc tiến độ hoàn thành đúng cam kết |
-| **Xanh dương** | Đang thực hiện / Baseline | Thủ tục đang trong giai đoạn triển khai bình thường theo kế hoạch chuẩn |
-| **Màu cam** | Cảnh báo / Sắp đến hạn | Đầu việc có thời hạn hoàn thành trong vòng 7 ngày tới; cần tập trung bám sát |
-| **Màu đỏ** | Quá hạn / Điểm nghẽn | Thủ tục đã vượt quá thời hạn cam kết; cần báo cáo Ban Giám đốc can thiệp |
-| **Màu tím** | Đợt điều chỉnh (Revision) | Mốc tiến độ hoặc chuỗi thủ tục thuộc đợt điều chỉnh kế hoạch đã được duyệt |
-
-### 3. Hướng dẫn Xử lý Sự cố Thường gặp (Troubleshooting FAQ)
-
-* **Không hiển thị biểu mẫu khi nhấp vào file DOCX?** *Kiểm tra kết nối mạng hoặc thử làm mới trang (`Ctrl` + `F5`). Trình đọc nội bộ hỗ trợ file định dạng chuẩn `.docx`. Nếu file là `.doc` cũ, hãy chuyển đổi sang `.docx` trước khi tải lên.*
-* **Tại sao không thể bật/tắt một số thủ tục trong phần Tùy chỉnh lộ trình?** *Chỉ các tài khoản được phân quyền Quản lý dự án (Project Manager) hoặc Quản trị viên hệ thống (Admin) mới có quyền sửa đổi cấu hình luồng công việc của dự án.*
-* **Làm thế nào để lấy lại ngày kế hoạch ban đầu sau khi điều chỉnh?** *Hệ thống luôn lưu giữ bản sao Baseline vĩnh viễn. Bạn chỉ cần chọn xem lớp hiển thị Baseline trên biểu đồ Gantt để đối chiếu lại mốc ngày ban đầu.*
-
-### 4. Checklist 5 Bước Kiểm tra Pháp lý Định kỳ Hàng tuần
-
-* [x] **Bước 1**: Rà soát toàn bộ đầu việc có deadline trong 7 ngày tới trên tab *"Công việc của tôi"*.
-* [x] **Bước 2**: Đối chiếu ngày hẹn trả kết quả của cơ quan thụ lý với mốc ngày kết thúc trên biểu đồ Gantt.
-* [x] **Bước 3**: Cập nhật tỷ lệ check-in và đính kèm bản scan công văn/biên nhận giải quyết hồ sơ mới nhất.
-* [x] **Bước 4**: Báo cáo ngay cho Quản lý dự án (PM) nếu phát sinh nguy cơ trễ hẹn trên đường găng (Critical Path).
-* [x] **Bước 5**: Xuất báo cáo tiến độ tuần định dạng PDF/Excel và lưu trữ bản sao lên thư mục dự án trên SharePoint.
-
-### 5. Bảng Danh mục Viết tắt Thuật ngữ Pháp lý & Dự án FDI
-
-| Ký hiệu | Tên đầy đủ Tiếng Việt | Thuật ngữ Tiếng Anh | Căn cứ pháp lý & Thẩm quyền ban hành |
-|---|---|---|---|
-| **IRC** | Giấy chứng nhận đăng ký đầu tư | Investment Registration Certificate | Luật Đầu tư 2020 / Ban Quản lý KCN, Sở Kế hoạch & Đầu tư |
-| **ERC** | Giấy chứng nhận đăng ký doanh nghiệp | Enterprise Registration Certificate | Luật Doanh nghiệp 2020 / Sở KH&ĐT (Phòng Đăng ký KD) |
-| **1/500** | Quy hoạch chi tiết xây dựng tỷ lệ 1/500 | Detailed Construction Master Plan | Luật Quy hoạch đô thị 2009 / UBND Tỉnh, Ban Quản lý KCN |
-| **ĐTM / GPMT** | Báo cáo ĐTM / Giấy phép Môi trường | EIA Report / Environmental License | Luật Bảo vệ môi trường 2020 / Bộ TN&MT, UBND Tỉnh, BQL KCN |
-| **PCCC** | Thẩm duyệt thiết kế PCCC & Nghiệm thu | Fire Safety Design Approval & Acceptance | Luật PCCC / Cục Cảnh sát PCCC & CNCH, Phòng PC07 |
-| **GPXD** | Giấy phép Xây dựng & Thông báo khởi công | Construction Permit & Commencement Notice | Luật Xây dựng 2020 / Sở Xây dựng, Ban Quản lý KCN |
 
 </div>

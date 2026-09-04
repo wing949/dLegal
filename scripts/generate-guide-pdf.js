@@ -29,8 +29,16 @@ function renderMarkdownTable(lines, isToc = false) {
     if (lines.length < 2) return '';
     const parseCells = row => row.split('|').slice(1, -1).map(c => c.trim());
     const headerCells = parseCells(lines[0]);
+    let alignments = [];
     let startIndex = 1;
     if (lines[1].includes('---')) {
+        alignments = parseCells(lines[1]).map(c => {
+            const hasLeft = c.startsWith(':');
+            const hasRight = c.endsWith(':');
+            if (hasLeft && hasRight) return 'center';
+            if (hasRight) return 'right';
+            return 'justify';
+        });
         startIndex = 2;
     }
     const rows = [];
@@ -41,14 +49,16 @@ function renderMarkdownTable(lines, isToc = false) {
     }
     const tableClass = isToc ? 'guide-table guide-toc-table' : 'guide-table';
     let html = `<table class="${tableClass}">\n<thead>\n<tr>\n`;
-    headerCells.forEach(h => {
-        html += `  <th>${inlineFormat(h)}</th>\n`;
+    headerCells.forEach((h, idx) => {
+        const align = alignments[idx] === 'center' ? ' style="text-align: center;"' : (alignments[idx] === 'right' ? ' style="text-align: right;"' : '');
+        html += `  <th${align}>${inlineFormat(h)}</th>\n`;
     });
     html += '</tr>\n</thead>\n<tbody>\n';
     rows.forEach(r => {
         html += '<tr>\n';
-        r.forEach(cell => {
-            html += `  <td>${inlineFormat(cell)}</td>\n`;
+        r.forEach((cell, idx) => {
+            const align = alignments[idx] === 'center' ? ' style="text-align: center;"' : (alignments[idx] === 'right' ? ' style="text-align: right;"' : '');
+            html += `  <td${align}>${inlineFormat(cell)}</td>\n`;
         });
         html += '</tr>\n';
     });
@@ -331,6 +341,7 @@ async function generateAllPdfs() {
             margin-top: 0;
             margin-bottom: 6px;
             text-align: justify;
+            text-justify: inter-word;
         }
         ul, ol {
             margin-top: 3px;
@@ -340,6 +351,8 @@ async function generateAllPdfs() {
         li {
             margin-bottom: 4px;
             line-height: 1.45;
+            text-align: justify;
+            text-justify: inter-word;
         }
         strong {
             font-weight: 700;
@@ -367,9 +380,13 @@ async function generateAllPdfs() {
             border-radius: 0 4px 4px 0;
             color: #334155;
             font-size: 10.5pt;
+            text-align: justify;
+            text-justify: inter-word;
         }
         blockquote p {
             margin-bottom: 2px;
+            text-align: justify;
+            text-justify: inter-word;
         }
         blockquote p:last-child {
             margin-bottom: 0;
@@ -426,6 +443,8 @@ async function generateAllPdfs() {
             color: #334155;
             line-height: 1.5;
             page-break-inside: avoid;
+            text-align: justify;
+            text-justify: inter-word;
         }
         .guide-tip-box strong {
             color: #0f172a;
@@ -448,6 +467,8 @@ async function generateAllPdfs() {
             margin-bottom: 0;
             line-height: 1.4;
             font-size: 10.5pt;
+            text-align: justify;
+            text-justify: inter-word;
         }
         .guide-toc-table {
             width: 100%;

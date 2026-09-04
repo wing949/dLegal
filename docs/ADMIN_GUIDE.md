@@ -28,7 +28,7 @@ Phân hệ **Quản trị hệ thống** cung cấp cho **Chủ sở hữu (Owne
 
 ![Quản lý Người dùng DLegal](guide-images/admin-02-users-overview.png)
 
-* **Tổng quan nhân sự**: Quản lý tập trung toàn bộ danh sách kỹ sư, quản lý dự án và nhân viên tham gia hệ thống.
+* **Tổng quan nhân sự**: Quản lý tập trung toàn bộ danh sách chuyên viên, quản lý dự án và nhân viên tham gia hệ thống.
 * **Cấp tài khoản & Phân vai trò**: Khởi tạo tài khoản theo email công ty, gắn vai trò phù hợp (*Admin, Moderator, Editor, Viewer*) và phòng ban công tác.
 * **Cập nhật hồ sơ & Avatar**: Hỗ trợ tải lên ảnh đại diện nhân sự, đổi mật khẩu và khóa/mở khóa tài khoản linh hoạt khi có biến động nhân sự.
 
@@ -61,7 +61,7 @@ Phân hệ **Quản trị hệ thống** cung cấp cho **Chủ sở hữu (Owne
 ![Quản lý Mẫu Lộ trình](guide-images/admin-08-roadmap-template-catalog.png)
 
 * **Số hóa danh mục đầu việc**: Xây dựng bộ đầu việc chuẩn mực chi tiết bên trong từng bước thủ tục pháp lý.
-* **Gắn căn cứ pháp lý & Biểu mẫu mẫu**: Tích hợp sẵn điều khoản luật viện dẫn và tài liệu biểu mẫu tham chiếu cho từng đầu việc, giúp kỹ sư công trường thực hiện chuẩn xác ngay từ đầu.
+* **Gắn căn cứ pháp lý & Biểu mẫu mẫu**: Tích hợp sẵn điều khoản luật viện dẫn và tài liệu biểu mẫu tham chiếu cho từng đầu việc, giúp chuyên viên thực hiện chuẩn xác ngay từ đầu.
 
 ---
 

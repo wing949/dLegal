@@ -3,6 +3,19 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Canh đều 2 lề văn bản, Chuyển đổi "Kỹ sư" thành "Chuyên viên", Bỏ mục 10, 12, 17 và Bảng tra cứu nhanh cuối User Guide (04/09/2026)** (`scripts/generate-guide-pdf.js`, `docs/USER_GUIDE.md`, `docs/ADMIN_GUIDE.md`, `docs/GUIDE.md`, `docs/USER_GUIDE.pdf`, `docs/ADMIN_GUIDE.pdf`, `docs/GUIDE.pdf`):
+  - Theo các chỉ đạo liên tiếp từ người dùng:
+    1. *"Chữ viết canh đều lề 2 bên"*: Chuẩn hóa canh đều 2 lề (`text-align: justify; text-justify: inter-word;`) cho toàn bộ các đoạn văn (`p`), các gạch đầu dòng danh sách (`li`), khối trích dẫn (`blockquote`), hộp chỉ dẫn tác nghiệp (`.guide-tip-box`) và khối mô tả trang bìa (`.guide-cover-box p`). Riêng các ô trong bảng (`td`) giữ căn lề trái tự nhiên (`text-align: left`) để tránh kéo dãn khoảng cách từ nhân tạo trong các cột hẹp.
+    2. *"Trong bài phần lớn đề cập là Kỹ sư thì đổi thành Chuyên viên"*: Rà soát và chuyển đổi toàn diện tất cả các cụm từ *"Kỹ sư"* và *"kỹ sư"* thành *"Chuyên viên"* / *"chuyên viên"* trên cả 3 bộ tài liệu `USER_GUIDE.md`, `ADMIN_GUIDE.md` và `GUIDE.md`.
+    3. *"Bỏ mục 10"*: Loại bỏ hoàn toàn Mục 10 (*Tùy chỉnh Lộ trình Thủ tục Đặc thù Dự án*) khỏi User Guide và Guide; cập nhật nút trên Header thành *[Khóa Baseline]*.
+    4. *"Bỏ mục 12"*: Loại bỏ hoàn toàn Mục 12 (*Phân hệ Cây Quy trình Đầu tư 4 Cấp Pháp lý*) khỏi User Guide và Guide.
+    5. *"Bỏ mục 17"*: Loại bỏ hoàn toàn Mục 17 (*Trợ lý AI Copilot & Trải nghiệm Di động*) khỏi User Guide và Guide.
+    6. *"Bỏ mục này (BẢNG TRA CỨU NHANH & QUY CHUẨN VẬN HÀNH)"*: Loại bỏ toàn bộ phần phụ lục cuối cùng khỏi User Guide.
+  - **Tối ưu hóa dòng chảy phân trang & triệt tiêu khoảng trắng thừa**:
+    - Chuẩn hóa Mục lục Trang bìa còn đúng 13 chức năng cốt lõi (01 đến 13) đánh số liền mạch, thanh thoát.
+    - Bổ sung *Bảng Đối chiếu Mối Liên kết Pháp lý Đa ngành giữa các Đạo luật* dưới sơ đồ Mindmap tại Trang 12, lấp đầy hoàn hảo đáy Trang 12 (khoảng trống đáy 0.7 cm, [OK]).
+    - Tinh chỉnh câu chữ Mục 13, triệt tiêu từ rớt dòng đơn độc ở đầu trang; toàn bộ tài liệu User Guide chuẩn xác 14 trang A4 không tì vết.
+    - Kết quả kiểm chứng tự động `audit_pdf_whitespace.py`: 14/14 trang đạt chuẩn hoàn hảo [OK], 0 trang cảnh báo.
 - **Chuẩn hóa Bộ nhận diện Tài liệu Executive Minimalist, Khắc phục lỗi lệch 2 Style Chữ & Xóa bỏ Yếu tố Trang trí Vụn vặt (04/09/2026)** (`scripts/generate-guide-pdf.js`, `docs/USER_GUIDE.md`, `docs/ADMIN_GUIDE.md`, `docs/GUIDE.md`, `docs/USER_GUIDE.pdf`, `docs/ADMIN_GUIDE.pdf`, `docs/GUIDE.pdf`):
   - Theo phản ánh của người dùng: *"Tôi thấy có nhiều style, không chuyên nghiệp"* và *"Dường như 2 style chữ khác nhau phải ko"*:
     - **Nguyên nhân gốc rễ 1 (Lệch 2 cỡ/kiểu chữ giữa bảng và thân bài)**: Trong CSS của `scripts/generate-guide-pdf.js`, bộ chọn `table:first-of-type` được dùng để thu nhỏ bảng Mục lục ở Trang bìa xuống `8.2pt`. Tuy nhiên theo chuẩn CSS, `:first-of-type` áp dụng cho phần tử `table` đầu tiên của *từng phần tử cha* chứa nó. Do mỗi phân hệ được bọc trong `<div class="guide-section-block">`, toàn bộ các bảng nội dung trong tài liệu đều bị ép co về `font-size: 8.2pt !important; line-height: 1.25 !important; padding: 2px 6px !important;`. Trong khi thân bài ở ngay phía trên là **Arial 12pt** giãn dòng 1.5, tạo ra sự chênh lệch thị giác nghiêm trọng giữa hai khối chữ liền kề.
