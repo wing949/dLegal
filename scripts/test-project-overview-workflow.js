@@ -87,7 +87,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=20260903-0[1-9]/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
@@ -208,6 +208,10 @@ function testContracts() {
     includes(tracker, 'id="trackerProjectScheduleEnd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"', 'Ngày kết thúc trong popup phải hiển thị theo dd/MM/yyyy.');
     includes(tracker, 'id="trackerProjectScheduleStartNative" type="date"', 'Ngày bắt đầu phải giữ input ISO kỹ thuật để mở lịch.');
     includes(tracker, 'id="trackerProjectScheduleEndNative" type="date"', 'Ngày kết thúc phải giữ input ISO kỹ thuật để mở lịch.');
+    includes(tracker, 'value="custom" selected>Tự đặt lịch</option>', 'Dropdown Revision trong popup chỉnh lịch phải có lựa chọn Tự đặt lịch và mặc định chọn.');
+    includes(tracker, 'data-template-cascade-choice="apply">Áp dụng</button>', 'Popup chỉnh lịch phải dùng nút Áp dụng chung cho lịch thủ công và Revision mẫu.');
+    assert.equal(tracker.includes('data-template-cascade-choice="manual"'), false, 'Nút Tự đặt lịch riêng phải được đưa vào dropdown, không hiển thị thành nút thứ hai.');
+    includes(tracker, 'seedOnly: true', 'Đề xuất từ mẫu phải ghi rõ đây là dữ liệu khởi tạo, không phải lịch bị khóa.');
     includes(tracker, "displayInput?.addEventListener('input', () => syncDateValue(displayInput.value));", 'Khi gõ ngày, giá trị ISO kỹ thuật phải đồng bộ ngay với ngày hiển thị.');
     includes(agentRules, '**Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.', 'Rules chung phải khóa định dạng ngày Việt Nam.');
     includes(uiRules, '**Ngày hiển thị cho người dùng**: BẮT BUỘC dùng `dd/MM/yyyy`.', 'Rules UI phải khóa định dạng ngày Việt Nam.');
@@ -233,6 +237,7 @@ function testContracts() {
     includes(authRpc, '"acceptProjectScheduleProposal"', 'Auth RPC phải khai báo action chấp nhận đề xuất tiến độ');
     includes(authRpc, '"saveProjectScheduleVersion"', 'Auth RPC phải lưu Baseline/Revision bằng thao tác chuyên biệt');
     includes(projectsBackend, 'assertProposalAcceptanceUsesDedicatedRpc', 'Backend phải chặn giả chấp nhận đề xuất qua lưu aggregate chung');
+    includes(projectsBackend, 'const seedOnly = proposal?.template?.seedOnly === true;', 'Backend phải phân biệt mẫu khởi tạo với lịch mẫu cố định khi kiểm tra đề xuất.');
     includes(schedule, 'function createTemplateProposal(', 'Dự án chưa có lịch phải chỉ tạo đề xuất từ mẫu, không ghi đè ngay');
     includes(schedule, 'function createForecastAdjustmentProposal(', 'Dự báo trễ phải có đề xuất điều chỉnh rõ ràng');
     includes(schedule, 'function acceptProposal(', 'Chỉ thao tác chấp nhận mới được tạo phiên bản kế hoạch dự án');
@@ -1986,7 +1991,9 @@ function testTemplateCascadeUsesExplicitSelectedRevision() {
 
     const byId = Object.fromEntries(result.proposedSchedule.tasks.map(task => [task.id, task]));
     assert.equal(result.template.revision, 4, 'Đề xuất phải ghi đúng Revision người dùng đã chọn');
-    assert.equal(byId['2'].durationWorkingDays, 10, 'Mốc đang sửa cũng phải dùng thời lượng của Revision được chọn, không giữ mặc định 45 ngày');
+    assert.equal(result.template.seedOnly, true, 'Revision được chọn chỉ được lưu như khung khởi tạo, không phải lịch bị khóa.');
+    assert.equal(byId['2'].durationWorkingDays, 45, 'Mốc đang sửa phải giữ thời lượng người dùng vừa nhập thay vì bị khóa về thời lượng của Revision mẫu');
+    assert.equal(byId['2'].plannedFinish, '2026-09-04', 'Mốc đang sửa phải giữ deadline người dùng vừa nhập thay vì bị mẫu ghi đè');
     assert.equal(byId['3'].durationWorkingDays, 7, 'Thời lượng phải lấy từ Revision được chọn, không dùng snapshot cũ');
     assert.deepEqual(byId['3'].dependencies, [{ predecessorId: '2', type: 'FS', lagWorkingDays: 2 }], 'Dependency phải lấy từ Revision được chọn');
 }
@@ -4268,6 +4275,35 @@ async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
     assert.equal(invalidTargetResult.replacedStates[1].item, '', 'Item sai phải được dọn khỏi URL.');
 }
 
+function testCustomScheduleSelectionBehavior() {
+    const { context } = createTrackerContext();
+    assert.equal(
+        vm.runInContext('typeof resolveTemplateCascadeSelection', context),
+        'function',
+        'Popup chỉnh lịch phải chuẩn hóa lựa chọn Tiến độ tùy chỉnh trước khi tạo payload.'
+    );
+    const result = JSON.parse(vm.runInContext(`JSON.stringify({
+        custom: resolveTemplateCascadeSelection('custom', true),
+        template: resolveTemplateCascadeSelection('4', true),
+        manual: resolveTemplateCascadeSelection('4', false)
+    })`, context));
+    assert.deepEqual(result.custom, {
+        isCustomSchedule: true,
+        applyTemplateCascade: false,
+        templateRevision: null
+    }, 'Tiến độ tùy chỉnh phải bỏ cascade mẫu và không gửi Revision số.');
+    assert.deepEqual(result.template, {
+        isCustomSchedule: false,
+        applyTemplateCascade: true,
+        templateRevision: 4
+    }, 'Revision số phải tiếp tục áp dụng mẫu chuẩn như hiện tại.');
+    assert.deepEqual(result.manual, {
+        isCustomSchedule: false,
+        applyTemplateCascade: false,
+        templateRevision: null
+    }, 'Nút Tự đặt lịch phải giữ nguyên luồng thủ công, không gửi Revision.');
+}
+
 function testAudit20260903RegressionContracts() {
     const tracker = readUtf8('assets/js/tracker.js');
     const schedule = readUtf8('assets/js/schedule-manager.js');
@@ -6156,6 +6192,7 @@ async function run() {
     testProjectScheduleSetupDefaultsAndVersionIntent();
     await testCreateNewProjectUsesToastWhenMediaUploadFails();
     testTemplateCascadeProposalBehavior();
+    testCustomScheduleSelectionBehavior();
     testTemplateCascadeKeepsProjectTemplateSnapshot();
     testTemplateCascadeUsesExplicitSelectedRevision();
     await testTemplateCascadeAcceptanceBehavior();

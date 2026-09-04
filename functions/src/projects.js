@@ -700,12 +700,13 @@ function assertProposalMatchesTemplateRevision(proposal, proposedSchedule, templ
   }
   const expectedById = new Map(scheduled.tasks.map(task => [String(task.id), task]));
   const appliedIds = new Set(proposedSchedule.tasks.map(task => String(task.id)));
+  const seedOnly = proposal?.template?.seedOnly === true;
   proposedSchedule.tasks.forEach(task => {
     const expected = expectedById.get(String(task.id));
     const expectedDependencies = (expected?.dependencies || [])
       .filter(dependency => appliedIds.has(String(dependency.predecessorId)));
-    if (!expected || expected.plannedStart !== task.plannedStart || expected.plannedFinish !== task.plannedFinish ||
-        Number(expected.durationWorkingDays) !== Number(task.durationWorkingDays) ||
+    if (!expected || (!seedOnly && (expected.plannedStart !== task.plannedStart || expected.plannedFinish !== task.plannedFinish ||
+        Number(expected.durationWorkingDays) !== Number(task.durationWorkingDays))) ||
         stableJson(expectedDependencies) !== stableJson(task.dependencies || [])) {
       fail("failed-precondition", "Tiến độ đề xuất không khớp Revision mẫu đã chọn.", {
         templateRevision: revision,

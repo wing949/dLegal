@@ -1115,6 +1115,44 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
   );
 });
 
+test("áp dụng mẫu tiến độ chỉ làm dữ liệu khởi tạo và cho phép giữ lịch thủ công", async () => {
+  const proposal = draftScheduleProposal("template_seed_custom");
+  proposal.template.seedOnly = true;
+  proposal.proposedSchedule = {
+    projectStart: "2026-01-05",
+    projectFinish: "2026-01-09",
+    projectDurationWorkingDays: 5,
+    tasks: [
+      {
+        ...proposal.proposedSchedule.tasks[0],
+        plannedFinish: "2026-01-07",
+        durationWorkingDays: 3,
+      },
+      {
+        ...proposal.proposedSchedule.tasks[1],
+        plannedStart: "2026-01-08",
+        plannedFinish: "2026-01-09",
+      },
+    ],
+  };
+  const result = await acceptProjectScheduleProposal({
+    db: new Db({
+      [APP_STATE_PATH]: state([{ id: "seed-custom", schedule: { proposals: [proposal] } }]),
+      [templateRevisionPath]: templateRevision,
+    }),
+    actor: scheduleActor,
+    projectId: "seed-custom",
+    proposalId: proposal.id,
+    expectedRevision: 4,
+    reason: "Áp dụng mẫu làm khung ban đầu, giữ lịch đã điều chỉnh.",
+    now: Timestamp.fromDate(new Date("2026-08-10T09:00:00.000Z")),
+  });
+  assert.equal(result.project.startDates["1"], "2026-01-05");
+  assert.equal(result.project.deadlines["1"], "2026-01-07", "Lịch thủ công của mốc phải được giữ sau khi áp dụng mẫu");
+  assert.equal(result.project.stepDurations["1"], 3, "Thời lượng thủ công không được bị khóa về mẫu");
+  assert.equal(result.project.deadlines["2"], "2026-01-09");
+});
+
 test("save chung không thể sửa hoặc xóa Baseline dù có quyền schedule.manage", async () => {
   const baseline = {
     id: "1_v0", kind: "baseline", version: 0, name: "Kế hoạch gốc",

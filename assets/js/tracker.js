@@ -10604,12 +10604,10 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     if (!templateForCascade?.tasks?.[normalizedChangedStepId]) {
         throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(normalizedChangedStepId, templateForCascade)}.`);
     }
-    // Bước mốc được người dùng vừa nhập là dữ liệu thực tế. Giữ thời lượng đó
-    // để mọi liên kết sau mốc được tính từ đúng lịch đã lưu, thay vì giả định
-    // thời lượng cũ trong mẫu chung.
-    if (!explicitTemplate) {
-        templateForCascade.tasks[normalizedChangedStepId].durationWorkingDays = changedDuration;
-    }
+    // Mẫu chỉ làm khung khởi tạo. Mốc người dùng vừa nhập luôn là dữ liệu thực
+    // tế, kể cả khi họ chọn một Revision mẫu; các thủ tục phụ thuộc sẽ được
+    // tính lại từ đúng thời lượng này thay vì khóa về mẫu chung.
+    templateForCascade.tasks[normalizedChangedStepId].durationWorkingDays = changedDuration;
     const referenceStepId = hasProjectWindow ? activeStepIds[0] : normalizedChangedStepId;
     const referenceStartDate = hasProjectWindow ? requestedProjectStart : changedStart;
     const scheduled = instantiateTemplateFromReferenceStep(
@@ -10639,9 +10637,7 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
         const source = hasProjectWindow
             ? scheduledTask
             : useCurrentAnchor
-            ? (explicitTemplate
-                ? scheduledTask
-                : { plannedStart: changedStart, plannedFinish: changedFinish, durationWorkingDays: changedDuration })
+            ? { plannedStart: changedStart, plannedFinish: changedFinish, durationWorkingDays: changedDuration }
             : preserveEarlierAnchor
                 ? existing
                 : scheduledTask;
@@ -10685,6 +10681,7 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
             name: String(scheduled.template.name || 'Mẫu tiến độ mặc định'),
             anchorStepId: String(scheduled.template.anchorStepId || '2'),
             anchorDate: scheduled.anchorDate,
+            seedOnly: true,
             createdAt
         },
         workflowStepIds: activeStepIds.map(Number),
@@ -10737,6 +10734,23 @@ function resolveProjectScheduleVersionIntent(project, markAsBaseline, { allowRev
     return { kind: 'baseline', setAsBaseline: true, version: 0 };
 }
 
+function resolveTemplateCascadeSelection(revisionValue, applyTemplateCascade) {
+    const value = String(revisionValue ?? '').trim();
+    const isCustomSchedule = value === 'custom';
+    const parsedRevision = !isCustomSchedule && /^\d+$/.test(value)
+        ? Number(value)
+        : null;
+    const canApplyTemplate = Boolean(applyTemplateCascade)
+        && !isCustomSchedule
+        && Number.isInteger(parsedRevision)
+        && parsedRevision >= 0;
+    return {
+        isCustomSchedule,
+        applyTemplateCascade: canApplyTemplate,
+        templateRevision: canApplyTemplate ? parsedRevision : null
+    };
+}
+
 async function showTemplateCascadeChoice(project, stepId, options = {}) {
     const showRevisionSelect = options.showRevisionSelect !== false;
     const cloudStore = window.dLegalCloudStore;
@@ -10759,15 +10773,12 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
         ...(Array.isArray(revisionSummaries) ? revisionSummaries : [])
     ].filter(Boolean).map(item => [Number(item.revision) || 0, item])).values()]
         .sort((left, right) => (Number(right.revision) || 0) - (Number(left.revision) || 0));
-    const preferredRevision = Number(project?.schedule?.selectedTemplateRevision ?? project?.schedule?.template?.revision);
-    const selectedRevision = revisions.some(item => Number(item.revision) === preferredRevision)
-        ? preferredRevision
-        : Number(currentTemplate?.revision) || 0;
     const scheduleDefaults = getProjectScheduleSetupDefaults(project, stepId);
     if (typeof document === 'undefined' || !document.body?.appendChild) {
         return {
-            applyTemplateCascade: true,
-            templateRevision: selectedRevision,
+            applyTemplateCascade: false,
+            templateRevision: null,
+            scheduleMode: 'custom',
             ...scheduleDefaults
         };
     }
@@ -10798,7 +10809,7 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
                     <label class="tracker-template-revision-field" for="trackerTemplateRevisionSelect">
                         <span>Revision tiến độ</span>
                         <select id="trackerTemplateRevisionSelect"></select>
-                        <small>Thời lượng, mốc và dependency sẽ được lấy nguyên vẹn từ Revision đã chọn.</small>
+                        <small>Chọn Tự đặt lịch để nhập thủ công, hoặc chọn Revision để điền nhanh theo mẫu; bạn vẫn có thể điều chỉnh từng lịch trước khi lưu.</small>
                     </label>
                     <label class="tracker-baseline-toggle" for="trackerProjectBaselineToggle">
                         <span class="tracker-baseline-toggle__summary">
@@ -10823,8 +10834,7 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
                     </label>
                 </div>
                 <div class="comment-modal-actions">
-                    <button type="button" class="comment-secondary-btn" data-template-cascade-choice="manual">Tự đặt lịch</button>
-                    <button type="button" class="comment-primary-btn" data-template-cascade-choice="template">Áp dụng tiến độ chuẩn</button>
+                    <button type="button" class="comment-primary-btn" data-template-cascade-choice="apply">Áp dụng</button>
                 </div>
             </div>`;
         document.body.appendChild(modal);
@@ -10854,7 +10864,7 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
     }
     const title = getTemplateProposalTaskName(stepId);
     modal.querySelector('.tracker-template-cascade-message').textContent = showRevisionSelect
-        ? `Sau khi lưu ${title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.`
+        ? `Sau khi lưu ${title}, hãy chọn Tự đặt lịch hoặc một Revision để điền nhanh lịch cho các thủ tục còn lại. Bạn vẫn có thể sửa từng lịch sau đó.`
         : `Bạn đang điều chỉnh lịch của ${title}. Hãy xác nhận khoảng thời gian và lựa chọn đây có phải Kế hoạch gốc hay không trước khi lưu.`;
     const revisionSelect = modal.querySelector('#trackerTemplateRevisionSelect');
     const projectStartInput = modal.querySelector('#trackerProjectScheduleStart');
@@ -10864,13 +10874,16 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
     const baselineToggle = modal.querySelector('#trackerProjectBaselineToggle');
     const adjustmentNoteInput = modal.querySelector('#trackerAdjustmentNoteInput');
     const adjustmentNoteRow = modal.querySelector('[data-adjustment-note-row]');
-    revisionSelect.innerHTML = revisions.map(item => {
+    const revisionOptions = revisions.map(item => {
         const revision = Number(item.revision) || 0;
         const displayRevision = Number(item.displayRevision) || revision;
         const customName = String(item.revisionName || '').trim();
         const currentSuffix = revision === Number(currentTemplate?.revision) ? ' · hiện hành' : '';
-        return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
+        return `<option value="${revision}">Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
     }).join('');
+    revisionSelect.innerHTML = showRevisionSelect
+        ? `<option value="custom" selected>Tự đặt lịch</option>${revisionOptions}`
+        : '';
     const setProjectScheduleDate = (displayInput, nativeInput, value) => {
         let parsed = parseDateInput(value);
         if (parsed && isProjectNonWorkingDay(project, parsed)) {
@@ -10884,14 +10897,8 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
     baselineToggle.checked = scheduleDefaults.markAsBaseline;
     const revisionField = modal.querySelector('.tracker-template-revision-field');
     if (revisionField) revisionField.hidden = !showRevisionSelect;
-    const templateActionButton = modal.querySelector('[data-template-cascade-choice="template"]');
-    if (templateActionButton) templateActionButton.hidden = !showRevisionSelect;
-    const manualActionButton = modal.querySelector('[data-template-cascade-choice="manual"]');
-    if (manualActionButton) {
-        manualActionButton.textContent = showRevisionSelect ? 'Tự đặt lịch' : 'Lưu lịch';
-        manualActionButton.classList.toggle('comment-primary-btn', !showRevisionSelect);
-        manualActionButton.classList.toggle('comment-secondary-btn', showRevisionSelect);
-    }
+    const applyActionButton = modal.querySelector('[data-template-cascade-choice="apply"]');
+    if (applyActionButton) applyActionButton.textContent = showRevisionSelect ? 'Áp dụng' : 'Lưu lịch';
     const baselineAlert = modal.querySelector('[data-baseline-missing-alert]');
     modal.querySelectorAll('.tracker-note-pill').forEach(pill => {
         pill.onclick = e => {
@@ -10975,9 +10982,15 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
                 adjustmentNoteInput?.focus?.();
                 return;
             }
+            const selection = resolveTemplateCascadeSelection(revisionSelect?.value, applyTemplateCascade);
             finish({
-                applyTemplateCascade,
-                templateRevision: applyTemplateCascade ? Number(revisionSelect.value) || 0 : null,
+                applyTemplateCascade: selection.applyTemplateCascade,
+                templateRevision: selection.templateRevision,
+                scheduleMode: selection.isCustomSchedule
+                    ? 'custom'
+                    : selection.applyTemplateCascade
+                        ? 'template'
+                        : 'manual',
                 projectStartDate,
                 projectEndDate,
                 markAsBaseline: baselineToggle.checked === true,
@@ -10986,14 +10999,12 @@ async function showTemplateCascadeChoice(project, stepId, options = {}) {
             });
         };
         const close = modal.querySelector('.comment-modal-close');
-        const manual = modal.querySelector('[data-template-cascade-choice="manual"]');
-        const templateButton = modal.querySelector('[data-template-cascade-choice="template"]');
+        const applyButton = modal.querySelector('[data-template-cascade-choice="apply"]');
         close.onclick = () => finish(null);
-        manual.onclick = () => finishChoice(false);
-        templateButton.onclick = () => finishChoice(true);
+        applyButton.onclick = () => finishChoice(showRevisionSelect);
         modal.onclick = event => { if (event.target === modal) finish(null); };
         modal.addEventListener('keydown', onKeydown);
-        (showRevisionSelect ? templateButton : manual)?.focus?.({ preventScroll: true });
+        applyButton?.focus?.({ preventScroll: true });
     });
 }
 
@@ -11078,6 +11089,7 @@ async function beginStepScheduleAdjustment(projId, stepId) {
             templateRevision: templateChoice.applyTemplateCascade === true
                 ? Number(templateChoice.templateRevision)
                 : null,
+            scheduleMode: templateChoice.scheduleMode || (templateChoice.applyTemplateCascade === true ? 'template' : 'custom'),
             markAsBaseline: templateChoice.markAsBaseline === true,
             adjustmentNote: String(templateChoice.adjustmentNote || '').trim(),
             scheduleSetupCaptured: shouldOfferTemplate
