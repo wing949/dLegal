@@ -417,36 +417,64 @@ function chunks(values, size) {
   return result;
 }
 
-async function queryProjectReferences(db, collectionName, projectIds, field = "projectId") {
+function collectStoragePathsFromValue(value, paths, depth = 0) {
+  if (!value || typeof value !== "object" || depth > 12) return;
+  if (Array.isArray(value)) {
+    value.forEach(item => collectStoragePathsFromValue(item, paths, depth + 1));
+    return;
+  }
+  Object.entries(value).forEach(([key, child]) => {
+    if (["storagePath", "storage_path"].includes(key)) {
+      const storagePath = String(child || "").trim();
+      if (
+        storagePath.startsWith("private/projects/") &&
+        storagePath.length <= 1024 &&
+        !/[\u0000\u000A\u000D]/.test(storagePath)
+      ) paths.add(storagePath);
+    }
+    collectStoragePathsFromValue(child, paths, depth + 1);
+  });
+}
+
+async function queryProjectReferences(db, collectionName, projectIds, field = "projectId", onDocument = null) {
   const references = [];
   for (const projectIdChunk of chunks(projectIds, QUERY_CHUNK_SIZE)) {
     const snapshot = await db.collection(collectionName)
       .where(field, "in", projectIdChunk)
       .get();
-    references.push(...snapshot.docs.map(document => document.ref));
+    for (const document of snapshot.docs) {
+      references.push(document.ref);
+      onDocument?.(document);
+    }
   }
   return references;
 }
 
 async function collectProjectDataReferences(db, projectIds) {
+  const storagePaths = new Set();
+  const onDocument = document => collectStoragePathsFromValue(document.data?.(), storagePaths);
   const referenceGroups = await Promise.all(PROJECT_DATA_COLLECTIONS.map(collectionName => (
-    queryProjectReferences(db, collectionName, projectIds)
+    queryProjectReferences(db, collectionName, projectIds, "projectId", onDocument)
   )));
   const auditReferences = await queryProjectReferences(
     db,
     AUDIT_COLLECTION,
     projectIds.map(projectReferenceHash),
     "metadata.projectRef",
+    onDocument,
   );
   const markerReferences = projectIds.map(projectId => activeProjectRef(db, projectId));
   // recursiveDelete on the v2 root removes every project subcollection in the
   // same deletion plan; querying only top-level legacy collections would leave
   // schedules, work items, history and results behind.
   const splitReferences = projectIds.map(projectId => db.collection(PROJECT_SPLIT_COLLECTION).doc(projectId));
-  return [...new Map(
-    [...referenceGroups.flat(), ...auditReferences, ...markerReferences, ...splitReferences]
-      .map(reference => [String(reference.path || ""), reference]),
-  ).values()];
+  return {
+    references: [...new Map(
+      [...referenceGroups.flat(), ...auditReferences, ...markerReferences, ...splitReferences]
+        .map(reference => [String(reference.path || ""), reference]),
+    ).values()],
+    storagePaths: [...storagePaths],
+  };
 }
 
 function permanentDeletionReceiptRef(db, projectId) {
@@ -461,18 +489,43 @@ function normalizeSavedDeletionPaths(value) {
     .filter(path => path && !path.startsWith(`${DELETED_PROJECTS_COLLECTION}/`)))];
 }
 
+function normalizeSavedStoragePaths(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value
+    .map(path => String(path || "").trim())
+    .filter(path => (
+      path.startsWith("private/projects/") &&
+      path.length <= 1024 &&
+      !/[\u0000\u000A\u000D]/.test(path)
+    )))];
+}
+
 async function preparePermanentDeletionPlans({ db, projectIds, tombstoneRefs, snapshots, now }) {
   const plans = await Promise.all(projectIds.map(async (projectId, index) => {
     const savedPaths = normalizeSavedDeletionPaths(
       snapshots[index].data()?.permanentDeletionPlan?.databaseRootPaths,
     );
-    const references = await collectProjectDataReferences(db, [projectId]);
+    const savedStoragePaths = normalizeSavedStoragePaths(
+      snapshots[index].data()?.permanentDeletionPlan?.storagePaths,
+    );
+    const [referenceResult, splitProjectSnapshot] = await Promise.all([
+      collectProjectDataReferences(db, [projectId]),
+      db.collection(PROJECT_SPLIT_COLLECTION).doc(projectId).get(),
+    ]);
+    const storagePaths = new Set([
+      ...savedStoragePaths,
+      ...referenceResult.storagePaths,
+    ]);
+    if (splitProjectSnapshot.exists) {
+      collectStoragePathsFromValue(splitProjectSnapshot.data?.(), storagePaths);
+    }
     return {
       projectId,
       paths: [...new Set([
         ...savedPaths,
-        ...references.map(reference => String(reference.path || "")),
+        ...referenceResult.references.map(reference => String(reference.path || "")),
       ])],
+      storagePaths: [...storagePaths],
     };
   }));
   const batch = db.batch();
@@ -480,6 +533,7 @@ async function preparePermanentDeletionPlans({ db, projectIds, tombstoneRefs, sn
     permanentDeletionPlan: {
       schemaVersion: 1,
       databaseRootPaths: plan.paths,
+      storagePaths: plan.storagePaths,
       preparedAt: now,
     },
   }, { merge: true }));
@@ -499,34 +553,39 @@ function storageFileBelongsToProjects(file, projectIds) {
   return false;
 }
 
-async function collectProjectStorageFiles(bucket, projectIds) {
+async function collectProjectStorageFiles(bucket, projectIds, knownStoragePaths = []) {
   if (!bucket?.getFiles) fail("failed-precondition", "Firebase Storage chưa sẵn sàng.");
-  const [files] = await bucket.getFiles({ prefix: "private/projects/", autoPaginate: true });
-  const matches = [];
-  const filesNeedingMetadata = [];
-  for (const file of files || []) {
-    if (storageFileBelongsToProjects(file, projectIds)) {
-      matches.push(file);
-      continue;
+  const matches = new Map();
+  const filesByProject = await Promise.all([...projectIds].map(async projectId => {
+    const [files] = await bucket.getFiles({
+      prefix: `private/projects/${projectId}/`,
+      autoPaginate: true,
+    });
+    return files || [];
+  }));
+  for (const files of filesByProject) {
+    for (const file of files || []) {
+      if (storageFileBelongsToProjects(file, projectIds)) {
+        matches.set(String(file.name || ""), file);
+      }
     }
-    if (typeof file?.getMetadata !== "function") continue;
-    filesNeedingMetadata.push(file);
   }
-  if (filesNeedingMetadata.length > 0) {
-    const metaChunks = chunks(filesNeedingMetadata, 20);
-    for (const chunk of metaChunks) {
-      const metadataResults = await Promise.all(chunk.map(async file => {
-        try {
-          const [metadata] = await file.getMetadata();
-          return storageFileBelongsToProjects({ name: file.name, metadata }, projectIds) ? file : null;
-        } catch (_err) {
-          return null;
+  if (typeof bucket.file === "function") {
+    for (const storagePath of normalizeSavedStoragePaths(knownStoragePaths)) {
+      if (matches.has(storagePath)) continue;
+      const file = bucket.file(storagePath);
+      if (typeof file?.getMetadata !== "function") continue;
+      try {
+        const [metadata] = await file.getMetadata();
+        if (storageFileBelongsToProjects({ name: storagePath, metadata }, projectIds)) {
+          matches.set(storagePath, file);
         }
-      }));
-      matches.push(...metadataResults.filter(Boolean));
+      } catch (_err) {
+        // A stale descriptor or finding must not block deletion of the project.
+      }
     }
   }
-  return matches;
+  return [...matches.values()];
 }
 
 async function recursivelyDeleteReferences(db, references) {
@@ -620,7 +679,11 @@ async function permanentlyDeleteProjects({
     .map(path => [path, db.doc(path)]))
     .values()];
 
-  const storageFiles = await collectProjectStorageFiles(bucket, new Set(pendingProjectIds));
+  const storageFiles = await collectProjectStorageFiles(
+    bucket,
+    new Set(pendingProjectIds),
+    deletionPlans.flatMap(plan => plan.storagePaths),
+  );
   await recursivelyDeleteReferences(db, dataReferences);
   const deleteChunks = chunks(storageFiles, 25);
   for (const chunk of deleteChunks) {
