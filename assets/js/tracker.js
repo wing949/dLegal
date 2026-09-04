@@ -15628,6 +15628,29 @@ function generateUniqueProjectId() {
     return candidate;
 }
 
+function setCreateProjectButtonBusyState(button, isBusy, isCompletedProject = false) {
+    if (!button) return;
+    const originalKey = 'createProjectOriginalHtml';
+    if (isBusy) {
+        if (button.dataset && !Object.prototype.hasOwnProperty.call(button.dataset, originalKey)) {
+            button.dataset[originalKey] = button.innerHTML;
+        }
+        button.disabled = true;
+        button.setAttribute?.('aria-busy', 'true');
+        const label = isCompletedProject
+            ? trackerLifecycleText('project.completed.createPending', 'Đang thêm dự án…')
+            : trackerLifecycleText('project.active.createPending', 'Đang tạo dự án…');
+        button.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>${escapeHtml(label)}</span>`;
+        return;
+    }
+    button.disabled = false;
+    button.removeAttribute?.('aria-busy');
+    if (button.dataset && Object.prototype.hasOwnProperty.call(button.dataset, originalKey)) {
+        button.innerHTML = button.dataset[originalKey];
+        delete button.dataset[originalKey];
+    }
+}
+
 // Create new project
 async function createNewProject() {
     if (!requireProjectCreateAccess()) return;
@@ -15698,24 +15721,29 @@ async function createNewProject() {
         return;
     }
 
-    let scheduleSetup;
     try {
-        const template = projectCreationScheduleState.template
-            || await ensureProjectCreationScheduleTemplate();
-        if (!template) {
-            alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ chuẩn. Vui lòng thử lại.');
+        const createButton = document.getElementById('trackerCreateProjectButton');
+        if (createButton?.disabled) return;
+        setCreateProjectButtonBusyState(createButton, true, isCreatingCompletedProject);
+
+        let scheduleSetup;
+        try {
+            const template = projectCreationScheduleState.template
+                || await ensureProjectCreationScheduleTemplate();
+            if (!template) {
+                alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ chuẩn. Vui lòng thử lại.');
+                return;
+            }
+            scheduleSetup = buildProjectCreationScheduleSetup({
+                mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
+                template: buildProjectCreationTemplateForRequirements(template, workflowRequirements),
+                anchorDate: formatDateInputValue(getLocalToday()),
+                appliedAt: new Date().toISOString()
+            });
+        } catch (error) {
+            alert(error?.message || 'Không thể tạo lịch dự án từ mẫu đã chọn.');
             return;
         }
-        scheduleSetup = buildProjectCreationScheduleSetup({
-            mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
-            template: buildProjectCreationTemplateForRequirements(template, workflowRequirements),
-            anchorDate: formatDateInputValue(getLocalToday()),
-            appliedAt: new Date().toISOString()
-        });
-    } catch (error) {
-        alert(error?.message || 'Không thể tạo lịch dự án từ mẫu đã chọn.');
-        return;
-    }
 
     const newProj = {
         id: newId,
@@ -15852,6 +15880,9 @@ async function createNewProject() {
     }
     renderTracker();
     selectProject(newId);
+    } finally {
+        setCreateProjectButtonBusyState(document.getElementById('trackerCreateProjectButton'), false, isCreatingCompletedProject);
+    }
 }
 
 // Xóa dự án

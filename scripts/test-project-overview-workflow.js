@@ -4304,6 +4304,34 @@ function testCustomScheduleSelectionBehavior() {
     }, 'Nút Tự đặt lịch phải giữ nguyên luồng thủ công, không gửi Revision.');
 }
 
+function testCreateProjectButtonBusyState() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const button = {
+            innerHTML: '<i class="fa-solid fa-plus"></i><span>Thêm dự án</span>',
+            disabled: false,
+            dataset: {},
+            attributes: {},
+            setAttribute(name, value) { this.attributes[name] = value; },
+            removeAttribute(name) { delete this.attributes[name]; }
+        };
+        setCreateProjectButtonBusyState(button, true, false);
+        const busy = {
+            disabled: button.disabled,
+            ariaBusy: button.attributes['aria-busy'],
+            html: button.innerHTML
+        };
+        setCreateProjectButtonBusyState(button, false, false);
+        return JSON.stringify({ busy, restored: { disabled: button.disabled, ariaBusy: button.attributes['aria-busy'] || '', html: button.innerHTML } });
+    })()`, context));
+    assert.equal(result.busy.disabled, true, 'Nút tạo phải bị khóa trong lúc chờ Firebase để tránh bấm lặp.');
+    assert.equal(result.busy.ariaBusy, 'true', 'Nút tạo phải phát trạng thái đang xử lý cho trình hỗ trợ.');
+    assert.match(result.busy.html, /Đang tạo dự án/u, 'Nút tạo phải phản hồi ngay bằng nhãn đang xử lý.');
+    assert.equal(result.restored.disabled, false, 'Nút tạo phải mở lại sau khi luồng kết thúc.');
+    assert.equal(result.restored.ariaBusy, '', 'Nút tạo phải xóa aria-busy sau khi luồng kết thúc.');
+    assert.equal(result.restored.html, '<i class="fa-solid fa-plus"></i><span>Thêm dự án</span>', 'Nhãn gốc của nút phải được khôi phục sau khi luồng kết thúc.');
+}
+
 function testAudit20260903RegressionContracts() {
     const tracker = readUtf8('assets/js/tracker.js');
     const schedule = readUtf8('assets/js/schedule-manager.js');
@@ -6193,6 +6221,7 @@ async function run() {
     await testCreateNewProjectUsesToastWhenMediaUploadFails();
     testTemplateCascadeProposalBehavior();
     testCustomScheduleSelectionBehavior();
+    testCreateProjectButtonBusyState();
     testTemplateCascadeKeepsProjectTemplateSnapshot();
     testTemplateCascadeUsesExplicitSelectedRevision();
     await testTemplateCascadeAcceptanceBehavior();
