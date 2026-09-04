@@ -274,10 +274,16 @@ Hệ thống ứng dụng mới bắt buộc phải có cơ chế **tự động
 * **Trạng thái code:** `[CHƯA SỬA CODE]`
 
 #### 6.3. Bổ sung kế thừa `project_approval` (Quyết định phê duyệt dự án Mẫu 09)
-* **Mã key:** `project_approval` *(kế thừa từ Bước 5 sang Bước 8)*
-* **Nội dung điều chỉnh:** 
-  - Kế thừa tự động từ Bước 5 vào danh mục hồ sơ nộp xin cấp GPXD theo đúng yêu cầu tại **Điểm c.1 Khoản 1 Điều 57 Nghị định 217/2026/NĐ-CP** (luật bắt buộc nộp Quyết định phê duyệt dự án đầu tư Mẫu 09, chứ không chỉ nộp Quyết định duyệt thiết kế thi công Mẫu 13).
-* **Căn cứ pháp lý:** Điểm c.1 Khoản 1 Điều 57 Nghị định 217/2026/NĐ-CP.
+* **Mã key:** `project_approval`
+* **Đối chiếu hiện trạng mã nguồn (Crosscheck):**
+  - Trong cấu trúc code hiện tại (`assets/js/data/project-workflow-catalog.js`, `tracker.js` và `functions/src/work-item-catalog.js`), mã key `project_approval` **đang được xếp ở Bước 6** (chưa có ở Bước 5).
+  - Tuy nhiên, theo **Điều 39 Nghị định 217/2026/NĐ-CP**, "Quyết định phê duyệt dự án đầu tư" (Mẫu số 09) bản chất là văn bản do Người quyết định đầu tư (CĐT) ban hành để **kết thúc giai đoạn thẩm định BCNCKT (Bước 5)**.
+* **Nội dung điều chỉnh cho Bước 8 (Cấp GPXD):**
+  - Căn cứ **Điểm c.1 Khoản 1 Điều 57 Nghị định 217/2026/NĐ-CP**, hồ sơ xin cấp GPXD bắt buộc phải nộp **Quyết định phê duyệt dự án đầu tư** (Mẫu số 09).
+  - **Phương án thực thi khi refactor:**
+    + **Phương án 1 (Chuẩn kiến trúc):** Chuyển `project_approval` về làm kết quả đầu ra của Bước 5. Khi đó, cả Bước 6 và Bước 8 sẽ **kế thừa tự động từ Bước 5**.
+    + **Phương án 2 (Giữ nguyên hiện trạng code):** Vẫn để `project_approval` ở Bước 6. Khi đó, Bước 8 sẽ **kế thừa `project_approval` từ Bước 6 sang Bước 8**.
+* **Căn cứ pháp lý:** Điểm c.1 Khoản 1 Điều 57 và Điều 39 Nghị định 217/2026/NĐ-CP.
 * **Trạng thái code:** `[CHƯA SỬA CODE]`
 
 #### 6.4. Đồng bộ tên gói hồ sơ pháp lý CĐT `cdt_legal`
