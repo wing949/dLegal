@@ -6,7 +6,7 @@
 
 ## 🌟 LỜI MỞ ĐẦU
 
-Hệ thống **DLegal** là nền tảng số hóa quản lý tiến độ và tri thức pháp lý đầu tư xây dựng, được phát triển xuất phát từ thực tiễn điều hành nhằm chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư nước ngoài (FDI) tại Việt Nam.
+Hệ thống **DLegal** là giải pháp chuyển đổi số trong quản lý tiến độ và số hóa tri thức pháp lý đầu tư xây dựng, được phát triển phục vụ trực tiếp công tác điều hành các dự án công nghiệp có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam. Nền tảng hợp nhất quản lý đường găng tiến độ, kiểm soát hồ sơ pháp lý, các văn bản pháp lý, dữ liệu nội bộ vào một không gian làm việc số thống nhất.
 
 Tài liệu này cung cấp cái nhìn tổng quan súc tích về toàn bộ các phân hệ chức năng trên hệ thống DLegal.
 

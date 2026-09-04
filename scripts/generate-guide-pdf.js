@@ -55,7 +55,29 @@ function renderMarkdownTable(lines) {
     return html;
 }
 
+function sanitizeEmojisForPdf(text) {
+    if (!text) return '';
+    const iconTip = '<svg class="guide-svg-icon icon-tip" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm-2 17h4v1h-4v-1zm1-19c2.76 0 5 2.24 5 5 0 1.83-.98 3.42-2.45 4.29l-.55.33V16h-4v-1.38l-.55-.33C7.98 13.42 7 11.83 7 9c0-2.76 2.24-5 5-5z"/></svg>';
+    const iconPin = '<svg class="guide-svg-icon icon-pin" viewBox="0 0 24 24"><path d="M16 9V4l1 0c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1l1 0v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>';
+    const iconStar = '<svg class="guide-svg-icon icon-star" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+    const iconCalendar = '<svg class="guide-svg-icon icon-calendar" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>';
+
+    return text
+        .replace(/💡/g, iconTip)
+        .replace(/📌/g, iconPin)
+        .replace(/🌟/g, iconStar)
+        .replace(/📅/g, iconCalendar)
+        .replace(/🟢/g, '<span class="guide-dot dot-green"></span>')
+        .replace(/🔵/g, '<span class="guide-dot dot-blue"></span>')
+        .replace(/🔴/g, '<span class="guide-dot dot-red"></span>')
+        .replace(/🟡/g, '<span class="guide-dot dot-yellow"></span>')
+        .replace(/🟣/g, '<span class="guide-dot dot-purple"></span>');
+}
+
 function markdownToHtml(md) {
+    // Sanitize any emojis that trigger Chromium Type3 font glitches in PDF
+    md = sanitizeEmojisForPdf(md);
+
     // 1. Process local images to base64
     md = md.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, imgPath) => {
         let fullPath = path.resolve(DOCS_DIR, imgPath);
@@ -219,7 +241,7 @@ function markdownToHtml(md) {
 }
 
 function inlineFormat(text) {
-    return text
+    return sanitizeEmojisForPdf(text)
         .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
         .replace(/\*([^*]+)\*/g, '<em>$1</em>')
@@ -458,6 +480,38 @@ async function generateAllPdfs() {
         .badge-amber { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
         .badge-red { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
         .badge-purple { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+        .guide-svg-icon {
+            display: inline-block;
+            vertical-align: -1.5px;
+            width: 12px;
+            height: 12px;
+            margin-right: 3px;
+        }
+        .guide-svg-icon.icon-tip {
+            fill: #d97706;
+        }
+        .guide-svg-icon.icon-pin {
+            fill: #2563eb;
+        }
+        .guide-svg-icon.icon-star {
+            fill: #eab308;
+        }
+        .guide-svg-icon.icon-calendar {
+            fill: #475569;
+        }
+        .guide-dot {
+            display: inline-block;
+            width: 7.5px;
+            height: 7.5px;
+            border-radius: 50%;
+            margin-right: 3px;
+            vertical-align: 0.5px;
+        }
+        .dot-green { background: #16a34a; }
+        .dot-blue { background: #2563eb; }
+        .dot-red { background: #dc2626; }
+        .dot-yellow { background: #eab308; }
+        .dot-purple { background: #9333ea; }
         .guide-cover-box {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
