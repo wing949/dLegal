@@ -19,6 +19,7 @@
     "test:ui-state": "node scripts/test-ui-state.js && node scripts/test-tracker-deep-linking.js",
     "test:desktop-notifications": "node scripts/test-desktop-notifications.js",
     "test:archived-notifications": "node scripts/test-archived-notification-scope.js",
+    "test:completed-project-creation-mode": "node scripts/test-completed-project-creation-mode.js",
     "test:chat-api": "node scripts/test-chat-api.js",
     "test:legal-provisions": "node scripts/test-legal-provisions.js",
     "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js",

@@ -6382,7 +6382,6 @@ function openCompletedProjectCreateDrawer() {
     drawer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('tracker-completed-create-drawer-open');
     if (typeof setProjectWorkItemDialogSuspended === 'function') setProjectWorkItemDialogSuspended(true);
-    void ensureProjectCreationScheduleTemplate();
     requestAnimationFrame(() => document.getElementById('newProjCode')?.focus({ preventScroll: true }));
 }
 
@@ -6399,7 +6398,7 @@ function renderTracker() {
             typeof canCreateProjectWorkspace === 'function' &&
             canCreateProjectWorkspace()
         ));
-        if (!createPanel.hidden) {
+        if (!createPanel.hidden && !isCompletedScope) {
             void ensureProjectCreationScheduleTemplate();
         }
     }
@@ -15872,18 +15871,26 @@ async function createNewProject() {
 
         let scheduleSetup;
         try {
-            const template = projectCreationScheduleState.template
-                || await ensureProjectCreationScheduleTemplate();
-            if (!template) {
-                alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ chuẩn. Vui lòng thử lại.');
-                return;
+            if (isCreatingCompletedProject) {
+                const createCompletedProjectSetup = window.DLegalProjectCreationModes?.createCompletedProjectSetup;
+                if (typeof createCompletedProjectSetup !== 'function') {
+                    throw new Error('Chế độ tạo dự án đã thực hiện chưa sẵn sàng. Vui lòng tải lại trang.');
+                }
+                scheduleSetup = createCompletedProjectSetup(workflowRequirements);
+            } else {
+                const template = projectCreationScheduleState.template
+                    || await ensureProjectCreationScheduleTemplate();
+                if (!template) {
+                    alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ chuẩn. Vui lòng thử lại.');
+                    return;
+                }
+                scheduleSetup = buildProjectCreationScheduleSetup({
+                    mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
+                    template: buildProjectCreationTemplateForRequirements(template, workflowRequirements),
+                    anchorDate: formatDateInputValue(getLocalToday()),
+                    appliedAt: new Date().toISOString()
+                });
             }
-            scheduleSetup = buildProjectCreationScheduleSetup({
-                mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
-                template: buildProjectCreationTemplateForRequirements(template, workflowRequirements),
-                anchorDate: formatDateInputValue(getLocalToday()),
-                appliedAt: new Date().toISOString()
-            });
         } catch (error) {
             alert(error?.message || 'Không thể tạo lịch dự án từ mẫu đã chọn.');
             return;
