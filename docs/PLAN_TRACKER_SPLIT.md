@@ -74,6 +74,21 @@ DLEGAL_PROJECT_DATA_SPLIT_CUTOVER=false hoặc không được cấu hình
 
 Production đang canary đọc Schema v2 và dual-write, còn `app_state` chưa cut-over thành index-only. Refactor Tracker phải kiểm thử cả nhánh v1 fallback và v2; tuyệt đối không thay đổi các cờ này trong cùng PR với việc tách module.
 
+### 2.5. Ranh giới ảnh hưởng giữa code local và dữ liệu Production
+
+File mã nguồn chỉ được sửa trên máy, chưa commit và chưa deploy thì không thể tự thay đổi artifact đang chạy trên Vercel. Rủi ro đối với Production ở giai đoạn này gần như bằng 0 nếu chỉ sửa file hoặc chạy unit test dùng dữ liệu giả.
+
+Tuy nhiên, commit không phải ranh giới của dữ liệu. Request gửi tới Firebase mới là ranh giới có thể làm thay đổi dữ liệu. Hiện `firebase-config.js` đang cấu hình trực tiếp project `dlegal-7678-c7a28` và runtime trình duyệt chưa gọi Firestore/Auth/Storage Emulator. Vì vậy code chạy tại localhost hoặc Vercel Preview vẫn có thể đọc/ghi Firebase Production.
+
+```text
+Chỉ sửa file, chưa chạy ứng dụng                 → không ảnh hưởng Production
+Syntax/unit test với mock hoặc fixture            → không ảnh hưởng Production
+Mở localhost/Preview và chỉ xem                   → đọc Production, không sửa nhưng có phát sinh read/listener
+Tạo/sửa/lưu/check-in/archive/upload/xóa           → có thể ghi/xóa dữ liệu Production
+```
+
+Kế hoạch chỉ được coi là “local an toàn” sau khi cả frontend, backend RPC, Firestore, Auth và Storage đã được cô lập theo Mục 5.4. Tiền tố tên dự án `[TEST]` hoặc việc chưa commit code không được xem là biện pháp cô lập dữ liệu.
+
 ## 3. Kiến trúc chuyển tiếp đã hiệu chỉnh
 
 ### 3.1. Nguồn feature flag
@@ -271,6 +286,42 @@ Harness phải:
 - Chạy cả route legacy và module trên cùng bộ fixture dữ liệu.
 - Chạy ở 1920×1080, 1366×768, 390×844 và 360×800.
 
+### 5.4. Cô lập Localhost/Preview và khóa ghi nhầm Production
+
+Thực hiện bằng PR hạ tầng riêng trước PR đầu tiên tách business logic. Không gộp thay đổi môi trường với một activation group của Tracker.
+
+Hợp đồng môi trường bắt buộc:
+
+```text
+Production  → Firebase Production; chỉ deployment/domain Production được phép ghi
+Preview     → Firebase staging riêng; không fallback sang project Production
+Localhost   → Firebase Emulator mặc định; staging chỉ khi được cấu hình tường minh
+Node test   → mock/fixture hoặc Emulator; không dùng credential Production
+```
+
+Frontend:
+
+- Public Firebase config phải được cấp theo môi trường bởi dev server/deployment; không dùng một config Production hard-code cho mọi hostname.
+- Localhost/Preview phát hiện `projectId` hoặc bucket Production phải chuyển sang chế độ fail-closed trước khi người dùng có thể mutation.
+- Khóa ghi phải nằm tại các cổng dùng chung: lưu aggregate/project, Auth RPC mutation wrapper và Storage upload/delete; không chỉ disable nút UI.
+- Có chỉ báo rõ `LOCAL EMULATOR` hoặc `STAGING` trong môi trường không phải Production để người kiểm thử nhận biết dữ liệu đang dùng.
+- Frontend guard chỉ phòng thao tác nhầm; backend vẫn là nơi quyết định quyền và môi trường hợp lệ.
+
+Backend/Preview:
+
+- Preview và Development phải có `FIREBASE_PROJECT_ID`, service account, Storage bucket và allowed origins của staging riêng.
+- Không được dùng fallback `dlegal-7678-c7a28` khi runtime không phải Production. Thiếu cấu hình staging phải trả lỗi cấu hình và từ chối mutation.
+- RPC phải xác nhận project/bucket đích khớp môi trường trước khi thực hiện mutation.
+- Không đưa service-account secret vào JavaScript trình duyệt hoặc artifact tĩnh.
+
+Gate tự động phải chứng minh:
+
+- Localhost mặc định kết nối Emulator và không gửi request tới Firebase Production.
+- Vercel Preview kết nối đúng staging cho frontend, RPC và Storage.
+- Cố tình cấu hình Localhost/Preview về project Production sẽ bị chặn trước write/upload/delete.
+- Production kết nối đúng project/bucket Production và vẫn giữ toàn bộ kiểm tra quyền hiện hành.
+- Network trace của các flow tạo/sửa/check-in/archive/upload/xóa trên staging không chứa endpoint hoặc project ID Production.
+
 ## 6. Điều kiện chặn trước refactor
 
 Toàn bộ điều kiện sau phải đạt trước khi chuyển một hàm business khỏi `tracker.js`:
@@ -282,19 +333,23 @@ Toàn bộ điều kiện sau phải đạt trước khi chuyển một hàm bus
    - Vercel deployment ID.
    - Cache-buster toàn bộ chuỗi Tracker.
    - Kết quả baseline test.
-4. Chuẩn bị Firebase Emulator hoặc staging project riêng cho Auth, Firestore và Storage.
-5. Preview/staging phải dùng Firebase staging hoặc Emulator; nếu còn trỏ Production thì chỉ được smoke-test đọc.
-6. Tạo `tracker-rollout-config.js`, runtime skeleton, manifest generator và browser harness với mọi group flag tắt.
-7. Chứng minh flag-off parity: DOM, state, listener, request và RPC không đổi so với baseline.
-8. Chụp backup Firestore cùng metadata Storage ngay trước lần bật nhóm đầu tiên trên Production.
-9. Chốt người được bật flag, người duyệt rollback và runbook phục hồi dữ liệu.
-10. Xác nhận tiêu chí dừng: `ReferenceError`, listener/request trùng, parity mismatch, mutation ngoài dự kiến hoặc dữ liệu v1/v2 lệch đều dừng rollout.
+4. Chuẩn bị Firebase Emulator và Firebase staging project riêng cho Auth, Firestore và Storage; staging có dữ liệu seed có thể xóa/tạo lại.
+5. Hoàn tất PR cô lập môi trường theo Mục 5.4. Localhost/Preview không còn fallback sang Firebase Production ở cả frontend và backend.
+6. Bổ sung khóa fail-closed tại cổng mutation dùng chung và test cấu hình sai môi trường.
+7. Chứng minh bằng network trace rằng các flow mutation trên Localhost/Preview không gửi request tới project/bucket Production.
+8. Tạo `tracker-rollout-config.js`, runtime skeleton, manifest generator và browser harness với mọi group flag tắt.
+9. Chứng minh flag-off parity: DOM, state, listener, request và RPC không đổi so với baseline.
+10. Chụp backup Firestore cùng metadata Storage ngay trước lần bật nhóm đầu tiên trên Production.
+11. Chốt người được bật flag, người duyệt rollback và runbook phục hồi dữ liệu.
+12. Xác nhận tiêu chí dừng: `ReferenceError`, listener/request trùng, parity mismatch, mutation ngoài dự kiến hoặc dữ liệu v1/v2 lệch đều dừng rollout.
 
 ## 7. Trình tự tách đã cập nhật
 
 ### Giai đoạn 0 — Tooling và cô lập môi trường
 
 - Hoàn thành toàn bộ Mục 5 và Mục 6.
+- Triển khai và kiểm chứng PR cô lập Localhost/Preview trước khi thêm runtime/façade Tracker.
+- Chỉ sau khi network gate đạt mới được chạy thao tác tạo/sửa/lưu/check-in/archive/upload/xóa trong quá trình refactor.
 - Không di chuyển business logic.
 - Không thay đổi flag Schema v2.
 - Triển khai Preview với tất cả group flag tắt để xác nhận parity.
@@ -462,6 +517,13 @@ Trên Production chỉ kiểm tra đọc:
 
 Mọi thao tác tạo/sửa/lưu/check-in/archive/upload/xóa phải thực hiện trên Emulator hoặc staging.
 
+Trên Localhost/Preview phải lưu bằng chứng môi trường cùng kết quả test:
+
+- `environment`, Firebase `projectId` và Storage bucket đích, không chứa secret.
+- Network trace không có endpoint/project Production.
+- Kết quả kiểm tra khóa fail-closed khi cố tình cấu hình sai.
+- Dữ liệu staging trước/sau test; không dùng dữ liệu Production làm fixture.
+
 ## 10. Cache-buster và artifact integrity
 
 - Mỗi lần kích hoạt nhóm phải bump đồng bộ:
@@ -519,5 +581,7 @@ Chỉ tuyên bố hoàn tất tách `tracker.js` khi:
 - Route module bất biến trong toàn bộ vòng đời trang.
 - Không chạy song song hai mutation để so sánh parity.
 - Không test mutation trên Firebase Production.
+- Code chưa commit/chưa deploy không ảnh hưởng artifact Production, nhưng mọi request từ Localhost/Preview tới Firebase Production vẫn được coi là tác động Production.
+- Localhost/Preview phải fail-closed nếu thiếu cấu hình Emulator/staging hoặc phát hiện project/bucket Production.
 - Không bắt đầu nhóm tiếp theo khi legacy của nhóm trước chưa được cleanup khỏi `tracker.js`.
 - Khi dependency chưa rõ hoặc parity không đạt, dừng tại nhóm hiện tại và báo cáo; không tự mở rộng phạm vi refactor.
