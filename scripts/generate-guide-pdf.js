@@ -280,7 +280,7 @@ async function generateAllPdfs() {
         body {
             font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
             font-size: 8.8pt;
-            line-height: 1.45;
+            line-height: 1.5;
             color: #1e293b;
             background: #ffffff;
             margin: 0;
