@@ -8,7 +8,7 @@
     <span style="font-weight: 800; color: #1e3a8a; font-size: 10pt; letter-spacing: 0.5px;">DLEGAL ENTERPRISE PLATFORM</span>
     <span class="badge badge-blue">Bản phát hành chuẩn hóa 2026.1</span>
   </div>
-  <p style="margin-bottom: 4px;"><strong>Hệ thống DLegal</strong> là giải pháp chuyển đổi số chuyên sâu trong quản lý tiến độ và số hóa tri thức pháp lý đầu tư xây dựng, được phát triển phục vụ trực tiếp công tác điều hành các dự án bất động sản công nghiệp, hạ tầng và công trình có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam. Nền tảng hợp nhất quản lý đường găng tiến độ, kiểm soát hồ sơ pháp lý và trợ lý trí tuệ nhân tạo vào một không gian làm việc số thống nhất.</p>
+  <p style="margin-bottom: 4px;"><strong>Hệ thống DLegal</strong> là giải pháp chuyển đổi số trong quản lý tiến độ và số hóa tri thức pháp lý đầu tư xây dựng, được phát triển phục vụ trực tiếp công tác điều hành các dự án công nghiệp có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam. Nền tảng hợp nhất quản lý đường găng tiến độ, kiểm soát hồ sơ pháp lý, các văn bản pháp lý, dữ liệu nội bộ vào một không gian làm việc số thống nhất.</p>
 </div>
 
 ## MỤC LỤC TỔNG QUAN CHỨC NĂNG HỆ THỐNG
