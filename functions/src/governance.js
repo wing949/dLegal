@@ -7,6 +7,7 @@ const { fail } = require("./errors");
 const { PERMISSIONS, assertPermission, hasPermission, loadRolePolicy } = require("./permissions");
 const { APP_STATE_PATH, normalizeProjectId } = require("./deleted-projects");
 const { getWorkItemCatalogEntry } = require("./work-item-catalog");
+const { isArchived: isArchivedProject } = require("./project-data-split");
 
 const MAX_REVISION = 1_000_000;
 const MAX_REVISION_NAME_LENGTH = 120;
@@ -963,7 +964,9 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
   const stateSnapshot = await db.doc(APP_STATE_PATH).get();
   const projects = stateSnapshot.exists && Array.isArray(stateSnapshot.data()?.projects) ? stateSnapshot.data().projects : [];
   const workItemSnapshot = await db.collection(WORK_ITEMS_COLLECTION).limit(MAX_ANALYTICS_WORK_ITEMS).get();
-  const projectMetrics = projects.map(project => {
+  const activeProjects = projects.filter(project => !isArchivedProject(project));
+  const activeProjectIds = new Set(activeProjects.map(project => String(project?.id || "").trim()).filter(Boolean));
+  const projectMetrics = activeProjects.map(project => {
     const deadline = projectDeadline(project);
     const progress = Number(project?.progress || project?.completion || 0);
     const overdueDays = deadline && deadline.getTime() < now.getTime()
@@ -988,6 +991,8 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
   const procedureMap = new Map();
   workItemSnapshot.docs.forEach(document => {
     const item = { id: document.id, ...(document.data() || {}) };
+    if (item.projectLifecycleStatus === "archived" || item.archived === true) return;
+    if (item.projectId && !activeProjectIds.has(String(item.projectId))) return;
     const deadline = workItemDeadline(item);
     const stepId = Number(item.stepId);
     if (!isOpenWorkItem(item) || !deadline || deadline.getTime() >= now.getTime() || !Number.isInteger(stepId) || stepId < 1) return;
@@ -999,7 +1004,7 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
     current.maxOverdueDays = Math.max(current.maxOverdueDays, overdueDays);
     procedureMap.set(key, current);
   });
-  const projectNames = new Map(projects.map(project => [String(project?.id || ""), {
+  const projectNames = new Map(activeProjects.map(project => [String(project?.id || ""), {
     code: String(project?.code || ""),
     name: String(project?.name || ""),
   }]));
@@ -1010,7 +1015,7 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
   return {
     generatedAt: now.toISOString(),
     totals: {
-      projects: projects.length,
+      projects: activeProjects.length,
       overdueProjects: overdue.length,
       overdueWorkItems: procedureBottlenecks.reduce((total, item) => total + item.overdueItems, 0),
       watchProjects: watch.length,

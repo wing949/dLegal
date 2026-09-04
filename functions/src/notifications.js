@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const { Timestamp } = require("firebase-admin/firestore");
 const { COLLECTIONS } = require("./constants");
 const { APP_STATE_PATH } = require("./deleted-projects");
+const { isArchived: isArchivedProject } = require("./project-data-split");
 
 const WORK_ITEMS_COLLECTION = "dlegal_project_work_items";
 const MAX_WORK_ITEMS = 4_000;
@@ -75,6 +76,14 @@ function isOpen(workItem) {
   return !["checked_in", "completed", "not_applicable", "cancelled"].includes(String(workItem?.status || "").toLowerCase());
 }
 
+function isArchivedWorkItem(workItem, project) {
+  if (isArchivedProject(project)) return true;
+  const lifecycleStatus = String(workItem?.projectLifecycleStatus || "").trim().toLowerCase();
+  if (lifecycleStatus === "archived") return true;
+  if (lifecycleStatus === "active") return false;
+  return workItem?.archived === true;
+}
+
 function notificationKind(workItem, today, settings, project = null) {
   if (!isOpen(workItem)) return "";
   const deadline = workItemDeadline(workItem, project);
@@ -95,6 +104,7 @@ function notificationId({ kind, workItemId, recipientUid, deadline, offset }) {
 }
 
 function buildCandidate(workItem, recipientUid, today, settings, project = null) {
+  if (isArchivedWorkItem(workItem, project)) return null;
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(recipientUid || ""))) return null;
   const deadline = workItemDeadline(workItem, project);
   if (!deadline) return null;
@@ -189,6 +199,7 @@ async function runDeadlineNotifications({ db, now = new Date(), onNotification =
 
 module.exports = {
   buildCandidate,
+  isArchivedWorkItem,
   notificationKind,
   normalizeSettings,
   runDeadlineNotifications,

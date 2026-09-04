@@ -114,6 +114,41 @@ test("scheduled procedure deadline notifies an assignee even before an item-spec
   assert.equal(notification?.deadline, "2026-08-15");
 });
 
+test("archived project does not generate new deadline notifications", async () => {
+  const db = new Db({
+    "dlegal/app_state": {
+      projects: [{
+        id: "project-archived",
+        lifecycleStatus: "archived",
+        archived: true,
+        deadlines: { 2: "2026-08-15" },
+      }],
+    },
+    "dlegal_project_work_items/item-archived": {
+      id: "item-archived",
+      title: "Archived dossier",
+      projectId: "project-archived",
+      stepId: 2,
+      status: "in_progress",
+      assignees: { "member-archived": "Member" },
+    },
+  });
+
+  const result = await runDeadlineNotifications({
+    db,
+    now: new Date("2026-08-12T08:00:00.000Z"),
+  });
+
+  assert.deepEqual(
+    { created: result.created, candidates: result.candidates },
+    { created: 0, candidates: 0 },
+  );
+  assert.equal(
+    [...db.docs.values()].some(item => item?.workItemId === "item-archived"),
+    false,
+  );
+});
+
 test("overdue notifications go only to related assignees and ignore legacy manual recipients", async () => {
   const db = new Db({
     "dlegal_governance_settings/notifications": {

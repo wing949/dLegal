@@ -1584,3 +1584,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Kiểm tra cú pháp toàn bộ JavaScript đã sửa và xác thực UTF-8 nghiêm ngặt cho 21 file văn bản liên quan; `git diff --check` đạt (chỉ còn cảnh báo chuyển đổi CRLF theo cấu hình Git hiện tại).
 - Lượt regression cuối đạt: `npm --prefix functions test`, `npm run test:project-workflow-adjustments`, `node scripts/test-project-overview-workflow.js`, `node scripts/test-project-work-item-migration.js`, `npm run test:ui-design`, `npm run test:ui-state`, `npm run test:governance-ui`, `npm run test:roadmap-localization`, `npm run check:functions`, `npm run test:firestore-rules`, `npm run test:storage-rules`, `npm run test:firebase-sync`.
 - Không bật dual-read/cut-over và không ghi/xóa dữ liệu Production trong lượt này.
+
+## 129. Chặn cảnh báo deadline cho dự án lưu trữ (05/09/2026)
+
+- Nguyên nhân: bộ thông báo phía Tracker duyệt toàn bộ `projects`, còn bộ tạo thông báo nền và analytics chưa loại dự án có `lifecycleStatus: "archived"`; các thông báo cũ trong `dlegal_notifications` vì vậy vẫn có thể được đọc sau khi archive.
+- Đã bổ sung bộ lọc lifecycle dùng chung phía trình duyệt. Cảnh báo local, cảnh báo Firestore và desktop notification đều ẩn dự án archived; dự án active và bản ghi legacy không gắn project vẫn giữ nguyên hành vi.
+- Backend `runDeadlineNotifications()` không tạo candidate mới cho project/work item archived. `getExecutiveAnalytics()` chỉ tính dự án active và work item thuộc dự án active trong các chỉ số deadline.
+- Không xóa dữ liệu notification cũ một cách cưỡng bức; chúng được ẩn khỏi UI và không phát sinh mới, tránh thao tác phá hủy ngoài phạm vi.
+- Cache-buster mới: `project-notification-scope.js?v=20260905-01`, `tracker.js?v=20260905-01`. Dual-read/cut-over Schema v2 vẫn giữ nguyên trạng thái.
+- Regression: `npm run test:archived-notifications`, `node --test functions/test/notifications.test.js`, `node --test functions/test/governance.test.js`.
