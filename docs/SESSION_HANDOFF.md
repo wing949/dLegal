@@ -3,6 +3,18 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Xây dựng Sổ tay Ghi chú Điều chỉnh Đầu việc & Quy trình Pháp lý DLegal theo NĐ 217/2026 và NĐ 105/2025 (04/09/2026)** (`docs/GHI_CHU_DIEU_CHINH_QUY_TRINH_PHAP_LY.md`, `docs/BAO_CAO_DOI_CHIEU_DAU_VIEC_HO_SO_ND217_ND105_FDI.md`):
+  - Khởi tạo Sổ tay ghi chú độc lập `docs/GHI_CHU_DIEU_CHINH_QUY_TRINH_PHAP_LY.md` để rà soát, thảo luận và chốt phương án chuẩn hóa danh mục đầu việc, biểu mẫu, thứ tự quy trình trước khi can thiệp mã nguồn.
+  - Xác lập 2 nguyên tắc kiến trúc hệ thống cốt lõi:
+    1. Bắt buộc đồng bộ hóa toàn diện giữa Cài đặt Quản trị hệ thống (Admin Master Catalog/Settings) và Giao diện theo dõi dự án (Project Tracker/Workflow Runtime).
+    2. Cơ chế Dynamic Rendering hiển thị động theo: Quy mô diện tích đất (dưới 10ha áp dụng Tổng mặt bằng 1/500 rút gọn vs trên 10ha áp dụng Đồ án QH chi tiết đầy đủ); Cấp công trình (Cấp II trở lên áp dụng BIM data vs Cấp III, IV tự động ẩn); và Điều kiện Miễn GPXD (ẩn Đơn GPXD, chuyển thẳng Thông báo khởi công).
+  - Chốt điều chỉnh các bước:
+    - Bước 1: Chuẩn hóa `irc` thành `IRC (Giấy chứng nhận đăng ký đầu tư)/ Quyết định chấp thuận chủ trương đầu tư`; `land_contract` thành `Giấy tờ hợp pháp về đất đai (Hợp đồng thuê đất/ Biên bản bàn giao đất trên thực địa/ Trích lục bản đồ địa chính/ Giấy CN QSDĐ)`.
+    - Bước 2: Phân luồng `submission`, `drawings_1_500`, `explanation_1_500`, `draft_approval` theo quy mô dự án; thêm hậu tố `(tùy địa phương)` cho `gis_database`; đồng bộ gói `cdt_legal`.
+    - Bước 5: Chi tiết hóa `basic_design_docs` và `basic_design_explanation` theo 4 bộ môn (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật); đồng bộ `approval_1_500`; gắn điều kiện hiển thị cho `bim_data` (công trình Cấp II trở lên).
+    - Bước 6: Sắp xếp lại thứ tự 6 đầu việc chuẩn theo Điều 39, 41, 42 NĐ 217 (Quyết định duyệt dự án -> Bản vẽ thẩm tra -> Thuyết minh thẩm tra -> Báo cáo thẩm tra Mẫu 11 -> Thông báo thẩm định CĐT Mẫu 12 -> Quyết định duyệt thiết kế Mẫu 13).
+    - Bước 7: Đồng bộ `land_docs` thành `Hồ sơ pháp lý CĐT (...)`; chi tiết hóa `fire_design` đủ 6 bộ môn nộp Thẩm duyệt PCCC.
+    - Bước 8: Toggle ẩn/hiện `permit_request` theo cờ Miễn GPXD; kế thừa `project_approval`; giữ `start_notice` ở cuối bước với tên mở ngoặc thời hạn gửi trước tối thiểu 03 ngày làm việc; ẩn `geology_report`.
 - **Tạo dự án phản hồi tức thì với đồng bộ nền (04/09/2026)** (`assets/js/project-create-fast-path.js`, `assets/js/tracker.js`, `app.html`, `scripts/test-project-create-fast-path.js`):
   - Luồng tạo dự án active đưa bản ghi vào state và render ngay, hiển thị trạng thái `Đang lưu…`; không còn chờ toàn bộ `flushProjectChanges()`, gợi ý KCN hoặc upload media trước khi người dùng thấy dự án.
   - Đồng bộ Firebase, upload media và các side effect tiếp tục chạy nền; khi thành công bản ghi pending được xác nhận, khi thất bại bản ghi tạm được hoàn tác và hiển thị lỗi. Không cho mở chi tiết, archive hoặc xóa trong lúc đang lưu.
