@@ -14,12 +14,14 @@ const featureFiles = [
     'app.html',
     'api/auth-rpc.js',
     'assets/js/core.js',
+    'assets/js/ui-state.js',
     'assets/js/app-intelligence.js',
     'assets/js/chatbot.js',
     'assets/js/firebase-sync.js',
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
     'assets/js/tracker.js',
+    'assets/js/tracker-deleted-projects-tab.js',
     'assets/js/i18n-app-catalog.js',
     'assets/js/internal-data.js',
     'assets/js/schedule-manager.js',
@@ -82,11 +84,13 @@ function testContracts() {
     const sources = Object.fromEntries(featureFiles.map(file => [file, readUtf8(file)]));
     const app = sources['app.html'];
     const core = sources['assets/js/core.js'];
+    const uiState = sources['assets/js/ui-state.js'];
     const tracker = sources['assets/js/tracker.js'];
+    const deletedProjectsTab = sources['assets/js/tracker-deleted-projects-tab.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
@@ -274,6 +278,42 @@ function testContracts() {
         /id="trackerPortfolioScopeTab"[\s\S]*?Dự án đang thực hiện[\s\S]*?id="trackerCompletedScopeTab"[\s\S]*?Dự án đã thực hiện[\s\S]*?id="trackerMyWorkScopeTab"[\s\S]*?Công việc của tôi/,
         'Ba tab phải đúng tên và Dự án đã thực hiện phải nằm giữa hai tab còn lại.'
     );
+    includes(app, 'id="trackerDeletedProjectsScopeButton"', 'Dashboard phải có lối vào Dự án đã xóa ở khu vực scope.');
+    includes(app, 'role="tab"', 'Tab Dự án đã xóa phải dùng semantics tab của dashboard.');
+    includes(app, 'id="trackerDeletedWorkspace"', 'Dashboard phải có vùng nội dung riêng cho Dự án đã xóa.');
+    includes(app, 'class="tracker-personal-worklist"', 'Dự án đã xóa phải dùng khung danh sách tương tự Công việc của tôi.');
+    includes(app, 'class="tracker-deleted-worklist-meta"', 'Thông tin thao tác của Dự án đã xóa phải nằm ở góc phải phần tiêu đề.');
+    includes(app, 'id="trackerDeletedProjectsPermanentDelete"', 'Dự án đã xóa phải có nút Xóa vĩnh viễn cạnh khu vực chọn hàng loạt.');
+    includes(app, 'id="trackerDeletedWorkspaceState"', 'Dự án đã xóa phải có vùng thông báo trạng thái và danh sách rỗng.');
+    includes(app, 'id="trackerDeletedProjectsWorkspaceFooter"', 'Chân danh sách Dự án đã xóa phải có vùng điều khiển phân trang riêng.');
+    includes(app, 'class="tracker-personal-table tracker-deleted-project-table"', 'Dự án đã xóa phải hiển thị dạng bảng thông tin dự án.');
+    const deletedHeaderStart = app.indexOf('class="tracker-deleted-worklist-meta"');
+    const deletedHeaderEnd = app.indexOf('</div>', deletedHeaderStart);
+    assert.ok(deletedHeaderStart >= 0 && deletedHeaderEnd > deletedHeaderStart, 'Không xác định được vùng thao tác đầu trang Dự án đã xóa.');
+    assert.ok(app.slice(deletedHeaderStart, deletedHeaderEnd).includes('id="trackerDeletedProjectsPermanentDelete"'), 'Nút Xóa vĩnh viễn phải nằm cạnh Chọn tất cả trong phần đầu trang.');
+    assert.equal(app.slice(app.indexOf('class="tracker-deleted-workspace-footer"'), app.indexOf('</footer>', app.indexOf('class="tracker-deleted-workspace-footer"'))).includes('trackerDeletedProjectsPermanentDelete'), false, 'Không được lặp nút Xóa vĩnh viễn ở chân danh sách.');
+    includes(app, 'id="trackerDeletedProjectsWorkspaceTableBody"', 'Bảng Dự án đã xóa phải có vùng dữ liệu riêng.');
+    assert.equal(app.includes('id="trackerDeletedProjectFilter"'), false, 'Tab Dự án đã xóa không hiển thị ô tìm kiếm riêng.');
+    assert.equal(app.includes('data-i18n="tracker.deletedWorkspace.industrialParkLabel"'), false, 'Bảng Dự án đã xóa không hiển thị cột Khu công nghiệp.');
+    assert.equal(app.includes('data-i18n="tracker.deletedWorkspace.provinceLabel"'), false, 'Bảng Dự án đã xóa không hiển thị cột Tỉnh/thành.');
+    includes(app, 'onclick="openDeletedProjectsScope()"', 'Tab Dự án đã xóa phải chuyển sang vùng nội dung riêng.');
+    includes(app, 'data-i18n="tracker.table.deletedProjects"', 'Tab Dự án đã xóa phải dùng nhãn đa ngôn ngữ hiện có.');
+    includes(app, 'tracker-deleted-projects-tab.js?v=', 'Tab Dự án đã xóa phải được tải qua module riêng có cache-buster.');
+    includes(uiState, 'du-an-da-xoa|deleted-projects|deleted', 'UI State phải có sublink riêng cho Tab Dự án đã xóa.');
+    includes(uiState, "nextState.scope === 'deleted'", 'UI State phải dựng URL riêng cho phạm vi Dự án đã xóa.');
+    includes(deletedProjectsTab, 'function canViewDeletedProjects(', 'Tab Dự án đã xóa phải có helper quyền riêng.');
+    includes(deletedProjectsTab, "hasDLegalProjectPermission('project.delete')", 'Tab Dự án đã xóa phải kiểm tra đúng quyền project.delete.');
+    includes(deletedProjectsTab, 'button.hidden = !canView;', 'Tab Dự án đã xóa phải ẩn khi tài khoản không đủ quyền.');
+    includes(deletedProjectsTab, 'trackerDeletedWorkspace', 'Module phải điều khiển vùng nội dung Dự án đã xóa.');
+    includes(deletedProjectsTab, "scope: 'deleted'", 'Module phải đồng bộ sublink Dự án đã xóa khi mở tab.');
+    includes(deletedProjectsTab, 'loadDeletedProjectsPage', 'Module phải tái sử dụng luồng tải danh sách đã xóa hiện có.');
+    includes(deletedProjectsTab, 'tracker-deleted-projects-empty-row', 'Danh sách rỗng phải hiển thị thông báo ở chính giữa vùng bảng.');
+    includes(deletedProjectsTab, 'tracker-deleted-projects-empty-state', 'Thông báo rỗng phải có vùng căn giữa riêng, không lệch về ô đầu tiên.');
+    assert.equal(deletedProjectsTab.includes('openDeletedProjectsModal()'), false, 'Bấm tab không được mở popup danh sách đã xóa.');
+    includes(deletedProjectsTab, 'tracker.deletedWorkspace.addressLabel', 'Danh sách đã xóa phải hiển thị các trường thông tin từ biểu mẫu tạo dự án.');
+    includes(deletedProjectsBackend, 'shortName: text(project?.shortName', 'Tombstone phải lưu tên viết tắt của dự án đã xóa.');
+    includes(deletedProjectsBackend, 'address: text(project?.address', 'Tombstone phải lưu địa chỉ dự án đã xóa.');
+    includes(deletedProjectsBackend, 'constructionGroup: text(project?.constructionGroup', 'Tombstone phải lưu nhóm dự án đã xóa.');
     includes(core, "['portfolio', 'completed', 'mine'].includes(localStorage.getItem('tracker_dashboard_scope'))", 'Core phải khôi phục đủ ba phạm vi dashboard.');
     includes(tracker, "trackerDashboardScope === 'completed'", 'Dashboard phải có trạng thái riêng cho Dự án đã thực hiện.');
     includes(tracker, "if (scope === 'completed') return source.filter(isProjectArchived);", 'Tab Dự án đã thực hiện chỉ được lấy dự án đã lưu trữ.');
@@ -1117,6 +1157,73 @@ function createTrackerContext() {
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
+}
+
+function testDeletedProjectsScopePermission() {
+    const { context, elements, windowEvents } = createTrackerContext();
+    const button = { hidden: true };
+    const dashboard = {
+        classList: {
+            classes: [],
+            add(cls) { if (!this.classes.includes(cls)) this.classes.push(cls); },
+            remove(cls) { this.classes = this.classes.filter(value => value !== cls); },
+            toggle(cls, force) {
+                const next = force === undefined ? !this.classes.includes(cls) : Boolean(force);
+                if (next) this.add(cls); else this.remove(cls);
+                return next;
+            }
+        }
+    };
+    const workspace = { hidden: true };
+    const modal = { hidden: true };
+    let openCalls = 0;
+    elements.set('trackerDeletedProjectsScopeButton', button);
+    elements.set('trackerDashboardView', dashboard);
+    elements.set('trackerDeletedWorkspace', workspace);
+    elements.set('deletedProjectsModal', modal);
+    context.window.dLegalProjectSync = {
+        getState: () => context.projectAccessState
+    };
+    context.window.hasDLegalProjectPermission = permission => (
+        permission === 'project.delete'
+        && context.projectAccessState.permissions.includes(permission)
+    );
+    context.window.openDeletedProjectsModal = () => { openCalls += 1; };
+    context.window.setTrackerDashboardScope = () => {};
+
+    vm.runInContext(readUtf8('assets/js/tracker-deleted-projects-tab.js'), context, {
+        filename: 'tracker-deleted-projects-tab.js'
+    });
+
+    const accessHandlers = windowEvents.get('dlegal:project-access') || [];
+    assert.equal(accessHandlers.length > 0, true, 'Tab Dự án đã xóa phải theo dõi thay đổi quyền truy cập.');
+    const scopeHandler = accessHandlers[accessHandlers.length - 1];
+    const emitAccess = detail => {
+        context.projectAccessState = detail;
+        scopeHandler({ detail });
+    };
+    emitAccess({
+        canRead: true,
+        canAdmin: true,
+        role: 'admin',
+        permissions: ['project.delete']
+    });
+    assert.equal(button.hidden, false, 'Admin có project.delete phải thấy Tab Dự án đã xóa.');
+    assert.equal(vm.runInContext('window.openDeletedProjectsScope()', context), true, 'Admin phải mở được danh sách dự án đã xóa.');
+    assert.equal(workspace.hidden, false, 'Admin phải được chuyển sang vùng nội dung Dự án đã xóa.');
+    assert.equal(modal.hidden, true, 'Bấm Tab Dự án đã xóa không được mở popup.');
+    assert.equal(openCalls, 0, 'Bấm Tab Dự án đã xóa không được gọi luồng popup cũ.');
+
+    emitAccess({
+        canRead: true,
+        canAdmin: false,
+        role: 'editor',
+        permissions: ['project.delete']
+    });
+    assert.equal(button.hidden, true, 'Tài khoản không có quyền quản trị phải bị ẩn Tab Dự án đã xóa.');
+    assert.equal(vm.runInContext('window.openDeletedProjectsScope()', context), false, 'Tài khoản không đủ quyền không được mở danh sách đã xóa.');
+    assert.equal(workspace.hidden, true, 'Tài khoản không đủ quyền không được thấy vùng Dự án đã xóa.');
+    assert.equal(openCalls, 0);
 }
 
 function testProjectReportBehavior() {
@@ -6210,6 +6317,7 @@ async function testIndustrialZoneCatalogSelectionBehavior() {
 
 async function run() {
     testContracts();
+    testDeletedProjectsScopePermission();
     testProjectImageFileControlBehavior();
     testProjectImagePersistenceBehavior();
     testRoadmapMindmapRemovesRedundantRootCard();

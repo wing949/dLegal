@@ -337,6 +337,13 @@
         align-items: flex-start;
     }
 
+    .tracker-personal-worklist-head.tracker-deleted-worklist-head .tracker-deleted-worklist-meta {
+        grid-column: 1 / -1;
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
     .tracker-personal-worklist-head h3 {
     }
 
@@ -425,6 +432,25 @@
     .tracker-personal-table .tracker-my-work-empty-row td {
         height: 140px;
         place-content: center;
+    }
+
+    .tracker-personal-table .tracker-deleted-projects-empty-row {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .tracker-personal-table .tracker-deleted-projects-empty-row td {
+        height: 140px;
+        padding: 0;
+        grid-column: 1 / -1;
+        place-content: center;
+        text-align: center;
+    }
+
+    .tracker-deleted-projects-empty-state {
+        min-height: 140px;
     }
 
     .tracker-completed-project-matrix-section .tracker-section-head {
@@ -636,6 +662,14 @@
         overflow: visible;
         white-space: normal;
         text-align: left;
+    }
+
+    .tracker-deleted-workspace-state {
+        margin: 10px 12px 0;
+    }
+
+    .tracker-deleted-workspace-footer {
+        margin-top: 6px;
     }
 
     .tracker-completed-result-cell {
@@ -1810,6 +1844,7 @@
     }
 
     .deleted-projects-footer button,
+    .tracker-deleted-worklist-head .deleted-projects-permanent-delete,
     .permanent-delete-projects-actions .btn,
     .permanent-delete-reauth-row .btn,
     .permanent-delete-projects-body input {

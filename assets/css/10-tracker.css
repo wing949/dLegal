@@ -1488,6 +1488,16 @@
             display: grid;
         }
 
+        .tracker-dashboard-view.deleted-mode > :not(.tracker-dashboard-scope):not(.tracker-deleted-workspace) {
+            display: none !important;
+        }
+
+        .tracker-dashboard-view.deleted-mode {
+            min-height: 0;
+            grid-template-rows: auto auto;
+            align-content: start;
+        }
+
         .tracker-dashboard-view.personal-mode {
             min-height: 0;
             grid-template-rows: auto auto;
@@ -1509,6 +1519,138 @@
         }
 
         .tracker-completed-workspace[hidden] {
+            display: none;
+        }
+
+        .tracker-deleted-workspace[hidden] {
+            display: none;
+        }
+
+        .tracker-deleted-workspace-head {
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .tracker-deleted-workspace-head .module-kicker {
+            display: block;
+            margin-bottom: var(--space-1);
+        }
+
+        .tracker-deleted-workspace-state {
+            margin: 12px 16px 0;
+        }
+
+        .tracker-personal-worklist-head.tracker-deleted-worklist-head {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .tracker-personal-worklist-head.tracker-deleted-worklist-head > .tracker-deleted-worklist-meta {
+            justify-self: end;
+        }
+
+        .tracker-deleted-worklist-meta {
+            min-width: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .tracker-deleted-worklist-meta .deleted-projects-permanent-delete {
+            height: var(--control-height-md);
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0 13px;
+            border: 1px solid color-mix(in srgb, var(--accent-red) 38%, var(--panel-border));
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--accent-red) 8%, var(--card-bg));
+            color: var(--accent-red);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-bold);
+            cursor: pointer;
+        }
+
+        .tracker-deleted-worklist-meta .deleted-projects-permanent-delete:disabled {
+            cursor: wait;
+            opacity: 0.58;
+        }
+
+        .tracker-deleted-worklist-meta .deleted-projects-permanent-delete:hover:not(:disabled) {
+            border-color: var(--accent-red);
+            background: color-mix(in srgb, var(--accent-red) 13%, var(--card-bg));
+        }
+
+        .tracker-personal-table.tracker-deleted-project-table {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(1) { width: 3%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(2) { width: 3%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(3) { width: 6%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(4) { width: 8%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(5) { width: 18%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(6) { width: 15%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(7) { width: 16%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(8) { width: 8%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(9) { width: 8%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(10) { width: 8%; }
+        .tracker-personal-table.tracker-deleted-project-table thead th:nth-child(11) { width: 7%; }
+
+        .tracker-deleted-project-table td {
+            overflow-wrap: anywhere;
+        }
+
+        .tracker-deleted-project-table td strong {
+            display: block;
+            color: var(--text-primary);
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height-heading);
+        }
+
+        .tracker-deleted-project-table .tracker-deleted-project-code-cell strong {
+            color: var(--accent-blue);
+        }
+
+        .tracker-deleted-project-table .tracker-deleted-project-select-cell,
+        .tracker-deleted-project-table .tracker-deleted-project-index-cell {
+            text-align: center;
+        }
+
+        .tracker-deleted-project-table .tracker-deleted-project-index-cell {
+            color: var(--text-secondary);
+            font-weight: var(--font-weight-bold);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tracker-deleted-projects-empty-row td {
+            height: 160px;
+            padding: 0;
+            color: var(--text-secondary);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tracker-deleted-projects-empty-state {
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tracker-deleted-projects-empty-state i {
+            color: var(--accent-blue);
+            font-size: var(--font-size-lg);
+        }
+
+        .tracker-deleted-workspace-footer {
+            margin-top: 8px;
+        }
+
+        .tracker-deleted-workspace-footer[hidden] {
             display: none;
         }
 
@@ -6176,7 +6318,8 @@
             cursor: pointer;
         }
 
-        .deleted-projects-footer button {
+        .deleted-projects-footer button,
+        .tracker-deleted-worklist-meta button {
             height: var(--control-height-md);
             box-sizing: border-box;
             display: inline-flex;
@@ -6192,18 +6335,21 @@
             cursor: pointer;
         }
 
-        .deleted-projects-footer button:disabled {
+        .deleted-projects-footer button:disabled,
+        .tracker-deleted-worklist-meta button:disabled {
             cursor: wait;
             opacity: 0.58;
         }
 
-        .deleted-projects-footer .deleted-projects-permanent-delete {
+        .deleted-projects-footer .deleted-projects-permanent-delete,
+        .tracker-deleted-worklist-meta .deleted-projects-permanent-delete {
             border-color: color-mix(in srgb, var(--accent-red) 38%, var(--panel-border));
             background: color-mix(in srgb, var(--accent-red) 8%, var(--card-bg));
             color: var(--accent-red);
         }
 
-        .deleted-projects-footer .deleted-projects-permanent-delete:hover:not(:disabled) {
+        .deleted-projects-footer .deleted-projects-permanent-delete:hover:not(:disabled),
+        .tracker-deleted-worklist-meta .deleted-projects-permanent-delete:hover:not(:disabled) {
             border-color: var(--accent-red);
             background: color-mix(in srgb, var(--accent-red) 13%, var(--card-bg));
         }

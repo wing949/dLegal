@@ -15,7 +15,7 @@
         let currentLibTypeFilter = initialUiState.libType || 'all';
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
         let trackerDashboardScope = initialUiParams.has('scope')
-            ? initialUiState.scope
+            ? (['portfolio', 'completed', 'mine'].includes(initialUiState.scope) ? initialUiState.scope : 'portfolio')
             : (['portfolio', 'completed', 'mine'].includes(localStorage.getItem('tracker_dashboard_scope'))
                 ? localStorage.getItem('tracker_dashboard_scope')
                 : 'portfolio');

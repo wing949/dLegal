@@ -111,6 +111,9 @@
         } else if (/^\/app\/(?:cong-viec-cua-toi|my-work|mine)$/i.test(cleanPath)) {
             tab = 'tracker';
             scope = 'mine';
+        } else if (/^\/app\/(?:du-an-da-xoa|deleted-projects|deleted)$/i.test(cleanPath)) {
+            tab = 'tracker';
+            scope = 'deleted';
         } else if (/^\/app\/(?:quy-trinh|roadmap)$/i.test(cleanPath)) {
             tab = 'roadmap';
         } else if (/^\/app\/(?:van-ban|library)$/i.test(cleanPath)) {
@@ -123,7 +126,7 @@
         if (params.has('tab') || legacyTab) {
             tab = normalizeMainTab(params.get('tab') || legacyTab);
         }
-        if (['completed', 'mine', 'portfolio'].includes(params.get('scope'))) {
+        if (['completed', 'mine', 'portfolio', 'deleted'].includes(params.get('scope'))) {
             scope = params.get('scope');
         }
         if (params.has('project')) project = cleanValue(params.get('project'));
@@ -154,7 +157,7 @@
         const hasUpdate = (key) => Object.prototype.hasOwnProperty.call(updates, key);
 
         if (hasUpdate('tab')) nextState.tab = normalizeMainTab(updates.tab);
-        if (hasUpdate('scope')) nextState.scope = ['completed', 'mine', 'portfolio'].includes(updates.scope) ? updates.scope : 'portfolio';
+        if (hasUpdate('scope')) nextState.scope = ['completed', 'mine', 'portfolio', 'deleted'].includes(updates.scope) ? updates.scope : 'portfolio';
         if (hasUpdate('project')) nextState.project = cleanValue(updates.project);
         if (hasUpdate('step')) nextState.step = cleanValue(updates.step);
         if (hasUpdate('item')) nextState.item = cleanValue(updates.item);
@@ -203,6 +206,8 @@
             nextPath = '/app/du-an-da-thuc-hien';
         } else if (nextState.scope === 'mine') {
             nextPath = '/app/cong-viec-cua-toi';
+        } else if (nextState.scope === 'deleted') {
+            nextPath = '/app/du-an-da-xoa';
         } else if (nextState.tab === 'roadmap') {
             nextPath = '/app/quy-trinh';
         } else if (nextState.tab === 'library') {

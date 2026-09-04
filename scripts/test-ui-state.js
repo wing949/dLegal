@@ -58,11 +58,21 @@ assert.equal(
     'completed',
     'Sublink path mới phải giữ phạm vi Dự án đã thực hiện.'
 );
+assert.equal(
+    readUiState('/app/du-an-da-xoa').scope,
+    'deleted',
+    'Tab Dự án đã xóa phải có sublink riêng.'
+);
 
 assert.equal(
     buildUiStateUrl('https://legal.dacvn.top/app', { tab: 'tracker', scope: 'completed' }),
     '/app/du-an-da-thuc-hien',
     'URL phải lưu được tab Dự án đã thực hiện mà không làm thay đổi tab chính.'
+);
+assert.equal(
+    buildUiStateUrl('https://legal.dacvn.top/app', { tab: 'tracker', scope: 'deleted' }),
+    '/app/du-an-da-xoa',
+    'URL phải lưu được tab Dự án đã xóa bằng sublink riêng.'
 );
 
 assert.deepEqual(
@@ -228,12 +238,12 @@ const librarySource = fs.readFileSync('assets/js/library.js', 'utf8');
 const coreSource = fs.readFileSync('assets/js/core.js', 'utf8');
 assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải khôi phục tab từ URL.');
 assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
-assert.match(appHtml, /assets\/js\/ui-state[.]js\?v=(?:202608(?:25-01|26-0[1-9])|20260903-0[1-9])/, 'UI State routing phải tăng phiên bản cache khi triển khai.');
-assert.match(appHtml, /assets\/js\/core[.]js\?v=(?:202608(?:17-03|25-01|26-0[1-9]|28-0[12]|29-0[1-9]|31-0[1-9])|20260903-0[1-9])/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/ui-state[.]js\?v=(?:202608(?:25-01|26-0[1-9])|202609(?:03-0[1-9]|04-01))/, 'UI State routing phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/core[.]js\?v=(?:202608(?:17-03|25-01|26-0[1-9]|28-0[12]|29-0[1-9]|31-0[1-9])|202609(?:03-0[1-9]|04-01))/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=(?:202608(?:26-0[89]|26-1[0-9]|27-0[1-9]|27-1[0-9]|28-0[12]|29-0[1-9]|29-[12][0-9]|31-0[1-9])|202609(?:03-0[1-9]|04-0[1-9]))/, 'Tracker slug router phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=202608(?:19-(?:06|07|08)|25-01|26-0[1-9])/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
-assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=202608(?:18-(?:06|07|08)|22-01|25-01|27-0[1-9])/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
+assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=(?:202608(?:18-(?:06|07|08)|22-01|25-01|27-0[1-9])|20260904-01)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
 assert.match(appHtml, /assets\/css\/20-library[.]css\?v=202608(?:19-(?:04|05|06)|26-0[1-9])/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
@@ -254,11 +264,11 @@ for (const assetPath of [
         : assetPath === 'assets/css/00-base.css'
             ? `${escapedPath}[?]v=202608(?:18-01|19-01)`
             : assetPath === 'assets/css/60-mobile.css'
-                ? `${escapedPath}[?]v=202608(?:18-(?:01|02|03)|25-0[1-7]|27-0[1-9]|29-01)`
+                ? `${escapedPath}[?]v=(?:202608(?:18-(?:01|02|03)|25-0[1-7]|27-0[1-9]|29-01)|20260904-04)`
                 : assetPath === 'assets/css/30-roadmap.css'
                     ? `${escapedPath}[?]v=202608(?:18-03|19-0[34])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
-                    ? `${escapedPath}[?]v=(?:202608(?:18-(?:06|07)|19-0[12]|22-01|25-0[1-7]|26-(?:0[1-9]|10)|27-0[1-9]|29-0[1-9]|29-1[0-9]|31-0[1-9])|20260903-01)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    ? `${escapedPath}[?]v=(?:202608(?:18-(?:06|07)|19-0[12]|22-01|25-0[1-7]|26-(?:0[1-9]|10)|27-0[1-9]|29-0[1-9]|29-1[0-9]|31-0[1-9])|20260903-01|20260904-0[2-5])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/90-project-workflow.css'
                     ? `${escapedPath}[?]v=(?:202608(?:17-(?:01|02|03|05)|19-0[123]|25-0[12]|26-0[1-9]|28-0[12]|29-0[1-9]|31-0[1-9])|20260903-01)`
                     : assetPath === 'assets/css/50-workflow-theme.css'

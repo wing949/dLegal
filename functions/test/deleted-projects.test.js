@@ -259,11 +259,15 @@ test("xóa dự án và tạo tombstone nguyên tử, chỉ lưu metadata cần 
       id: "deleted_1",
       projectId: "1",
       code: "DA-1",
+      shortName: "",
       name: "Dự án 1",
       investor: "Công ty DAC",
+      address: "",
       province: "Thành phố Đà Nẵng",
       industrialPark: "KCN Hòa Khánh",
       scaleDescription: "12 ha",
+      scale: "",
+      constructionGroup: "",
       constructionLevel: "cap-ii",
       deletedAt: "2026-07-22T04:30:00.000Z",
       deletedByUid: "owner-1",
@@ -278,6 +282,39 @@ test("xóa dự án và tạo tombstone nguyên tử, chỉ lưu metadata cần 
   assert.equal(tombstone.name, "Dự án 1");
   assert.equal(Object.prototype.hasOwnProperty.call(tombstone, "completedSteps"), false);
   assert.equal(db.value(activeMarkerPath), undefined, "marker phải bị xóa cùng transaction");
+});
+
+test("tombstone giữ các trường thông tin cơ bản từ biểu mẫu tạo dự án", async () => {
+  const projectId = "form-fields";
+  const activeMarkerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;
+  const db = new FakeFirestore({
+    [APP_STATE_PATH]: state([project(projectId, {
+      shortName: "FDM",
+      address: "Khu công nghiệp Hòa Khánh, Đà Nẵng",
+      scale: "nhom-a",
+      constructionGroup: "industrial",
+    })]),
+    [activeMarkerPath]: buildActiveProjectMarker({
+      projectId,
+      actorUid: "migration-v1",
+      activatedAt: new Date("2026-07-21T00:00:00.000Z"),
+      sourceStateRevision: 7,
+    }),
+  });
+  const result = await deleteProjectWithHistory({
+    db,
+    projectId,
+    expectedRevision: 7,
+    actor: actor("owner"),
+    now: new Date("2026-07-22T04:30:00.000Z"),
+  });
+
+  assert.equal(result.deletedProject.shortName, "FDM");
+  assert.equal(result.deletedProject.address, "Khu công nghiệp Hòa Khánh, Đà Nẵng");
+  assert.equal(result.deletedProject.scale, "nhom-a");
+  assert.equal(result.deletedProject.constructionGroup, "industrial");
+  const listed = await listDeletedProjects({ db, actor: actor("admin"), pageSize: 10 });
+  assert.deepEqual(listed.projects[0], result.deletedProject);
 });
 
 test("chỉ Owner/Admin được xóa và revision lệch không tạo tombstone", async () => {

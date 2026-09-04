@@ -149,11 +149,15 @@ function projectMetadata(project) {
     .slice(0, maximum);
   return {
     code: text(project?.code, 120),
+    shortName: text(project?.shortName, 120),
     name: text(project?.name, 300) || "Dự án không có tên",
     investor: text(project?.investor || project?.owner, 300),
+    address: text(project?.address, 500),
     province: text(project?.province || project?.location, 120),
     industrialPark: text(project?.industrialPark, 300),
     scaleDescription: text(project?.scaleDescription, 500),
+    scale: text(project?.scale, 40),
+    constructionGroup: text(project?.constructionGroup, 80),
     constructionLevel: text(project?.constructionLevel, 40),
   };
 }
@@ -356,11 +360,15 @@ function serializeTombstone(value = {}) {
     id: String(value.id || ""),
     projectId: String(value.projectId || ""),
     code: String(value.code || ""),
+    shortName: String(value.shortName || ""),
     name: String(value.name || ""),
     investor: String(value.investor || ""),
+    address: String(value.address || ""),
     province: String(value.province || ""),
     industrialPark: String(value.industrialPark || ""),
     scaleDescription: String(value.scaleDescription || ""),
+    scale: String(value.scale || ""),
+    constructionGroup: String(value.constructionGroup || ""),
     constructionLevel: String(value.constructionLevel || ""),
     deletedAt: timestampToIso(value.deletedAt),
     deletedByUid: String(value.deletedByUid || ""),
