@@ -1992,8 +1992,10 @@ function testTemplateCascadeUsesExplicitSelectedRevision() {
     const byId = Object.fromEntries(result.proposedSchedule.tasks.map(task => [task.id, task]));
     assert.equal(result.template.revision, 4, 'Đề xuất phải ghi đúng Revision người dùng đã chọn');
     assert.equal(result.template.seedOnly, true, 'Revision được chọn chỉ được lưu như khung khởi tạo, không phải lịch bị khóa.');
-    assert.equal(byId['2'].durationWorkingDays, 45, 'Mốc đang sửa phải giữ thời lượng người dùng vừa nhập thay vì bị khóa về thời lượng của Revision mẫu');
-    assert.equal(byId['2'].plannedFinish, '2026-09-04', 'Mốc đang sửa phải giữ deadline người dùng vừa nhập thay vì bị mẫu ghi đè');
+    assert.equal(byId['1'].durationWorkingDays, 12, 'Thủ tục tiền nhiệm phải lấy thời lượng từ Revision mẫu đã chọn');
+    assert.equal(byId['2'].plannedStart, '2026-07-06', 'Ngày bắt đầu mốc phải bám ngày neo khi sinh lịch theo Revision mẫu');
+    assert.equal(byId['2'].durationWorkingDays, 10, 'Khi chọn Revision mẫu, thủ tục mốc phải được khởi tạo theo thời lượng Owner đã cấu hình');
+    assert.equal(byId['2'].plannedFinish, '2026-07-17', 'Ngày kết thúc thủ tục mốc phải được sinh từ lịch của Revision mẫu');
     assert.equal(byId['3'].durationWorkingDays, 7, 'Thời lượng phải lấy từ Revision được chọn, không dùng snapshot cũ');
     assert.deepEqual(byId['3'].dependencies, [{ predecessorId: '2', type: 'FS', lagWorkingDays: 2 }], 'Dependency phải lấy từ Revision được chọn');
 }

@@ -10604,10 +10604,14 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
     if (!templateForCascade?.tasks?.[normalizedChangedStepId]) {
         throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(normalizedChangedStepId, templateForCascade)}.`);
     }
-    // Mẫu chỉ làm khung khởi tạo. Mốc người dùng vừa nhập luôn là dữ liệu thực
-    // tế, kể cả khi họ chọn một Revision mẫu; các thủ tục phụ thuộc sẽ được
-    // tính lại từ đúng thời lượng này thay vì khóa về mẫu chung.
-    templateForCascade.tasks[normalizedChangedStepId].durationWorkingDays = changedDuration;
+    // Khi người dùng chọn một Revision cụ thể, lần áp dụng đầu tiên phải dùng
+    // nguyên thời lượng Owner đã cấu hình cho cả thủ tục mốc và các thủ tục
+    // phụ thuộc. Với luồng dùng snapshot hiện tại của dự án (không chọn
+    // Revision mới), thủ tục mốc vẫn dùng giá trị người dùng vừa nhập để giữ
+    // hành vi điều chỉnh lịch thủ công.
+    if (!explicitTemplate) {
+        templateForCascade.tasks[normalizedChangedStepId].durationWorkingDays = changedDuration;
+    }
     const referenceStepId = hasProjectWindow ? activeStepIds[0] : normalizedChangedStepId;
     const referenceStartDate = hasProjectWindow ? requestedProjectStart : changedStart;
     const scheduled = instantiateTemplateFromReferenceStep(
@@ -10637,10 +10641,12 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
         const source = hasProjectWindow
             ? scheduledTask
             : useCurrentAnchor
-            ? { plannedStart: changedStart, plannedFinish: changedFinish, durationWorkingDays: changedDuration }
-            : preserveEarlierAnchor
-                ? existing
-                : scheduledTask;
+                ? (explicitTemplate
+                    ? scheduledTask
+                    : { plannedStart: changedStart, plannedFinish: changedFinish, durationWorkingDays: changedDuration })
+                : preserveEarlierAnchor
+                    ? existing
+                    : scheduledTask;
         if (!source?.plannedStart || !source?.plannedFinish || !source?.durationWorkingDays) {
             throw new Error(`Không thể lập lịch chuẩn cho ${getTemplateProposalTaskName(stepId, templateForCascade)}.`);
         }
