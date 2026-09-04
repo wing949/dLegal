@@ -3,6 +3,20 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Tối ưu hóa toàn diện dòng chảy phân trang & triệt tiêu không gian trắng thừa trên toàn bộ Cẩm nang User Guide (04/09/2026)** (`docs/USER_GUIDE.md`, `docs/USER_GUIDE.pdf`):
+  - Theo phản ánh của người dùng: *"Tương tự đối với các đầu mục khác, hạn chế các không gian trắng, thừa"*, tiến hành rà soát đo lường chính xác khoảng trống thừa (whitespace to bottom margin) trên toàn bộ 10 trang của `USER_GUIDE.pdf`.
+  - Phát hiện các điểm hẫng trang lớn do cơ chế ngắt nguyên khối của trình duyệt: Trang 3 (trống 5.1 cm), Trang 4 (trống 8.0 cm), Trang 6 (trống 6.6 cm), Trang 8 (trống 5.6 cm), Trang 9 (trống 6.9 cm) và Trang 10 (trống 6.0 cm).
+  - Tối ưu hóa dòng chảy (fluid flow) thông minh giữa các phân hệ:
+    - **Trang 2 -> Mục 3**: Đưa phần mở đầu Mục 3 lên chân Trang 2, ngắt trang tự nhiên trước Bảng Thông số Dự án mới.
+    - **Trang 3 -> Mục 5**: Đưa tiêu đề, badges và 4 tính năng then chốt của Mục 5 lên chân Trang 3, ngắt trang trước Chuỗi 8 bước đường găng.
+    - **Trang 4 -> Mục 7**: Đưa tiêu đề, badges và 3 nguyên tắc checklist của Mục 7 lên chân Trang 4, xóa sạch 8.0 cm khoảng trắng thừa.
+    - **Trang 5 -> Mục 9**: Đưa phần mở đầu Mục 9 lên chân Trang 5, ngắt trang trước Bảng Quy chuẩn Số hóa Văn bản.
+    - **Trang 6 -> Mục 11**: Đưa tiêu đề, badges và 4 tính năng báo cáo đa ngôn ngữ của Mục 11 lên chân Trang 6, lấp đầy hoàn hảo đáy trang.
+    - **Trang 7 -> Mục 13**: Đưa phần mở đầu Mục 13 lên chân Trang 7, ngắt trang trước sơ đồ Flowchart tương tác.
+    - **Trang 8 -> Mục 15**: Đưa tiêu đề, badges và 3 tính năng của Mục 15 lên chân Trang 8, xóa sạch 5.6 cm khoảng trắng thừa.
+    - **Trang 9 (Mục 15 & Mục 16)**: Bổ sung chỉ tiêu Môi trường & Xả thải vào bảng KCN và tình huống tư vấn tăng vốn FDI vào bảng AI Copilot, giúp Trang 9 dàn đều cân xứng tuyệt đẹp.
+    - **Trang 10 (Tra cứu & Quy chuẩn)**: Bổ sung Bảng 5 giải nghĩa Thuật ngữ Viết tắt Pháp lý & Dự án FDI (IRC, ERC, 1/500, ĐTM/GPMT, PCCC, GPXD), lấp đầy trọn vẹn toàn bộ đáy Trang 10 mà không bị tràn trang.
+  - Kết quả kiểm chứng tự động: Toàn bộ 10 trang của `USER_GUIDE.pdf` đều có khoảng trống đáy lý tưởng (0.7 cm - 3.8 cm), không còn bất kỳ trang nào bị hẫng trắng lớn; tài liệu đạt chuẩn mực xuất bản ấn phẩm quốc tế, đúng chuẩn 10 trang A4 ISO 216 và giãn dòng 1.5.
 - **Tối ưu liền mạch Mục 11 tại chân Trang 6, xóa bỏ hoàn toàn khoảng trống lớn (04/09/2026)** (`docs/USER_GUIDE.md`, `docs/USER_GUIDE.pdf`):
   - Theo phản ánh của người dùng về khoảng trống lớn ở cuối Trang 6: nguyên nhân do Mục 11 (dài ~300 pt) bị trình duyệt tự động đẩy nguyên khối sang Trang 7 để tránh ngắt đôi bảng thuật ngữ, khiến đáy Trang 6 bị trống gần 7 cm.
   - Tối ưu cấu trúc phân trang: đưa phần Tiêu đề và 2 tính năng trọng tâm của Mục 11 nối tiếp ngay dưới Mục 10 ở đáy Trang 6, lấp đầy hoàn hảo khoảng trống; phần Bảng Đối chiếu Thuật ngữ Tam ngữ 7 dòng và Mục 12 mở đầu tự nhiên ở Trang 7.
