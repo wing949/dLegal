@@ -3,6 +3,10 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Tối ưu liền mạch Mục 11 tại chân Trang 6, xóa bỏ hoàn toàn khoảng trống lớn (04/09/2026)** (`docs/USER_GUIDE.md`, `docs/USER_GUIDE.pdf`):
+  - Theo phản ánh của người dùng về khoảng trống lớn ở cuối Trang 6: nguyên nhân do Mục 11 (dài ~300 pt) bị trình duyệt tự động đẩy nguyên khối sang Trang 7 để tránh ngắt đôi bảng thuật ngữ, khiến đáy Trang 6 bị trống gần 7 cm.
+  - Tối ưu cấu trúc phân trang: đưa phần Tiêu đề và 2 tính năng trọng tâm của Mục 11 nối tiếp ngay dưới Mục 10 ở đáy Trang 6, lấp đầy hoàn hảo khoảng trống; phần Bảng Đối chiếu Thuật ngữ Tam ngữ 7 dòng và Mục 12 mở đầu tự nhiên ở Trang 7.
+  - Render lại `docs/USER_GUIDE.pdf`, xác nhận trang 6 và 7 nối tiếp liền mạch, không còn bất kỳ khoảng trống vô lý nào, toàn bộ tài liệu giữ vững chuẩn mực 10 trang A4.
 - **Loại bỏ cụm nhãn "Mẹo kỹ sư" trong Cẩm nang Hướng dẫn Sử dụng (04/09/2026)** (`docs/USER_GUIDE.md`, `docs/USER_GUIDE.pdf`):
   - Theo yêu cầu của người dùng, loại bỏ hoàn toàn cụm nhãn `<strong>💡 Mẹo kỹ sư:</strong>` tại toàn bộ 16 phân hệ chức năng trong `USER_GUIDE.md`.
   - Giữ lại các câu hướng dẫn thao tác trực tiếp, tự nhiên và trang trọng trong các khung chỉ dẫn `.guide-tip-box`, nâng cao tính chuẩn mực cho tài liệu doanh nghiệp.
