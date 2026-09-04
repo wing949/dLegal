@@ -25,6 +25,36 @@ const TARGETS = [
     }
 ];
 
+function renderMarkdownTable(lines) {
+    if (lines.length < 2) return '';
+    const parseCells = row => row.split('|').slice(1, -1).map(c => c.trim());
+    const headerCells = parseCells(lines[0]);
+    let startIndex = 1;
+    if (lines[1].includes('---')) {
+        startIndex = 2;
+    }
+    const rows = [];
+    for (let i = startIndex; i < lines.length; i++) {
+        if (lines[i].trim().length > 0) {
+            rows.push(parseCells(lines[i]));
+        }
+    }
+    let html = '<table class="guide-table">\n<thead>\n<tr>\n';
+    headerCells.forEach(h => {
+        html += `  <th>${inlineFormat(h)}</th>\n`;
+    });
+    html += '</tr>\n</thead>\n<tbody>\n';
+    rows.forEach(r => {
+        html += '<tr>\n';
+        r.forEach(cell => {
+            html += `  <td>${inlineFormat(cell)}</td>\n`;
+        });
+        html += '</tr>\n';
+    });
+    html += '</tbody>\n</table>';
+    return html;
+}
+
 function markdownToHtml(md) {
     // 1. Process local images to base64
     md = md.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, imgPath) => {
@@ -52,6 +82,29 @@ function markdownToHtml(md) {
 
     for (let i = 0; i < lines.length; i++) {
         let line = lines[i];
+
+        // Raw HTML passthrough (tags like <div>, </div>, <table>, </table>, etc.)
+        if (/^\s*<(\/?[a-zA-Z0-9]+|!--)/.test(line)) {
+            if (inList) { out.push('</ul>'); inList = false; }
+            if (inOrderedList) { out.push('</ol>'); inOrderedList = false; }
+            if (inBlockquote) { out.push('</blockquote>'); inBlockquote = false; }
+            out.push(line);
+            continue;
+        }
+
+        // Markdown table support
+        if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+            if (inList) { out.push('</ul>'); inList = false; }
+            if (inOrderedList) { out.push('</ol>'); inOrderedList = false; }
+            if (inBlockquote) { out.push('</blockquote>'); inBlockquote = false; }
+            const tableLines = [line];
+            while (i + 1 < lines.length && lines[i + 1].trim().startsWith('|') && lines[i + 1].trim().endsWith('|')) {
+                i++;
+                tableLines.push(lines[i]);
+            }
+            out.push(renderMarkdownTable(tableLines));
+            continue;
+        }
 
         // Horizontal rules
         if (/^---+$/.test(line.trim())) {
@@ -197,72 +250,93 @@ async function generateAllPdfs() {
     <style>
         @page {
             size: A4;
-            margin: 20mm 15mm 20mm 15mm;
+            margin: 14mm 14mm 14mm 14mm;
         }
         *, *::before, *::after {
             box-sizing: border-box;
         }
         body {
             font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-            font-size: 10pt;
-            line-height: 1.6;
+            font-size: 8.8pt;
+            line-height: 1.45;
             color: #1e293b;
             background: #ffffff;
             margin: 0;
             padding: 0;
         }
+        .page-break {
+            page-break-before: always !important;
+            break-before: page !important;
+            clear: both;
+            height: 0;
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+        .guide-section-block {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+        .guide-section-block:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
         h1.guide-h1 {
-            font-size: 18pt;
+            font-size: 16pt;
             font-weight: 800;
             color: #1e3a8a;
             border-bottom: 2.5px solid #2f6df6;
-            padding-bottom: 8px;
+            padding-bottom: 6px;
             margin-top: 0;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             text-transform: uppercase;
             letter-spacing: -0.3px;
             page-break-after: avoid;
         }
         h2.guide-h2 {
-            font-size: 13pt;
+            font-size: 11.5pt;
             font-weight: 700;
             color: #1e293b;
             background: #f1f5f9;
-            padding: 7px 12px;
+            padding: 5px 10px;
             border-left: 4px solid #2f6df6;
-            border-radius: 0 6px 6px 0;
-            margin-top: 22px;
-            margin-bottom: 10px;
-            page-break-after: avoid;
-        }
-        h3.guide-h3 {
-            font-size: 11.5pt;
-            font-weight: 700;
-            color: #2563eb;
-            margin-top: 18px;
+            border-radius: 0 5px 5px 0;
+            margin-top: 10px;
             margin-bottom: 8px;
             page-break-after: avoid;
         }
+        h3.guide-h3 {
+            font-size: 10.2pt;
+            font-weight: 700;
+            color: #1d4ed8;
+            margin-top: 5px;
+            margin-bottom: 4px;
+            page-break-after: avoid;
+        }
         h4.guide-h4 {
-            font-size: 10.5pt;
+            font-size: 9.2pt;
             font-weight: 600;
             color: #334155;
-            margin-top: 14px;
-            margin-bottom: 6px;
+            margin-top: 5px;
+            margin-bottom: 3px;
             page-break-after: avoid;
         }
         p {
             margin-top: 0;
-            margin-bottom: 8px;
+            margin-bottom: 5px;
             text-align: justify;
         }
         ul, ol {
-            margin-top: 4px;
-            margin-bottom: 10px;
-            padding-left: 20px;
+            margin-top: 2px;
+            margin-bottom: 6px;
+            padding-left: 18px;
         }
         li {
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
         strong {
             font-weight: 700;
@@ -274,23 +348,24 @@ async function generateAllPdfs() {
         }
         code {
             font-family: Consolas, 'Courier New', Courier, monospace;
-            font-size: 9pt;
+            font-size: 8pt;
             background: #f1f5f9;
             color: #be185d;
-            padding: 2px 4px;
-            border-radius: 4px;
+            padding: 1px 4px;
+            border-radius: 3px;
             border: 1px solid #e2e8f0;
         }
         blockquote {
-            margin: 10px 0;
-            padding: 8px 14px;
+            margin: 6px 0;
+            padding: 6px 10px;
             background: #f8fafc;
-            border-left: 4px solid #3b82f6;
-            border-radius: 0 8px 8px 0;
+            border-left: 3.5px solid #3b82f6;
+            border-radius: 0 6px 6px 0;
             color: #334155;
+            font-size: 8.5pt;
         }
         blockquote p {
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
         blockquote p:last-child {
             margin-bottom: 0;
@@ -298,7 +373,7 @@ async function generateAllPdfs() {
         hr {
             border: 0;
             border-top: 1px solid #e2e8f0;
-            margin: 18px 0;
+            margin: 10px 0;
         }
         a {
             color: #2563eb;
@@ -308,28 +383,111 @@ async function generateAllPdfs() {
             text-decoration: underline;
         }
         .guide-figure {
-            margin: 14px 0;
-            padding: 6px;
+            margin: 5px 0;
+            padding: 3px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-radius: 8px;
+            border-radius: 6px;
             text-align: center;
             page-break-inside: avoid;
         }
         .guide-figure img {
-            max-width: 100%;
+            max-width: 95%;
+            max-height: 58mm;
             height: auto;
-            border-radius: 6px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            object-fit: contain;
+            border-radius: 5px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
             display: block;
             margin: 0 auto;
         }
         .guide-figure figcaption {
-            font-size: 8.5pt;
+            font-size: 7.8pt;
             font-weight: 600;
             color: #64748b;
-            margin-top: 6px;
-            padding-bottom: 2px;
+            margin-top: 3px;
+            padding-bottom: 1px;
+        }
+        .guide-tip-box {
+            margin: 5px 0;
+            padding: 5px 8px;
+            background: #eff6ff;
+            border-left: 3px solid #2563eb;
+            border-radius: 0 5px 5px 0;
+            font-size: 8.2pt;
+            color: #1e3a8a;
+            line-height: 1.4;
+        }
+        .guide-tip-box strong {
+            color: #1d4ed8;
+        }
+        .guide-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0;
+            font-size: 8pt;
+        }
+        .guide-table th {
+            background: #f1f5f9;
+            color: #1e293b;
+            font-weight: 700;
+            text-align: left;
+            padding: 4px 6px;
+            border: 1px solid #cbd5e1;
+        }
+        .guide-table td {
+            padding: 3.5px 6px;
+            border: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        .guide-table tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+        .badge {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 7.2pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-right: 3px;
+        }
+        .badge-blue { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+        .badge-green { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .badge-amber { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .badge-red { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .badge-purple { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+        .guide-cover-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+        }
+        .guide-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 12px;
+            margin: 6px 0;
+        }
+        .guide-grid-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 6px 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        .guide-grid-item h4 {
+            margin: 0 0 2px 0;
+            font-size: 8.5pt;
+            color: #1e40af;
+        }
+        .guide-grid-item p {
+            margin: 0;
+            font-size: 7.8pt;
+            color: #475569;
+            line-height: 1.35;
         }
         .guide-image-missing {
             padding: 8px;
@@ -373,7 +531,7 @@ async function generateAllPdfs() {
             `,
             footerTemplate: `
                 <div style="font-size: 8.5pt; color: #64748b; width: 100%; text-align: center; font-family: 'Segoe UI', Arial, sans-serif; display: flex; justify-content: space-between; padding-left: 16mm; padding-right: 16mm;">
-                    <span>https://legal.dacvn.top</span>
+                    <span>https://legal.dinco.app/</span>
                     <span>Trang <span class="pageNumber"></span> / <span class="totalPages"></span></span>
                 </div>
             `,
