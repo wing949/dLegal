@@ -46,7 +46,9 @@ assert.match(source, /function revisionDisplayLabel\(revision, revisionName/, "R
 assert.match(source, /client\(\)[.]call\('renameRoadmapRevision', \{ revision: revisionValue, revisionName \}\)/, "Roadmap users must be able to rename or clear an existing revision name without creating a new revision.");
 assert.match(source, /revisionName:\s*String\(historical[.]revisionName \|\| ''\)/, "Reapplying a roadmap revision must preserve its custom name.");
 assert.match(source, /DLEGAL_PROJECT_WORKFLOW_STEPS/, "The roadmap editor must reuse the canonical project-overview workflow catalog.");
-assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260817-01/, "Admin must load the project-overview workflow catalog before the roadmap editor.");
+assert.match(source, /function canonicalizeStoredRoadmapWorkItem\(node, item\)/, "Admin must normalize known legacy work-item labels by stable key.");
+assert.match(source, /IRC \(Chấp thuận chủ trương đầu tư\)/, "Admin legacy label normalization must cover the old IRC wording.");
+assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260904-02/, "Admin must load the current project-overview workflow catalog before the roadmap editor.");
 assert.doesNotMatch(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The project template must not reuse the unrelated investment-roadmap child catalog.");
 assert.match(source, /admin-roadmap-work-items/, "Each roadmap procedure must expose its editable work-item section.");
 assert.match(source, /admin-roadmap-split-layout/, "Roadmap must use the project-detail split layout with procedure tabs and a work-item panel.");
@@ -77,7 +79,7 @@ assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file 
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
 assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
-assert.match(adminEntry, /admin-governance[.]js[?]v=20260825-22/, "Admin Governance must expose the revision-name implementation with a fresh cache key.");
+assert.match(adminEntry, /admin-governance[.]js[?]v=20260904-01/, "Admin Governance must expose the current roadmap normalization with a fresh cache key.");
 assert.match(adminPage, /auth-portal[.]css[?]v=20260825-03/, "Admin portal must expose the current stylesheet cache key.");
 assert.match(adminPage, /admin-users-entry[.]mjs[?]v=(?:20260826-(?:01|02|03)|20260827-01)/, "Admin portal must expose the current entry module cache key.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");

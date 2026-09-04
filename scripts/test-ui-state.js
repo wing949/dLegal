@@ -243,7 +243,7 @@ assert.match(appHtml, /assets\/js\/core[.]js\?v=(?:202608(?:17-03|25-01|26-0[1-9
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=(?:202608(?:26-0[89]|26-1[0-9]|27-0[1-9]|27-1[0-9]|28-0[12]|29-0[1-9]|29-[12][0-9]|31-0[1-9])|202609(?:03-0[1-9]|04-0[1-9]))/, 'Tracker slug router phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=202608(?:19-(?:06|07|08)|25-01|26-0[1-9])/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
-assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=(?:202608(?:18-(?:06|07|08)|22-01|25-01|27-0[1-9])|20260904-01)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
+assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=(?:202608(?:18-(?:06|07|08)|22-01|25-01|27-0[1-9])|20260904-0[12])/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
 assert.match(appHtml, /assets\/css\/20-library[.]css\?v=202608(?:19-(?:04|05|06)|26-0[1-9])/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [

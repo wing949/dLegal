@@ -7,6 +7,7 @@ const { assertProjectActive, projectMarkerIdForProject } = require("./deleted-pr
 const { loadRolePolicy, PERMISSIONS, hasPermission } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
 const { mirrorWorkItemMutation } = require("./project-data-split");
+const { getWorkItemCatalogEntry } = require("./work-item-catalog");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -132,9 +133,17 @@ function assignmentNote(previous, current) {
   return before ? `Bỏ phân công của ${before}.` : "Chưa phân công.";
 }
 
+function assertDirectAssignmentAllowed(stepId, itemKey) {
+  const catalogEntry = getWorkItemCatalogEntry(stepId, itemKey);
+  if (catalogEntry?.isAutoFromStep1 || catalogEntry?.isAutoFromStep6) {
+    fail("failed-precondition", "Đầu việc này được liên kết tự động từ bước nguồn và không thể phân công trực tiếp.");
+  }
+}
+
 async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFactory = () => nextId("evt") }) {
   if (!db?.runTransaction || !db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
   const normalized = normalizeInput(input);
+  assertDirectAssignmentAllowed(normalized.stepId, normalized.itemKey);
   const mayAssign = async transaction => (
     hasPermission(actor, PERMISSIONS.WORK_ITEM_ASSIGN) || hasProjectRolePermission({
       db,

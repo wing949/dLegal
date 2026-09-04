@@ -374,9 +374,9 @@ function setTrackerChartViewMode(mode) {
 // Prefer the shared project-overview catalog; keep the inline literal as a compatibility fallback for cached/embedded builds.
 const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
     1: [
-        { text: "IRC (Chấp thuận chủ trương đầu tư)", key: "irc" },
+        { text: "IRC (Giấy chứng nhận đăng ký đầu tư)/ Quyết định chấp thuận chủ trương đầu tư", key: "irc" },
         { text: "ERC (Giấy chứng nhận đăng ký doanh nghiệp)", key: "erc" },
-        { text: "Hợp đồng thuê đất", key: "land_contract" }
+        { text: "Giấy tờ hợp pháp về đất đai (Hợp đồng thuê đất/ Biên bản bàn giao đất trên thực địa/ Trích lục bản đồ địa chính/ Giấy CN QSDĐ)", key: "land_contract" }
     ],
     2: [
         {
@@ -415,8 +415,8 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         { text: "Quyết định chỉ định đơn vị tư vấn lập quy hoạch", key: "consultant_decision" },
         { text: "Báo cáo tổng hợp lấy ý kiến cộng đồng dân cư trong vùng quy hoạch xây dựng hoặc biên bản lấy ý kiến các DN lân cận", key: "consultation_report" },
         { text: "Chứng chỉ hành nghề chủ trì các bộ môn", key: "certificates" },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
-        { text: "Cơ sở dữ liệu GIS", key: "gis_database" }
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Cơ sở dữ liệu GIS (tùy địa phương)", key: "gis_database" }
     ],
     3: [
         {
@@ -429,14 +429,14 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         { text: "Bản vẽ thỏa thuận TMB và đấu nối HTKT", key: "infra_drawings" }
     ],
     4: [
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ bản vẽ Thiết kế cơ sở của dự án", key: "basic_design_drawings" },
         { text: "Các công việc khác thuộc trách nhiệm của Tư vấn độc lập", key: "consultant_tasks" }
     ],
     5: [
         { text: "Giấy Ủy quyền", key: "power_of_attorney" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         {
             text: "Tờ trình thẩm định Báo cáo nghiên cứu khả thi",
@@ -454,8 +454,8 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
                 }
             ]
         },
-        { text: "Bản vẽ thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_docs" },
-        { text: "Thuyết minh Thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_explanation" },
+        { text: "Bản vẽ thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)", key: "basic_design_docs" },
+        { text: "Thuyết minh thiết kế cơ sở (Kiến trúc, Kết cấu, MEP, Hạ tầng kỹ thuật)", key: "basic_design_explanation" },
         { text: "Thuyết minh báo cáo nghiên cứu khả thi", key: "feasibility_report" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế cơ sở",
@@ -471,10 +471,29 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         },
         { text: "Bản vẽ thiết kế cơ sở đã được thẩm tra", key: "basic_design_reviewed_drawings" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
+        { text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình (kế thừa từ Bước 6)", key: "project_approval", isAutoFromStep6: true },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "technical_infrastructure_connection_agreement" },
-        { text: "Dữ liệu BIM (Cấp II trở lên, nhóm B)", key: "bim_data" }
+        { text: "Dữ liệu BIM (áp dụng đối với công trình cấp II trở lên)", key: "bim_data" }
     ],
     6: [
+        {
+            text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình",
+            key: "project_approval",
+            templateRef: "Mẫu số 09, 10 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 09 - Quyết định phê duyệt dự án BCNCKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx"
+                },
+                {
+                    label: "Mẫu 10 - Quyết định phê duyệt dự án BCKTKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx"
+                }
+            ]
+        },
+        { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
+        { text: "Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án",
             key: "construction_review_report",
@@ -499,24 +518,6 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
                 }
             ]
         },
-        { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
-        { text: "Thuyết minh thiết kế đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
-        {
-            text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình",
-            key: "project_approval",
-            templateRef: "Mẫu số 09, 10 Phụ lục I",
-            legalRef: "Nghị định 217/2026/NĐ-CP",
-            templateFiles: [
-                {
-                    label: "Mẫu 09 - Quyết định phê duyệt dự án BCNCKT",
-                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx"
-                },
-                {
-                    label: "Mẫu 10 - Quyết định phê duyệt dự án BCKTKT",
-                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx"
-                }
-            ]
-        },
         {
             text: "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
             key: "drawing_approval",
@@ -537,8 +538,8 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
             templateRef: "Mẫu PC11",
             legalRef: "Nghị định 105/2025/NĐ-CP"
         },
-        { text: "Giấy tờ đất đai hợp pháp hoặc văn bản chủ trương đầu tư/xây dựng", key: "land_docs" },
-        { text: "Hồ sơ thiết kế kỹ thuật / thi công thể hiện chi tiết PCCC", key: "fire_design" }
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "land_docs", isAutoFromStep1: true },
+        { text: "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)", key: "fire_design" }
     ],
     8: [
         {
@@ -570,7 +571,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
                 }
             ]
         },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án",
@@ -604,7 +605,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         { text: "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
         {
-            text: "Thông báo khởi công gửi cơ quan thẩm quyền",
+            text: "Thông báo khởi công gửi cơ quan thẩm quyền (gửi trước ngày khởi công tối thiểu 03 ngày làm việc)",
             key: "start_notice",
             templateRef: "Phụ lục V",
             legalRef: "Nghị định 207/2026/NĐ-CP",
@@ -768,6 +769,9 @@ function buildProjectWorkflowItemsSnapshot(roadmapTemplate, workflowStepIds) {
             templateRef: String(item?.templateRef || '').trim(),
             templateFiles: Array.isArray(item?.templateFiles) ? item.templateFiles.map(file => ({ ...file })) : [],
             assetIds: Array.isArray(item?.assetIds) ? [...new Set(item.assetIds.map(String).filter(Boolean))] : [],
+            isAutoFromStep1: item?.isAutoFromStep1 === true,
+            isAutoFromStep6: item?.isAutoFromStep6 === true,
+            isConditionalPermit: item?.isConditionalPermit === true,
             active: item?.active !== false,
             order: Number.isInteger(item?.order) ? item.order : index + 1,
         })).filter(item => item.text && item.active !== false);
@@ -1743,6 +1747,29 @@ function openProjectEditModal(projId) {
                     </span>
                 </label>
                 <label class="project-edit-field">
+                    <span>Vị trí dự án</span>
+                    <select name="locationType">${renderProjectEditOptions([
+                        ['kcn', 'Khu công nghiệp'],
+                        ['ccn', 'Cụm công nghiệp'],
+                        ['outside', 'Ngoài KCN/CCN']
+                    ], project.locationType || (project.industrialPark ? 'kcn' : 'outside'))}</select>
+                </label>
+                <label class="project-edit-field">
+                    <span>Quy hoạch cấp trên</span>
+                    <select name="hasApprovedUpperPlan">${renderProjectEditOptions([
+                        ['yes', 'Đã có'],
+                        ['no', 'Chưa có']
+                    ], project.hasApprovedUpperPlan || 'yes')}</select>
+                </label>
+                <label class="project-edit-field">
+                    <span>Điều kiện giấy phép xây dựng</span>
+                    <select name="permitAssessment">${renderProjectEditOptions([
+                        ['auto', 'Cần rà soát'],
+                        ['required', 'Phải cấp GPXD'],
+                        ['exempt_confirmed', 'Đã xác nhận miễn GPXD']
+                    ], project.permitAssessment || (project.isPermitExempt ? 'exempt_confirmed' : 'auto'))}</select>
+                </label>
+                <label class="project-edit-field">
                     <span>Quy mô</span>
                     <input type="text" name="scaleDescription" value="${escapeHtml(formatSquareMetersInput(project.scaleDescription) || project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 15.000 m²">
                 </label>
@@ -1861,6 +1888,9 @@ async function saveProjectEditModal(projId) {
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
     const industrialPark = String(fields.get('industrialPark') || '').trim();
     const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
+    const locationType = String(fields.get('locationType') || (industrialPark ? 'kcn' : 'outside')).trim();
+    const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || 'yes').trim();
+    const permitAssessment = String(fields.get('permitAssessment') || 'auto').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
@@ -1915,7 +1945,11 @@ async function saveProjectEditModal(projId) {
             province,
             scale,
             constructionLevel,
-            location: industrialPark ? 'kcn' : 'non-kcn'
+            location: locationType,
+            locationType,
+            hasApprovedUpperPlan,
+            permitAssessment,
+            isPermitExempt: permitAssessment === 'exempt_confirmed'
         });
         if (industrialZoneId) project.industrialZoneId = industrialZoneId;
         else delete project.industrialZoneId;
@@ -3758,12 +3792,34 @@ function getProjectWorkItemId(projectId, stepId, itemKey, iterationId = null) {
     return `${String(projectId)}__s${Number(stepId)}__${customKey}`;
 }
 
+// Some workflow items inherit their completion/assignment state from an
+// earlier procedure.  Keep the source step in one helper so the legacy
+// fallback and the v2 catalog follow the same rules.
+function getProjectWorkItemInheritedStepId(item) {
+    if (item?.isAutoFromStep1) return 1;
+    if (item?.isAutoFromStep6) return 6;
+    return 0;
+}
+
+function isProjectWorkItemInherited(item) {
+    return getProjectWorkItemInheritedStepId(item) > 0;
+}
+
+function getProjectWorkItemStableIndex(project, stepId, itemIndex, iterationId = null) {
+    const numericIndex = Number(itemIndex);
+    if (!Number.isInteger(numericIndex)) return itemIndex;
+    const item = getStepDocuments(project, stepId, iterationId)[numericIndex];
+    return Number.isInteger(item?.sourceIndex) ? item.sourceIndex : numericIndex;
+}
+
 function getLegacyItemCompleted(project, stepId, itemIndex, item) {
-    if (item?.isCustom) return Boolean(project.checkedItems?.[stepId]?.includes(itemIndex));
+    const stableIndex = getProjectWorkItemStableIndex(project, stepId, itemIndex);
+    if (item?.isCustom) return Boolean(project.checkedItems?.[stepId]?.includes(stableIndex));
     if (project.completedSteps?.includes(stepId)) return true;
-    if (item?.isAutoFromStep1 && project.completedSteps?.includes(1)) return true;
+    const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+    if (inheritedStepId && project.completedSteps?.includes(inheritedStepId)) return true;
     if (stepId === 8 && item?.isConditionalPermit && project.appraisalType === 'cqcm') return true;
-    return Boolean(project.checkedItems?.[stepId]?.includes(itemIndex));
+    return Boolean(project.checkedItems?.[stepId]?.includes(stableIndex));
 }
 
 function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
@@ -3775,11 +3831,12 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
     if (cloudItem) {
         const normalizedCloudItem = normalizeProjectWorkItemAssignees(cloudItem);
         if (isExempt) return { ...normalizedCloudItem, status: PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE };
-        if (item.isAutoFromStep1) {
-            const stepOneItems = STEP_DOCUMENTS[1] || [];
-            const linkedComplete = stepOneItems.length > 0 && stepOneItems.every((sourceItem, sourceIndex) =>
+        const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+        if (inheritedStepId) {
+            const sourceItems = getStepDocuments(project, inheritedStepId);
+            const linkedComplete = sourceItems.length > 0 && sourceItems.every((sourceItem, sourceIndex) =>
                 isProjectWorkItemCompletionConfirmed(
-                    getProjectWorkItemRecord(project, 1, sourceIndex, sourceItem),
+                    getProjectWorkItemRecord(project, inheritedStepId, sourceIndex, sourceItem),
                     sourceItem
                 )
             );
@@ -3795,9 +3852,11 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
     const legacyAssigneeLabel = isAmendment
         ? ''
         : String(project.stepAssignees?.[stepId] || '').trim();
-    const autoLinkedComplete = !isAmendment && item.isAutoFromStep1 && (STEP_DOCUMENTS[1] || []).every((sourceItem, sourceIndex) =>
+    const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+    const inheritedItems = inheritedStepId ? getStepDocuments(project, inheritedStepId) : [];
+    const autoLinkedComplete = !isAmendment && inheritedStepId && inheritedItems.length > 0 && inheritedItems.every((sourceItem, sourceIndex) =>
         isProjectWorkItemCompletionConfirmed(
-            getProjectWorkItemRecord(project, 1, sourceIndex, sourceItem),
+            getProjectWorkItemRecord(project, inheritedStepId, sourceIndex, sourceItem),
             sourceItem
         )
     );
@@ -3827,7 +3886,7 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         latestResultSubject: '',
         stateRevision: 0,
         isLegacyFallback: true,
-        isAutoLinked: Boolean(item.isAutoFromStep1)
+        isAutoLinked: Boolean(inheritedStepId)
     };
 }
 
@@ -3844,7 +3903,7 @@ function getProjectWorkItemStatusMeta(status) {
 }
 
 function getProjectWorkItemCompletionRequirement(item, record = null) {
-    if (item?.isAutoFromStep1) return 'linked_source';
+    if (isProjectWorkItemInherited(item)) return 'linked_source';
     const policyKey = `${Number(record?.stepId || 0)}:${String(record?.itemKey || '')}`;
     return item?.completionRequirement === 'final_result' || PROJECT_WORK_ITEMS_REQUIRING_FINAL_RESULT.has(policyKey)
         ? 'final_result'
@@ -3876,7 +3935,7 @@ function getProjectWorkItemCurrentResult(record) {
 
 function isProjectWorkItemCompletionConfirmed(record, item) {
     if (record?.status !== PROJECT_WORK_ITEM_STATUS.COMPLETED) return false;
-    if (isProjectWorkItemLegacyCompletion(record) || item?.isAutoFromStep1) return true;
+    if (isProjectWorkItemLegacyCompletion(record) || isProjectWorkItemInherited(item)) return true;
     return getProjectWorkItemCompletionRequirement(item, record) !== 'final_result' || Boolean(getProjectWorkItemCurrentResult(record));
 }
 
@@ -3986,7 +4045,7 @@ function getDerivedProjectStepActual(projectOrId, stepId) {
         ? projectOrId
         : projects.find(candidate => String(candidate.id) === String(projectOrId));
     const normalizedStepId = Number(stepId);
-    const items = STEP_DOCUMENTS[normalizedStepId] || [];
+    const items = getStepDocuments(project, normalizedStepId);
     if (!project || !items.length) {
         return { stepId: normalizedStepId, isComplete: false, actualFinish: '', completedAt: '', source: 'legacy' };
     }
@@ -4000,7 +4059,7 @@ function getDerivedProjectStepActual(projectOrId, stepId) {
 
     records.forEach(({ item, record }) => {
         const revisionNo = Number(record.latestRevision?.revisionNo ?? record.latestRevision ?? 0);
-        const recordDate = !item.isAutoFromStep1 && revisionNo > 0
+        const recordDate = !isProjectWorkItemInherited(item) && revisionNo > 0
             ? normalizeProjectWorkflowTimestamp(
                 getProjectWorkItemCompletionRequirement(item, record) === 'final_result'
                     ? record.latestResultAt
@@ -4008,9 +4067,10 @@ function getDerivedProjectStepActual(projectOrId, stepId) {
             )
             : null;
         if (recordDate) completionDates.push(recordDate);
-        if (item.isAutoFromStep1) {
-            (STEP_DOCUMENTS[1] || []).forEach((sourceItem, sourceIndex) => {
-                const sourceRecord = getProjectWorkItemRecord(project, 1, sourceIndex, sourceItem);
+        const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+        if (inheritedStepId) {
+            getStepDocuments(project, inheritedStepId).forEach((sourceItem, sourceIndex) => {
+                const sourceRecord = getProjectWorkItemRecord(project, inheritedStepId, sourceIndex, sourceItem);
                 const sourceRevisionNo = Number(sourceRecord.latestRevision?.revisionNo ?? sourceRecord.latestRevision ?? 0);
                 const sourceDate = sourceRevisionNo > 0
                     ? normalizeProjectWorkflowTimestamp(sourceRecord.completedAt || sourceRecord.updatedAt)
@@ -4089,7 +4149,7 @@ function getStepAssignmentSummary(project, stepId) {
     const items = getStepDocuments(project, stepId);
     const assignableItems = items
         .map((item, itemIndex) => ({ item, itemIndex }))
-        .filter(({ item, itemIndex }) => !item.isAutoFromStep1 && !isItemNotApplicable(project, stepId, itemIndex, item));
+        .filter(({ item, itemIndex }) => !isProjectWorkItemInherited(item) && !isItemNotApplicable(project, stepId, itemIndex, item));
     const assigned = assignableItems.reduce((count, { item, itemIndex }) => {
         const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
         return count + (hasProjectWorkItemAssignees(record) ? 1 : 0);
@@ -4116,14 +4176,18 @@ function remapProjectStepComments(project, stepId, previousItems, iterationId = 
 
     const commentsByItem = new Map();
     previousItems.forEach((item, itemIndex) => {
-        const comment = currentComments[itemIndex];
+        const stableIndex = Number.isInteger(item?.sourceIndex) ? item.sourceIndex : itemIndex;
+        const comment = currentComments[stableIndex] ?? currentComments[itemIndex];
         if (comment !== undefined) commentsByItem.set(getProjectStepItemIdentity(item, itemIndex), comment);
     });
 
     const nextComments = {};
     getStepDocuments(project, stepId, iterationId).forEach((item, itemIndex) => {
         const comment = commentsByItem.get(getProjectStepItemIdentity(item, itemIndex));
-        if (comment !== undefined) nextComments[itemIndex] = comment;
+        if (comment !== undefined) {
+            const stableIndex = Number.isInteger(item?.sourceIndex) ? item.sourceIndex : itemIndex;
+            nextComments[stableIndex] = comment;
+        }
     });
 
     if (!project.itemComments) project.itemComments = {};
@@ -4139,14 +4203,19 @@ function remapProjectStepLegacyCompletedItems(project, stepId, previousItems, it
         : [];
     if (!checkedIndices.length) return;
     const completedIdentities = new Set(checkedIndices
-        .map(index => previousItems[Number(index)])
+        .map(index => {
+            const numericIndex = Number(index);
+            return previousItems.find((item, visibleIndex) => (
+                (Number.isInteger(item?.sourceIndex) ? item.sourceIndex : visibleIndex) === numericIndex
+            )) || previousItems[numericIndex];
+        })
         .filter(Boolean)
         .map((item, index) => getProjectStepItemIdentity(item, index))
     );
     const nextCheckedIndices = [];
     getStepDocuments(project, stepId, activeIteration).forEach((item, itemIndex) => {
         if (completedIdentities.has(getProjectStepItemIdentity(item, itemIndex))) {
-            nextCheckedIndices.push(itemIndex);
+            nextCheckedIndices.push(Number.isInteger(item?.sourceIndex) ? item.sourceIndex : itemIndex);
         }
     });
     if (!project.checkedItems || typeof project.checkedItems !== 'object') project.checkedItems = {};
@@ -4156,7 +4225,8 @@ function remapProjectStepLegacyCompletedItems(project, stepId, previousItems, it
 
 function getChecklistComment(project, stepId, itemIndex, iterationId = null) {
     const comments = getIterationScopedProjectValue(project, 'itemComments', stepId, iterationId);
-    const value = comments?.[itemIndex];
+    const stableIndex = getProjectWorkItemStableIndex(project, stepId, itemIndex, iterationId);
+    const value = comments?.[stableIndex] ?? comments?.[itemIndex];
     if (!value) return null;
     if (typeof value === 'string') {
         return { text: value, done: false };
@@ -4462,7 +4532,7 @@ function hasProjectAssignmentGap(project) {
     return getProjectWorkflowStepIds(project).some(stepId => {
         const items = getStepDocuments(project, stepId);
         return items.some((item, index) => {
-            if (item.isAutoFromStep1 || isItemNotApplicable(project, stepId, index, item)) return false;
+            if (isProjectWorkItemInherited(item) || isItemNotApplicable(project, stepId, index, item)) return false;
             return !hasProjectWorkItemAssignees(getProjectWorkItemRecord(project, stepId, index, item));
         });
     });
@@ -5911,6 +5981,9 @@ async function saveCompletedProjectEditDrawer(projId) {
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
     const industrialPark = String(fields.get('industrialPark') || '').trim();
     const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
+    const locationType = String(fields.get('locationType') || (industrialPark ? 'kcn' : 'outside')).trim();
+    const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || 'yes').trim();
+    const permitAssessment = String(fields.get('permitAssessment') || 'auto').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
@@ -5963,7 +6036,11 @@ async function saveCompletedProjectEditDrawer(projId) {
             province,
             scale,
             constructionLevel,
-            location: industrialPark ? 'kcn' : 'non-kcn'
+            location: locationType,
+            locationType,
+            hasApprovedUpperPlan,
+            permitAssessment,
+            isPermitExempt: permitAssessment === 'exempt_confirmed'
         });
         if (industrialZoneId) project.industrialZoneId = industrialZoneId;
         else delete project.industrialZoneId;
@@ -6062,6 +6139,29 @@ function renderCompletedProjectDetailContent(project) {
                                 placeholder="${industrialParkPlaceholder}">
                             <span class="industrial-zone-menu" id="completedProjectEditIndustrialZoneResults" role="listbox" hidden></span>
                         </span>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Vị trí dự án</span>
+                        <select name="locationType">${renderProjectEditOptions([
+                            ['kcn', 'Khu công nghiệp'],
+                            ['ccn', 'Cụm công nghiệp'],
+                            ['outside', 'Ngoài KCN/CCN']
+                        ], project.locationType || (project.industrialPark ? 'kcn' : 'outside'))}</select>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Quy hoạch cấp trên</span>
+                        <select name="hasApprovedUpperPlan">${renderProjectEditOptions([
+                            ['yes', 'Đã có'],
+                            ['no', 'Chưa có']
+                        ], project.hasApprovedUpperPlan || 'yes')}</select>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Điều kiện giấy phép xây dựng</span>
+                        <select name="permitAssessment">${renderProjectEditOptions([
+                            ['auto', 'Cần rà soát'],
+                            ['required', 'Phải cấp GPXD'],
+                            ['exempt_confirmed', 'Đã xác nhận miễn GPXD']
+                        ], project.permitAssessment || (project.isPermitExempt ? 'exempt_confirmed' : 'auto'))}</select>
                     </label>
                     <label class="project-edit-field">
                         <span>Quy mô</span>
@@ -8193,11 +8293,18 @@ function getStepDocuments(project, stepId, iterationId = null) {
     const rawBaseItems = Array.isArray(configuredItems)
         ? configuredItems
         : (STEP_DOCUMENTS[numStepId] || STEP_DOCUMENTS[stepId] || []);
-    const baseItems = rawBaseItems.map((item, idx) => ({
+    let baseItems = rawBaseItems.map((item, idx) => ({
         ...item,
         isBase: true,
         key: item.key || `base_${numStepId}_${idx}`
     }));
+    // Resolve context-sensitive labels and applicability at read time.  The
+    // stored project snapshot remains backward compatible while the same
+    // policy is shared by Admin and Tracker.
+    const requirementsResolver = window.DLegalProjectRequirements?.resolveWorkflowItems;
+    if (typeof requirementsResolver === 'function') {
+        baseItems = requirementsResolver(numStepId, baseItems, project);
+    }
     const scopedCustomItems = getIterationScopedProjectValue(project, 'customStepItems', numStepId, iterationId);
     const customItems = Array.isArray(scopedCustomItems)
         ? scopedCustomItems
@@ -8481,8 +8588,9 @@ function getProjectWorkItemAssigneeLabel(record) {
 }
 
 function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, record) {
-    if (item.isAutoFromStep1) {
-        return '<span class="pwi-assignee pwi-assignee--linked" title="Tự động đồng bộ theo người phụ trách của Bước 1"><i class="fa-solid fa-link" aria-hidden="true"></i></span>';
+    if (isProjectWorkItemInherited(item)) {
+        const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+        return `<span class="pwi-assignee pwi-assignee--linked" title="Tự động đồng bộ theo người phụ trách của Bước ${inheritedStepId}"><i class="fa-solid fa-link" aria-hidden="true"></i></span>`;
     }
 
     const assigneeNames = getProjectWorkItemAssigneeNames(record);
@@ -8561,7 +8669,7 @@ function getProjectWorkItemRevisionLabel(record) {
 
 function renderProjectWorkItemActionControl(project, step, item, itemIndex, record) {
     let standardAction = '';
-    if (!item.isAutoFromStep1 && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE && canUpdateProjectWorkItem(record, item)) {
+    if (!isProjectWorkItemInherited(item) && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE && canUpdateProjectWorkItem(record, item)) {
         const revisionLabel = getProjectWorkItemRevisionLabel(record);
         const checkInLabel = getProjectWorkItemCheckInLabel(revisionLabel);
         const quickAllowed = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
@@ -8608,7 +8716,7 @@ function renderProjectWorkItemActionControl(project, step, item, itemIndex, reco
             </div>
         `;
     }
-    if (item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
+    if (isProjectWorkItemInherited(item) || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
         return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
     }
     if (!canUpdateProjectWorkItem(record, item)) {
@@ -8739,7 +8847,7 @@ function getProjectWorkItemDeadlineMeta(project, stepId, item, record, includeDr
     const planningProject = includeDraft ? getPlanningView(project) : project;
     const procedureStart = parseDateInput(planningProject.startDates?.[stepId]);
     const procedureDeadline = parseDateInput(planningProject.deadlines?.[stepId]);
-    const modeLabel = item.isAutoFromStep1
+    const modeLabel = isProjectWorkItemInherited(item)
         ? projectWorkflowText('schedule.fromSourceWorkItem', 'Theo đầu việc nguồn')
         : projectWorkflowText('schedule.withinProcedureWindow', 'Trong khung thủ tục');
     const conflict = Boolean(
@@ -8829,7 +8937,7 @@ function renderProjectWorkItemDeadlineDisplay(project, step, item, record, extra
 function renderProjectWorkItemDeadlineEditor(project, step, item, itemIndex, record) {
     const meta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, true);
     const target = meta.target;
-    const locked = item.isAutoFromStep1
+    const locked = isProjectWorkItemInherited(item)
         || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
         || isProjectWorkItemCompletionConfirmed(record, item)
         || !canManageProjectSchedule(project.id);
@@ -8901,10 +9009,11 @@ function renderComplianceStepChecklist(project, step, state) {
         const comment = getChecklistComment(project, step.id, idx);
         const statusMeta = getProjectWorkItemDisplayStatus(record, item);
         const revisionCycle = getProjectWorkItemRevisionCycle(record);
-        const isLocked = item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
+        const isLocked = isProjectWorkItemInherited(item) || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
         const canComment = getProjectWorkflowAccessState().canEdit === true;
-        const note = item.isAutoFromStep1
-            ? '<span class="checklist-note-inline">Tự động liên kết từ Bước 1</span>'
+        const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+        const note = inheritedStepId
+            ? `<span class="checklist-note-inline">Tự động liên kết từ Bước ${inheritedStepId}</span>`
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
                 ? '<span class="checklist-note-inline">Miễn cấp phép theo lựa chọn thẩm định</span>'
                 : '';
@@ -8991,10 +9100,11 @@ function renderComplianceStepChecklist(project, step, state) {
         const comment = getChecklistComment(project, step.id, idx);
         const statusMeta = getProjectWorkItemDisplayStatus(record, item);
         const revisionCycle = getProjectWorkItemRevisionCycle(record);
-        const isLocked = item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
+        const isLocked = isProjectWorkItemInherited(item) || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
         const canComment = canManageProjectResults(project.id);
-        const note = item.isAutoFromStep1
-            ? '<span class="checklist-note-inline">Tự động liên kết từ Bước 1</span>'
+        const inheritedStepId = getProjectWorkItemInheritedStepId(item);
+        const note = inheritedStepId
+            ? `<span class="checklist-note-inline">Tự động liên kết từ Bước ${inheritedStepId}</span>`
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
                 ? '<span class="checklist-note-inline">Miễn cấp phép theo lựa chọn thẩm định</span>'
                 : '';
@@ -11139,7 +11249,7 @@ function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
     const isDeadlineMode = Boolean(projectWorkflowState.isDeadlineMode && projectWorkflowState.deadlineModeStepId === Number(stepId));
     if (!isStepAdjusting && !isDeadlineMode) return;
     const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
-    if (item.isAutoFromStep1 || isProjectWorkItemCompletionConfirmed(record, item)) return;
+    if (isProjectWorkItemInherited(item) || isProjectWorkItemCompletionConfirmed(record, item)) return;
     let parsedDeadline = parseDateInput(value);
     const isDrawerOpen = projectWorkflowState.drawer.open
         && projectWorkflowState.drawer.projectId === String(projId);
@@ -12425,7 +12535,7 @@ function renderWorkItemSelectionList(project, stepId, activeItemIndex) {
     const items = getStepDocuments(project, Number(stepId));
     if (!items || !items.length) return '<p class="pwi-assignee-empty">Không có đầu việc trong thủ tục này.</p>';
     return items.map((item, index) => {
-        if (item.isAutoFromStep1) return '';
+        if (isProjectWorkItemInherited(item)) return '';
         const isChecked = Number(index) === Number(activeItemIndex);
         return `
             <label class="pwi-assignee-item-option">
@@ -12476,7 +12586,7 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
         await ensureProjectAssignableMembers();
     }
     const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
-    if (!target || target.item.isAutoFromStep1) return;
+    if (!target || isProjectWorkItemInherited(target.item)) return;
     closeProjectWorkItemAssigneeDialog();
     const backdrop = document.createElement('div');
     backdrop.className = 'pwi-assignee-dialog-backdrop';
@@ -12614,7 +12724,7 @@ async function assignProjectWorkItem(
         return;
     }
     const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
-    if (!target || target.item.isAutoFromStep1) {
+    if (!target || isProjectWorkItemInherited(target.item)) {
         refreshProjectWorkflowView(String(projectId));
         return { ok: false, reason: 'invalid-target', message: 'Đầu việc không hợp lệ để phân công.' };
     }
@@ -13856,7 +13966,7 @@ function renderProjectWorkItemAudit(events, limit = 0) {
 }
 
 function canUpdateProjectWorkItem(record, item) {
-    if (!hasProjectWorkItemAssignees(record) || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
+    if (!hasProjectWorkItemAssignees(record) || isProjectWorkItemInherited(item) || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
     const project = projects.find(candidate => String(candidate.id) === String(record?.projectId || ''));
     if (isProjectArchived(project)) return false;
     const access = getProjectWorkflowAccessState();
@@ -14023,7 +14133,7 @@ function renderProjectWorkItemScheduleSummary(target, record) {
     const meta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, true);
     const schedule = meta.target;
     const canEditSchedule = canManageProjectSchedule(target.project.id)
-        && !target.item.isAutoFromStep1
+        && !isProjectWorkItemInherited(target.item)
         && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
         && !isProjectWorkItemCompletionConfirmed(record, target.item);
     const isEditingSchedule = canEditSchedule
@@ -14102,14 +14212,15 @@ function renderProjectWorkItemOverview(target, record, history) {
     const legacyWarning = record.isLegacyFallback || record.schemaVersion === 0
         ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.legacyData', 'Dữ liệu lịch sử'))}</strong><span>${record.legacyAssigneeLabel ? escapeHtml(projectWorkflowText('projectWorkflow.drawer.legacyAssignee', `Tên phụ trách cũ “${record.legacyAssigneeLabel}” chưa được ánh xạ sang tài khoản.`, { assignee: record.legacyAssigneeLabel })) : escapeHtml(projectWorkflowText('projectWorkflow.drawer.legacyNoRecord', 'Đầu việc này chưa có bản ghi nghiệp vụ mới.'))}</span></div>`
         : '';
-    const autoNotice = target.item.isAutoFromStep1
-        ? `<div class="pwi-inline-notice"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.linkedWorkItem', 'Đầu việc liên kết'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.linkedWorkItemDescription', 'Trạng thái được đồng bộ từ hồ sơ pháp lý tại Bước 1; không giao việc hoặc check-in trùng ở đây.'))}</span></div>`
+    const inheritedStepId = getProjectWorkItemInheritedStepId(target.item);
+    const autoNotice = inheritedStepId
+        ? `<div class="pwi-inline-notice"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.linkedWorkItem', 'Đầu việc liên kết'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.linkedWorkItemDescription', `Trạng thái được đồng bộ từ Bước ${inheritedStepId}; không giao việc hoặc check-in trùng ở đây.`))}</span></div>`
         : '';
     const currentResult = getProjectWorkItemCurrentResult(record);
     const completionAssessment = currentResult
         ? projectWorkflowText('projectWorkflow.drawer.assessmentConfirmed', `Đã xác nhận bằng kết quả ${getProjectWorkItemRevisionTableLabel(revisionCycle)}`, { revision: getProjectWorkItemRevisionTableLabel(revisionCycle) })
-        : target.item.isAutoFromStep1 && record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED
-            ? projectWorkflowText('projectWorkflow.drawer.assessmentCompletedFromStep1', 'Đã hoàn thành từ Bước 1')
+        : inheritedStepId && record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED
+            ? `Đã hoàn thành từ Bước ${inheritedStepId}`
             : revisionCycle.isLegacyComplete
                 ? projectWorkflowText('projectWorkflow.drawer.assessmentLegacyComplete', 'Hoàn thành dữ liệu cũ')
                 : record.status === PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT
@@ -14222,7 +14333,7 @@ window.addProjectWorkItemCheckInSharePointLink = addProjectWorkItemCheckInShareP
 window.removeProjectWorkItemCheckInSharePointLink = removeProjectWorkItemCheckInSharePointLink;
 
 function renderProjectWorkItemActionForms(target, record) {
-    if (target.item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return '';
+    if (isProjectWorkItemInherited(target.item) || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return '';
     if (!hasProjectWorkItemAssignees(record)) {
         return canManageProjectWorkItems()
             ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.cannotUpdate', 'Chưa thể cập nhật'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.assignBeforeUpdate', 'Hãy giao đầu việc cho ít nhất một thành viên trước khi check-in hoặc tải hồ sơ.'))}</span></div>`
@@ -15682,10 +15793,11 @@ async function createNewProject() {
     const industrialZoneId = String(document.getElementById('newProjIndustrialPark')?.dataset.industrialZoneId || '').trim();
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
     const constructionGroup = 'industrial';
+    const locationType = document.getElementById('newProjLocationType')?.value || (industrialPark ? 'kcn' : 'outside');
     const planningRoute = 'auto';
-    const permitAssessment = 'auto';
-    const hasApprovedUpperPlan = 'yes';
-    const singleInvestor = 'yes';
+    const permitAssessment = document.getElementById('newProjPermitAssessment')?.value || 'auto';
+    const hasApprovedUpperPlan = document.getElementById('newProjHasApprovedUpperPlan')?.value || 'yes';
+    const singleInvestor = document.getElementById('newProjSingleInvestor')?.value || 'yes';
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
     const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
@@ -15726,7 +15838,13 @@ async function createNewProject() {
         planningRoute,
         permitAssessment,
         hasApprovedUpperPlan,
-        singleInvestor
+        singleInvestor,
+        locationType,
+        location: locationType,
+        industrialPark,
+        industrialZoneId,
+        constructionLevel,
+        isPermitExempt: permitAssessment === 'exempt_confirmed'
     });
     if (!workflowRequirements) {
         alert('Bộ suy luận thủ tục chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
@@ -15769,13 +15887,15 @@ async function createNewProject() {
         ...(industrialZoneId ? { industrialZoneId } : {}),
         scaleDescription: scaleDescription,
         province: province,
-        location: industrialPark ? 'kcn' : 'non-kcn',
+        location: workflowRequirements.input.locationType || locationType,
+        locationType: workflowRequirements.input.locationType || locationType,
         scale: scale,
         constructionLevel: constructionLevel,
         landAreaHa: workflowRequirements.input.landAreaHa,
         constructionGroup: workflowRequirements.input.constructionGroup,
         planningRoute: workflowRequirements.input.planningRoute,
         permitAssessment: workflowRequirements.input.permitAssessment,
+        isPermitExempt: workflowRequirements.input.isPermitExempt === true,
         hasApprovedUpperPlan: workflowRequirements.input.hasApprovedUpperPlan,
         singleInvestor: workflowRequirements.input.singleInvestor,
         workflowRequirementProfile: workflowRequirements,
@@ -15940,6 +16060,12 @@ async function createNewProject() {
     if (renderingInput) renderingInput.value = '';
     const provinceSelect = document.getElementById('newProjProvince');
     if (provinceSelect) provinceSelect.value = '';
+    const locationTypeSelect = document.getElementById('newProjLocationType');
+    if (locationTypeSelect) locationTypeSelect.value = 'kcn';
+    const upperPlanSelect = document.getElementById('newProjHasApprovedUpperPlan');
+    if (upperPlanSelect) upperPlanSelect.value = 'yes';
+    const permitAssessmentSelect = document.getElementById('newProjPermitAssessment');
+    if (permitAssessmentSelect) permitAssessmentSelect.value = 'auto';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
     if (isCreatingCompletedProject) {
@@ -16094,11 +16220,12 @@ function setChecklistCommentValue(project, stepId, itemIndex, comment, iteration
         iterationId,
         {}
     );
+    const stableIndex = getProjectWorkItemStableIndex(project, stepId, itemIndex, iterationId);
     if (comment) {
-        comments[itemIndex] = cloneChecklistComment(comment);
+        comments[stableIndex] = cloneChecklistComment(comment);
         return;
     }
-    delete comments[itemIndex];
+    delete comments[stableIndex];
     if (Object.keys(comments).length === 0) {
         delete project.itemComments[stateKey];
     }

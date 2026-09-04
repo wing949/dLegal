@@ -967,10 +967,39 @@
         }));
     }
 
+    // Existing roadmap settings can contain the pre-2026 labels.  Normalize
+    // only known legacy titles by stable key; intentionally customized Owner
+    // titles remain untouched.
+    function canonicalizeStoredRoadmapWorkItem(node, item) {
+        const stepNumber = roadmapNodeStepNumber(node);
+        const key = String(item?.key || '').trim();
+        const source = window.DLEGAL_PROJECT_WORKFLOW_STEPS?.[stepNumber];
+        const canonical = Array.isArray(source) ? source.find(entry => String(entry?.key || '') === key) : null;
+        if (!canonical) return item;
+        const currentTitle = String(item?.title || '').trim();
+        const legacyTitles = new Set([
+            'IRC (Chấp thuận chủ trương đầu tư)',
+            'Hợp đồng thuê đất',
+            'Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)',
+            'Bản vẽ thiết kế cơ sở',
+            'Thuyết minh Thiết kế cơ sở',
+            'Thuyết minh thiết kế đã được thẩm tra',
+            'Giấy tờ đất đai / chủ trương đầu tư',
+            'Hồ sơ thiết kế thi công thể hiện chi tiết PCCC',
+            'Hồ sơ thiết kế kỹ thuật hoặc thiết kế bản vẽ thi công thể hiện các nội dung về PCCC',
+            'Cơ sở dữ liệu GIS',
+            'Thông báo khởi công gửi cơ quan thẩm quyền',
+        ]);
+        if (!currentTitle || legacyTitles.has(currentTitle)) {
+            return { ...item, title: String(canonical.text || '').trim() };
+        }
+        return item;
+    }
+
     function roadmapWorkItemsForNode(node) {
         const stored = Array.isArray(node?.workItems) ? node.workItems : [];
         return stored.length && stored.every(item => String(item?.key || '').trim())
-            ? stored
+            ? stored.map(item => canonicalizeStoredRoadmapWorkItem(node, item))
             : defaultRoadmapWorkItems(node);
     }
 

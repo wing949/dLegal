@@ -13,6 +13,7 @@ const {
 } = require("./deleted-projects");
 const { hasProjectRolePermission } = require("./governance");
 const { mirrorWorkItemMutation } = require("./project-data-split");
+const { getWorkItemCatalogEntry } = require("./work-item-catalog");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -172,6 +173,13 @@ async function assertMayCheckIn({ db, actor, workItem, transaction = null }) {
   };
 }
 
+function assertDirectLifecycleAllowed(workItem) {
+  const catalogEntry = getWorkItemCatalogEntry(workItem?.stepId, workItem?.itemKey);
+  if (catalogEntry?.isAutoFromStep1 || catalogEntry?.isAutoFromStep6 || workItem?.isAutoLinked === true) {
+    fail("failed-precondition", "Đầu việc này được liên kết tự động từ bước nguồn và không thể check-in trực tiếp.");
+  }
+}
+
 function workItemRequiresFinalResult(workItem) {
   const itemKey = String(workItem?.itemKey || "").replace(/__amendment_[1-9]\d*$/, "");
   return (Number(workItem?.stepId) === 2 && itemKey === "submission") ||
@@ -224,6 +232,7 @@ async function checkInWorkItem({
   const preliminarySnapshot = await workItemRef.get();
   if (!preliminarySnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
   const preliminary = { id: preliminarySnapshot.id, ...(preliminarySnapshot.data() || {}) };
+  assertDirectLifecycleAllowed(preliminary);
   const preliminaryActor = await assertMayCheckIn({ db, actor, workItem: preliminary });
   assertCheckInState(preliminary, normalized);
   const expectedMarkerId = projectMarkerIdForProject(preliminary.projectId);
@@ -267,6 +276,7 @@ async function checkInWorkItem({
       const existingRevision = await transaction.get(revisionRef);
       if (existingRevision.exists) fail("already-exists", "Mã revision đã tồn tại.");
       const current = { id: currentSnapshot.id, ...(currentSnapshot.data() || {}) };
+      assertDirectLifecycleAllowed(current);
       const currentActor = await assertMayCheckIn({ db, actor, workItem: current, transaction });
       assertCheckInState(current, normalized);
       if (String(current.projectId || "") !== String(preliminary.projectId || "")) {
@@ -388,6 +398,7 @@ async function mutateWorkItemLifecycle({ db, actor, input, now = new Date(), eve
     const snapshot = await transaction.get(workItemRef);
     if (!snapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
     const current = { id: snapshot.id, ...(snapshot.data() || {}) };
+    assertDirectLifecycleAllowed(current);
     const currentActor = await assertMayCheckIn({ db, actor, workItem: current, transaction });
     const expectedMarkerId = projectMarkerIdForProject(current.projectId);
     if (String(current.projectMarkerId || "") !== expectedMarkerId) {
