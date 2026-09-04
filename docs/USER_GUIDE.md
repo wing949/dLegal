@@ -260,8 +260,6 @@
 
 </div>
 
-<div class="page-break"></div>
-
 <div class="guide-section-block">
 
 ### 11. Xuất Báo cáo Tiến độ Đa ngôn ngữ (Việt - Anh - Trung)
@@ -269,6 +267,12 @@
 
 * **Báo cáo chuẩn mực chỉ với một cú nhấp chuột**: Xuất toàn bộ bức tranh tiến độ của dự án, tình trạng từng thủ tục, danh sách đầu việc và ảnh chụp biểu đồ Gantt thành các định dạng tài liệu văn phòng chuyên nghiệp: PDF in ấn và bảng tính Excel.
 * **Hỗ trợ Tam ngữ (Tiếng Việt - Tiếng Anh - Tiếng Trung)**: Hệ thống tự động chuyển ngữ các tiêu đề cột, tên thủ tục và trạng thái thực hiện theo ngôn ngữ lựa chọn. Phục vụ đắc lực cho công tác báo cáo định kỳ tuần/tháng với các Chủ đầu tư FDI đến từ Đài Loan, Trung Quốc, Singapore, Hàn Quốc, Nhật Bản và Âu Mỹ.
+
+</div>
+
+<div class="page-break"></div>
+
+<div class="guide-section-block">
 
 #### Bảng Đối chiếu Thuật ngữ Pháp lý Tam ngữ Chuẩn mực (Việt - Anh - Trung)
 
