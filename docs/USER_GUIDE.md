@@ -4,7 +4,7 @@
 > *Tài liệu Hướng dẫn Toàn diện dành cho Kỹ sư Dự án, Quản lý Pháp lý & Ban Điều hành*
 
 <div class="guide-cover-box">
-  <div style="border-bottom: 1.5px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 8px;"><span style="font-weight: 800; color: #1e3a8a; font-size: 10pt; letter-spacing: 0.5px;">DLEGAL ENTERPRISE PLATFORM</span></div>
+  <div style="border-bottom: 1.5px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 8px;"><span style="font-weight: 700; color: #1e3a8a; font-size: 10pt; letter-spacing: 0.5px;">DLEGAL ENTERPRISE PLATFORM</span></div>
   <p style="margin-bottom: 4px;"><strong>Hệ thống DLegal</strong> là giải pháp chuyển đổi số trong quản lý tiến độ và số hóa tri thức pháp lý đầu tư xây dựng, được phát triển phục vụ trực tiếp công tác điều hành các dự án công nghiệp có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam. Nền tảng hợp nhất quản lý đường găng tiến độ, kiểm soát hồ sơ pháp lý, các văn bản pháp lý, dữ liệu nội bộ vào một không gian làm việc số thống nhất.</p>
 </div>
 

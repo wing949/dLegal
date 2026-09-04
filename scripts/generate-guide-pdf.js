@@ -292,7 +292,7 @@ async function generateAllPdfs() {
         }
         h1.guide-h1 {
             font-size: 18pt;
-            font-weight: 800;
+            font-weight: 700;
             color: #0f172a;
             border-bottom: 2px solid #1e3a8a;
             padding-bottom: 8px;
