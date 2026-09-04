@@ -20,12 +20,9 @@ Tài liệu này cung cấp cái nhìn trực quan và súc tích về toàn b�
   - [3. Biểu đồ Gantt Tiến độ & So sánh Baseline / Revision](#3-biểu-đồ-gantt-tiến-độ--so-sánh-baseline--revision)
   - [4. Quản lý Kết quả Pháp lý & Nghiệm thu](#4-quản-lý-kết-quả-pháp-lý--nghiệm-thu)
   - [5. Quản lý Đầu việc & Check-in Tiến độ](#5-quản-lý-đầu-việc--check-in-tiến-độ)
-  - [6. Tùy chỉnh Lộ trình Thủ tục Dự án](#6-tùy-chỉnh-lộ-trình-thủ-tục-dự-án)
-  - [7. Phân hệ Cây Quy trình Đầu tư 4 Cấp](#7-phân-hệ-cây-quy-trình-đầu-tư-4-cấp)
-  - [8. Tra cứu Sơ đồ Pháp lý: Flowchart & Mindmap Tương tác](#8-tra-cứu-sơ-đồ-pháp-lý-flowchart--mindmap-tương-tác)
-  - [9. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX](#9-thư-viện-văn-bản-pháp-luật--trình-đọc-biểu-mẫu-docx)
-  - [10. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN](#10-dữ-liệu-nội-bộ-danh-bạ-đối-tác--danh-mục-kcnccn)
-  - [11. Trợ lý AI Copilot & Trải nghiệm Di động (Mobile)](#11-trợ-lý-ai-copilot--trải-nghiệm-di-động-mobile)
+  - [6. Tra cứu Sơ đồ Pháp lý: Flowchart & Mindmap Tương tác](#6-tra-cứu-sơ-đồ-pháp-lý-flowchart--mindmap-tương-tác)
+  - [7. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX](#7-thư-viện-văn-bản-pháp-luật--trình-đọc-biểu-mẫu-docx)
+  - [8. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN](#8-dữ-liệu-nội-bộ-danh-bạ-đối-tác--danh-mục-kcnccn)
 - [PHẦN II: TỔNG QUAN CHỨC NĂNG QUẢN TRỊ (ADMIN GUIDE)](#phần-ii-tổng-quan-chức-năng-quản-trị-admin-guide)
   - [1. Cổng Đăng nhập & Xác thực An toàn](#1-cổng-đăng-nhập--xác-thực-an-toàn)
   - [2. Quản lý Người dùng & Nhân sự](#2-quản-lý-người-dùng--nhân-sự)
@@ -72,41 +69,26 @@ Tài liệu này cung cấp cái nhìn trực quan và súc tích về toàn b�
 ![Hộp thoại Check-in Tiến độ và Tải lên Minh chứng Biên nhận](guide-images/user-10-work-item-checkin-modal.png)
 * **Check-in kèm Minh chứng hiện trường**: Cập nhật tỷ lệ hoàn thành (0% ➔ 100%), ghi lại nhật ký làm việc với chuyên viên thụ lý và tải lên file scan Giấy tiếp nhận hồ sơ & hẹn trả kết quả để làm bằng chứng pháp lý minh bạch.
 
-### 6. Tùy chỉnh Lộ trình Thủ tục Dự án
-![Tùy chỉnh Lộ trình Thủ tục Đặc thù Dự án](guide-images/user-11-project-workflow-customization.png)
-* **Linh hoạt thích ứng mọi kịch bản đầu tư**: Bật hoặc tắt các thủ tục không áp dụng cho từng loại hình công trình (*Xây mới hoàn toàn, Thuê nhà xưởng có sẵn, Cải tạo mở rộng, Dự án trong KCN đã có ĐTM chung*).
-* **Tự động tái tính toán tiến độ**: Khi một bước được tắt, hệ thống ẩn khỏi Gantt và checklist, đồng thời tự động cập nhật lại tỷ lệ % hoàn thành chính xác.
-
-### 7. Phân hệ Cây Quy trình Đầu tư 4 Cấp
-![Cây Quy trình Đầu tư 4 Cấp Chuẩn hóa](guide-images/user-13-investment-roadmap-tree.png)
-* **Cẩm nang số phân tầng khoa học**: Cấp 1 (Giai đoạn) ➔ Cấp 2 (Thủ tục chính) ➔ Cấp 3 (Thủ tục thành phần) ➔ Cấp 4 (Đầu việc & Biểu mẫu).
-* **Thông tin pháp lý toàn diện**: Mỗi nút quy trình cung cấp đầy đủ thẩm quyền thụ lý (BQL KCN / Sở Xây dựng / UBND Tỉnh), thời hạn luật định và căn cứ quy phạm pháp luật mới nhất.
-
-### 8. Tra cứu Sơ đồ Pháp lý: Flowchart & Mindmap Tương tác
+### 6. Tra cứu Sơ đồ Pháp lý: Flowchart & Mindmap Tương tác
 ![Sơ đồ Flowchart Dòng chảy Phê duyệt Hồ sơ Pháp lý](guide-images/user-14-flowchart-interactive.png)
 * **Flowchart Dòng chảy Phê duyệt**: Thể hiện trực quan luồng xử lý hồ sơ qua các cơ quan nhà nước, làm rõ các nhánh rẽ điều kiện và thẩm quyền phê duyệt.
 
 ![Sơ đồ Mindmap Quan hệ Pháp lý Đa chiều](guide-images/user-15-mindmap-interactive.png)
 * **Mindmap Tư duy Đa chiều**: Kết nối mắt xích xuyên suốt giữa Luật Đầu tư 2020, Luật Xây dựng 2020, Luật Đất đai 2024, Luật PCCC và Luật Bảo vệ Môi trường 2020; hỗ trợ phóng to toàn màn hình (`F`) khi thuyết trình cho khách hàng.
 
-### 9. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX
+### 7. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX
 ![Thư viện Văn bản Quy phạm Pháp luật Việt Nam](guide-images/user-16-legal-library.png)
 * **Kho văn bản pháp quy cập nhật liên tục**: Chuẩn hóa toàn bộ hệ thống Luật, Nghị định, Thông tư và Quy chuẩn kỹ thuật (QCVN) về đầu tư xây dựng công nghiệp.
 
 ![Trình đọc Biểu mẫu DOCX Trực tuyến Không cần Word](guide-images/user-17-docx-viewer-modal.png)
 * **Xem trước file Word (DOCX) trực tuyến**: Đọc và kiểm tra nội dung, cấu trúc các biểu mẫu hành chính trực tiếp trên trình duyệt mà không cần cài đặt Microsoft Word, kèm nút tải file gốc chuẩn xác.
 
-### 10. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN
+### 8. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN
 ![Danh bạ Cơ quan Ban ngành và Đơn vị Chuyên ngành](guide-images/user-18-internal-partners.png)
 * **Danh bạ Đầu mối Tập trung**: Lưu trữ thông tin liên hệ của Ban Quản lý các KCN, Sở Xây dựng, Cảnh sát PCCC, đơn vị tư vấn thiết kế và các công ty phát triển hạ tầng.
 
 ![Danh mục Khu Công nghiệp và Cụm Công nghiệp Toàn quốc](guide-images/user-19-internal-industrial-zones.png)
 * **Dữ liệu Quy hoạch KCN Toàn quốc**: Tra cứu nhanh vị trí địa lý, quy mô diện tích, ngành nghề tiếp nhận, hạ tầng cấp điện/nước/xả thải và bản đồ quy hoạch 1/2000 tại 63 tỉnh thành.
-
-### 11. Trợ lý AI Copilot & Trải nghiệm Di động (Mobile)
-![Trợ lý AI Pháp lý DLegal Copilot và Tác nghiệp Hiện trường](guide-images/user-20-ai-assistant-chatbot.png)
-* **AI Copilot Pháp lý 24/7**: Hỏi đáp tức thì các vướng mắc pháp luật xây dựng, tra cứu quy chuẩn kỹ thuật và định hướng giải pháp tháo gỡ điểm nghẽn dự án.
-* **Giao diện Di động Tối ưu (Mobile Touch-first)**: Cho phép kỹ sư kiểm tra deadline, check-in tiến độ và chụp ảnh biên nhận trực tiếp từ điện thoại thông minh ngoài công trường.
 
 ---
 
@@ -118,7 +100,7 @@ Tài liệu này cung cấp cái nhìn trực quan và súc tích về toàn b�
 
 ### 2. Quản lý Người dùng & Nhân sự
 ![Quản trị Danh sách Người dùng và Thành viên Dự án](guide-images/admin-02-users-overview.png)
-* **Quản trị tài khoản tập trung**: Danh sách kỹ sư và quản lý dự án, hiển thị vai trò phân quyền (*Admin, Moderator, Editor, Viewer*), trạng thái hoạt động và phòng ban công tác.
+* **Quản trị tài khoản tập trung**: Danh sách chuyên viên và quản lý dự án, hiển thị vai trò phân quyền (*Admin, Moderator, Editor, Viewer*), trạng thái hoạt động và phòng ban công tác.
 
 ![Hộp thoại Khởi tạo Người dùng Mới](guide-images/admin-03-user-create-modal.png)
 * **Phân quyền khi cấp tài khoản**: Cấp phát tài khoản mới, thiết lập chức danh, phòng ban chuyên trách và phân bổ quyền hạn tương ứng ngay từ lần đầu đăng nhập.
