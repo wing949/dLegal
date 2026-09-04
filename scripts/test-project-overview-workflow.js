@@ -309,6 +309,8 @@ function testContracts() {
     includes(deletedProjectsTab, 'loadDeletedProjectsPage', 'Module phải tái sử dụng luồng tải danh sách đã xóa hiện có.');
     includes(deletedProjectsTab, 'tracker-deleted-projects-empty-row', 'Danh sách rỗng phải hiển thị thông báo ở chính giữa vùng bảng.');
     includes(deletedProjectsTab, 'tracker-deleted-projects-empty-state', 'Thông báo rỗng phải có vùng căn giữa riêng, không lệch về ô đầu tiên.');
+    includes(deletedProjectsTab, 'bindScopeObserver', 'Tab Dự án đã xóa phải giữ trạng thái đã chọn sau các lần render lại của Tracker.');
+    includes(deletedProjectsTab, "attributeFilter: ['class', 'aria-selected', 'tabindex']", 'Scope observer phải theo dõi đúng các thuộc tính chọn tab.');
     assert.equal(deletedProjectsTab.includes('openDeletedProjectsModal()'), false, 'Bấm tab không được mở popup danh sách đã xóa.');
     includes(deletedProjectsTab, 'tracker.deletedWorkspace.addressLabel', 'Danh sách đã xóa phải hiển thị các trường thông tin từ biểu mẫu tạo dự án.');
     includes(deletedProjectsBackend, 'shortName: text(project?.shortName', 'Tombstone phải lưu tên viết tắt của dự án đã xóa.');

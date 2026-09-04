@@ -18,6 +18,8 @@
         hasLoaded: false,
         rendering: false,
         syncingTabs: false,
+        scopeObserver: null,
+        scopeSyncFrame: null,
         stateObserver: null
     };
 
@@ -241,18 +243,38 @@
                 const tab = document.getElementById(id);
                 if (!tab || !tab.classList) return;
                 if (id === BUTTON_ID) {
-                    tab.classList.toggle('is-active', deletedScopeState.active);
-                    tab.setAttribute('aria-selected', String(deletedScopeState.active));
-                    tab.tabIndex = deletedScopeState.active ? 0 : -1;
+                    const selected = deletedScopeState.active;
+                    if (tab.classList.contains('is-active') !== selected) tab.classList.toggle('is-active', selected);
+                    if (tab.getAttribute('aria-selected') !== String(selected)) tab.setAttribute('aria-selected', String(selected));
+                    if (tab.tabIndex !== (selected ? 0 : -1)) tab.tabIndex = selected ? 0 : -1;
                 } else if (deletedScopeState.active) {
-                    tab.classList.remove('is-active');
-                    tab.setAttribute('aria-selected', 'false');
-                    tab.tabIndex = -1;
+                    if (tab.classList.contains('is-active')) tab.classList.remove('is-active');
+                    if (tab.getAttribute('aria-selected') !== 'false') tab.setAttribute('aria-selected', 'false');
+                    if (tab.tabIndex !== -1) tab.tabIndex = -1;
                 }
             });
         } finally {
             deletedScopeState.syncingTabs = false;
         }
+    }
+
+    function bindScopeObserver() {
+        if (deletedScopeState.scopeObserver || !window.MutationObserver) return;
+        const tabs = document.getElementById('trackerDashboardScopeTabs');
+        if (!tabs) return;
+        deletedScopeState.scopeObserver = new MutationObserver(() => {
+            if (!deletedScopeState.active || deletedScopeState.syncingTabs || deletedScopeState.scopeSyncFrame) return;
+            const schedule = window.requestAnimationFrame || (callback => window.setTimeout(callback, 0));
+            deletedScopeState.scopeSyncFrame = schedule(() => {
+                deletedScopeState.scopeSyncFrame = null;
+                if (deletedScopeState.active) syncScopeTabs();
+            });
+        });
+        deletedScopeState.scopeObserver.observe(tabs, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class', 'aria-selected', 'tabindex']
+        });
     }
 
     function syncDeletedWorkspaceVisibility() {
@@ -398,6 +420,7 @@
         if (deletedScopeState.active) renderDeletedProjectsWorkspace();
     });
     bindExistingScopeTabs();
+    bindScopeObserver();
     bindStateObserver();
     syncDeletedProjectsScope();
 })();
