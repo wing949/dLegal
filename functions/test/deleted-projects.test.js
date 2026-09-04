@@ -516,6 +516,103 @@ test("Owner/Admin xóa vĩnh viễn nhiều dự án, gồm dữ liệu con và 
   assert.equal(storage.records[2].deleted, false);
 });
 
+test("xóa vĩnh viễn chỉ quét tiền tố Storage của dự án, không phụ thuộc listing toàn bucket", async () => {
+  const projectId = "prefix-only-project";
+  const tombstonePath = `${DELETED_PROJECTS_COLLECTION}/${tombstoneIdForProject(projectId)}`;
+  const storagePath = `private/projects/${projectId}/documents/file.pdf`;
+  const file = {
+    name: storagePath,
+    deleted: false,
+    async delete() {
+      this.deleted = true;
+    },
+  };
+  const storage = {
+    async getFiles(options = {}) {
+      if (options.prefix === "private/projects/") {
+        throw Object.assign(new Error("Listing toàn bucket bị từ chối"), { code: "EACCES" });
+      }
+      if (options.prefix === `private/projects/${projectId}/`) return [[file], {}, {}];
+      return [[], {}, {}];
+    },
+  };
+  const db = new FakeFirestore({
+    [APP_STATE_PATH]: state([], 40),
+    [tombstonePath]: {
+      schemaVersion: 1,
+      id: tombstoneIdForProject(projectId),
+      projectId,
+      deletionRevision: 40,
+    },
+  });
+
+  const result = await permanentlyDeleteProjects({
+    db,
+    bucket: storage,
+    projectIds: [projectId],
+    actor: actor("owner"),
+    confirmation: "XÓA VĨNH VIỄN",
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.deletedStorageFiles, 1);
+  assert.equal(file.deleted, true);
+  assert.equal(db.value(tombstonePath), undefined);
+});
+
+test("xóa vĩnh viễn vẫn dọn tệp legacy đã được ghi nhận trong Firestore", async () => {
+  const projectId = "legacy-storage-project";
+  const tombstonePath = `${DELETED_PROJECTS_COLLECTION}/${tombstoneIdForProject(projectId)}`;
+  const storagePath = "private/projects/legacy-folder/identity/logo.png";
+  const file = {
+    name: storagePath,
+    metadata: { metadata: { projectId } },
+    deleted: false,
+    async getMetadata() {
+      return [this.metadata];
+    },
+    async delete() {
+      this.deleted = true;
+    },
+  };
+  const storage = {
+    async getFiles(options = {}) {
+      assert.equal(options.prefix, `private/projects/${projectId}/`);
+      return [[], {}, {}];
+    },
+    file(name) {
+      assert.equal(name, storagePath);
+      return file;
+    },
+  };
+  const db = new FakeFirestore({
+    [APP_STATE_PATH]: state([], 41),
+    [tombstonePath]: {
+      schemaVersion: 1,
+      id: tombstoneIdForProject(projectId),
+      projectId,
+      deletionRevision: 41,
+    },
+    "dlegal_file_integrity_findings/finding-legacy-logo": {
+      projectId,
+      storagePath,
+    },
+  });
+
+  const result = await permanentlyDeleteProjects({
+    db,
+    bucket: storage,
+    projectIds: [projectId],
+    actor: actor("owner"),
+    confirmation: "XÓA VĨNH VIỄN",
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.deletedStorageFiles, 1);
+  assert.equal(file.deleted, true);
+  assert.equal(db.value(tombstonePath), undefined);
+});
+
 test("xóa vĩnh viễn có thể thử lại sau lỗi giữa chừng mà không bỏ sót subcollection", async () => {
   const projectId = "retry-project";
   const tombstonePath = `${DELETED_PROJECTS_COLLECTION}/${tombstoneIdForProject(projectId)}`;

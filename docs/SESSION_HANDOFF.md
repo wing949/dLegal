@@ -3,6 +3,11 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Khắc phục lỗi Xóa vĩnh viễn dự án bị lỗi nội bộ khi dọn Storage (04/09/2026)** (`functions/src/deleted-projects.js`, `functions/test/deleted-projects.test.js`):
+  - **Nguyên nhân**: Auth RPC quét toàn bộ `private/projects/` rồi gọi metadata cho mọi tệp không khớp tiền tố. Khi bucket lớn hoặc quyền listing toàn bucket bị nghẽn, thao tác xóa trả lỗi `internal` và UI chỉ hiển thị thông báo chung.
+  - **Khắc phục**: Chỉ liệt kê Storage theo tiền tố chính xác `private/projects/<projectId>/` của các dự án đang chờ xóa; dedupe tệp theo tên; đồng thời lưu các `storagePath` đã biết vào kế hoạch xóa để tiếp tục dọn tệp legacy có metadata khớp mà không cần quét toàn bucket.
+  - **Khả năng retry**: `permanentDeletionPlan.storagePaths` được lưu cùng kế hoạch Firestore, nên đường dẫn đã biết không bị mất nếu lần xóa bị gián đoạn. Tệp descriptor/finding cũ không tồn tại được bỏ qua an toàn.
+  - **Regression**: Bổ sung test xác nhận listing toàn bucket bị từ chối vẫn xóa thành công qua tiền tố dự án và test dọn tệp legacy qua `dlegal_file_integrity_findings`.
 - **Canh đều 2 lề văn bản, Chuyển đổi "Kỹ sư" thành "Chuyên viên", Bỏ mục 10, 12, 17 và Bảng tra cứu nhanh cuối User Guide (04/09/2026)** (`scripts/generate-guide-pdf.js`, `docs/USER_GUIDE.md`, `docs/ADMIN_GUIDE.md`, `docs/GUIDE.md`, `docs/USER_GUIDE.pdf`, `docs/ADMIN_GUIDE.pdf`, `docs/GUIDE.pdf`):
   - Theo các chỉ đạo liên tiếp từ người dùng:
     1. *"Chữ viết canh đều lề 2 bên"*: Chuẩn hóa canh đều 2 lề (`text-align: justify; text-justify: inter-word;`) cho toàn bộ các đoạn văn (`p`), các gạch đầu dòng danh sách (`li`), khối trích dẫn (`blockquote`), hộp chỉ dẫn tác nghiệp (`.guide-tip-box`) và khối mô tả trang bìa (`.guide-cover-box p`). Riêng các ô trong bảng (`td`) giữ căn lề trái tự nhiên (`text-align: left`) để tránh kéo dãn khoảng cách từ nhân tạo trong các cột hẹp.
