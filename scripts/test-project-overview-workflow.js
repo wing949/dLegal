@@ -22,6 +22,7 @@ const featureFiles = [
     'assets/js/schedule-template.js',
     'assets/js/tracker.js',
     'assets/js/project-create-fast-path.js',
+    'assets/js/data/project-creation-modes.js',
     'assets/js/tracker-deleted-projects-tab.js',
     'assets/js/i18n-app-catalog.js',
     'assets/js/internal-data.js',
@@ -179,7 +180,10 @@ function testContracts() {
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
     assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260904-02/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
+    includes(app, 'assets/js/data/project-creation-modes.js?v=20260905-01', 'Ứng dụng phải tải chế độ tạo dự án đã thực hiện trước Tracker');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
+    includes(tracker, 'window.DLegalProjectCreationModes?.createCompletedProjectSetup', 'Dự án đã thực hiện phải dùng setup riêng không sinh đầu việc mẫu');
+    includes(tracker, 'if (!createPanel.hidden && !isCompletedScope)', 'Render form không được tải Mẫu tiến độ ngầm trong tab đã thực hiện');
     includes(tracker, 'buildProjectWorkflowItemsSnapshot', 'Tạo dự án phải snapshot đầu việc từ Mẫu Lộ trình/Tổng quan dự án');
     includes(tracker, 'template.roadmapTemplate?.nodes', 'Tạo dự án phải ưu tiên đúng revision Mẫu lộ trình đã được backend gắn vào Mẫu tiến độ');
     includes(tracker, 'workflowWorkItems: scheduleSetup.workflowWorkItems', 'Dự án mới phải lưu snapshot đầu việc độc lập của Mẫu Lộ trình');
@@ -1159,6 +1163,8 @@ function createTrackerContext() {
     vm.runInContext(readUtf8('assets/js/i18n-project-workflow-catalog.js'), context, { filename: 'i18n-project-workflow-catalog.js' });
     vm.runInContext(readUtf8('assets/js/data/project-requirements.js'), context, { filename: 'project-requirements.js' });
     window.DLegalProjectRequirements = context.DLegalProjectRequirements;
+    vm.runInContext(readUtf8('assets/js/data/project-creation-modes.js'), context, { filename: 'project-creation-modes.js' });
+    window.DLegalProjectCreationModes = context.DLegalProjectCreationModes;
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
@@ -1995,6 +2001,59 @@ async function testCreateNewProjectUsesToastWhenMediaUploadFails() {
             }
         }
     }
+}
+
+async function testCompletedProjectCreationDoesNotSeedWorkflowItems() {
+    const { context, elements } = createTrackerContext();
+    const input = (value, files = []) => ({ value, files, dataset: {} });
+    elements.set('newProjCode', input('COMPLETED-001'));
+    elements.set('newProjShortName', input('Đã xong'));
+    elements.set('newProjName', input('Dự án đã hoàn thành'));
+    elements.set('newProjInvestor', input('Chủ đầu tư'));
+    elements.set('newProjAddress', input('Đà Nẵng'));
+    elements.set('newProjIndustrialPark', input(''));
+    elements.set('newProjScaleDescription', input('10 ha'));
+    elements.set('newProjProvince', input('Đà Nẵng'));
+    elements.set('newProjScale', input('nhom-b'));
+    elements.set('newProjConstructionLevel', input('cap-ii'));
+    elements.set('newProjLogo', input(''));
+    elements.set('newProjRenderings', input(''));
+    vm.runInContext('trackerDashboardScope = "completed";', context);
+    context.canCreateProjectWorkspace = () => true;
+    context.canDeleteTrackedProject = () => true;
+    context.saveProjectsState = () => {};
+    context.window.flushDLegalProjectChanges = async () => ({ ok: true });
+    context.updateProjectArchive = async projectId => {
+        const project = context.projects.find(item => String(item.id) === String(projectId));
+        if (project) {
+            project.archived = true;
+            project.lifecycleStatus = 'archived';
+        }
+        return true;
+    };
+    let scheduleTemplateCalls = 0;
+    context.window.dLegalCloudStore.getDefaultScheduleTemplate = async () => {
+        scheduleTemplateCalls += 1;
+        return DLegalScheduleTemplate.createDefaultScheduleTemplate();
+    };
+
+    await vm.runInContext('createNewProject()', context);
+    const createdProject = JSON.parse(vm.runInContext(
+        'JSON.stringify(projects.find(project => project.code === "COMPLETED-001"))',
+        context
+    ));
+    assert.equal(scheduleTemplateCalls, 0, 'Tạo dự án đã thực hiện không được tải Mẫu tiến độ ngầm.');
+    assert.ok(createdProject, 'Dự án đã thực hiện phải được tạo.');
+    assert.equal(createdProject.lifecycleStatus, 'archived');
+    assert.equal(
+        Object.values(createdProject.workflowWorkItems || {}).reduce((total, items) => total + items.length, 0),
+        0,
+        'Dự án đã thực hiện không được tự sinh 54 đầu việc.'
+    );
+    assert.deepEqual(createdProject.startDates, {});
+    assert.deepEqual(createdProject.deadlines, {});
+    assert.deepEqual(createdProject.stepDurations, {});
+    assert.deepEqual(createdProject.schedule.planVersions, []);
 }
 
 function testTemplateCascadeProposalBehavior() {
@@ -6338,6 +6397,7 @@ async function run() {
     await testCreateNewProjectKeepsScheduleUnconfirmed();
     testProjectScheduleSetupDefaultsAndVersionIntent();
     await testCreateNewProjectUsesToastWhenMediaUploadFails();
+    await testCompletedProjectCreationDoesNotSeedWorkflowItems();
     testTemplateCascadeProposalBehavior();
     testCustomScheduleSelectionBehavior();
     testCreateProjectButtonBusyState();

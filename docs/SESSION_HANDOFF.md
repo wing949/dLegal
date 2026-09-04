@@ -1593,3 +1593,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Không xóa dữ liệu notification cũ một cách cưỡng bức; chúng được ẩn khỏi UI và không phát sinh mới, tránh thao tác phá hủy ngoài phạm vi.
 - Cache-buster mới: `project-notification-scope.js?v=20260905-01`, `tracker.js?v=20260905-01`. Dual-read/cut-over Schema v2 vẫn giữ nguyên trạng thái.
 - Regression: `npm run test:archived-notifications`, `node --test functions/test/notifications.test.js`, `node --test functions/test/governance.test.js`.
+
+## 130. Tách chế độ tạo dự án đã thực hiện khỏi khởi tạo đầu việc mẫu (05/09/2026)
+
+- Dự án tạo trực tiếp trong tab **Dự án đã thực hiện** không còn tải hoặc áp dụng Mẫu tiến độ ngầm.
+- Module `project-creation-modes.js` tạo snapshot thủ tục rỗng theo các bước áp dụng (`workflowWorkItems: { stepId: [] }`), nhờ đó `getStepDocuments()` không rơi về catalog mặc định và không sinh 54 đầu việc.
+- Lộ trình tạo trong tab **Dự án đang thực hiện** vẫn giữ nguyên cơ chế dùng Mẫu tiến độ và snapshot đầu việc theo cấu hình Owner.
+- Dự án đã thực hiện vẫn lưu đầy đủ thông tin nhận diện, trạng thái archived và cho phép nhập/tải/gắn Link SharePoint cho kết quả, hồ sơ, tài liệu thực tế.
+- Không thay đổi UI/CSS hay Storage path; cache-buster: `project-creation-modes.js?v=20260905-01`, `tracker.js?v=20260905-02`.
+- Regression: `npm run test:completed-project-creation-mode`, `node scripts/test-project-overview-workflow.js`.
