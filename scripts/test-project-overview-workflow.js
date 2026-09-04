@@ -92,7 +92,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');

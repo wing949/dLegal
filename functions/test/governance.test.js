@@ -270,6 +270,62 @@ test("executive analytics totals are not truncated by the twenty-row dashboard l
   assert.equal(report.bottlenecks.length, 20);
 });
 
+test("executive analytics excludes archived projects from deadline risk totals", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: {
+      schemaVersion: 1,
+      revision: 1,
+      projects: [
+        {
+          id: "project-active",
+          code: "ACTIVE",
+          name: "Active project",
+          deadlines: { 1: "2026-08-01" },
+          progress: 20,
+        },
+        {
+          id: "project-archived",
+          code: "ARCHIVED",
+          name: "Archived project",
+          lifecycleStatus: "archived",
+          archived: true,
+          deadlines: { 1: "2026-08-01" },
+          progress: 20,
+        },
+      ],
+    },
+    "dlegal_project_work_items/item-active": {
+      id: "item-active",
+      projectId: "project-active",
+      stepId: 1,
+      status: "in_progress",
+      plannedDeadlineDate: "2026-08-01",
+    },
+    "dlegal_project_work_items/item-archived": {
+      id: "item-archived",
+      projectId: "project-archived",
+      stepId: 1,
+      status: "in_progress",
+      plannedDeadlineDate: "2026-08-01",
+    },
+  });
+
+  const report = await getExecutiveAnalytics({
+    db,
+    actor: owner,
+    now: new Date("2026-08-12T08:00:00.000Z"),
+  });
+
+  assert.deepEqual(report.totals, {
+    projects: 1,
+    overdueProjects: 1,
+    overdueWorkItems: 1,
+    watchProjects: 0,
+  });
+  assert.deepEqual(report.bottlenecks.map(item => item.projectId), ["project-active"]);
+  assert.deepEqual(report.procedureBottlenecks.map(item => item.projectId), ["project-active"]);
+});
+
 test("governance overview exposes safe resource metadata and allowed AI models", async () => {
   const previousModels = process.env.NVIDIA_NIM_ALLOWED_MODELS;
   process.env.NVIDIA_NIM_ALLOWED_MODELS = "meta/test-model,z-ai/glm-5.2";

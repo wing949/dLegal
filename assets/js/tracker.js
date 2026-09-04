@@ -953,6 +953,9 @@ function isProjectArchived(project) {
     if (typeof canonical === 'boolean') return canonical;
     // Fallback only supports legacy data while the Cloud Store is booting.
     // Once initialized, the canonical lifecycle predicate above is authoritative.
+    const lifecycleStatus = String(project?.lifecycleStatus || '').trim().toLowerCase();
+    if (lifecycleStatus === 'archived') return true;
+    if (lifecycleStatus === 'active') return false;
     return project?.archived === true;
 }
 
@@ -4657,7 +4660,7 @@ function ensureWorkspaceDeadlineNotificationsSubscription() {
     const subscribe = window.DLegalCloudStore?.subscribeWorkspaceNotifications;
     if (typeof subscribe !== 'function') return;
     const request = Promise.resolve(subscribe(notifications => {
-        const nextNotifications = Array.isArray(notifications) ? notifications : [];
+        const nextNotifications = filterTrackerNotificationsForActiveProjects(notifications);
         if (workspaceDeadlineNotificationsInitialized) {
             window.DLegalDesktopNotifications?.notifyMany(nextNotifications
                 .filter(notification => !workspaceDeadlineNotificationIds.has(String(notification?.id || '')))
@@ -4684,6 +4687,15 @@ function ensureWorkspaceDeadlineNotificationsSubscription() {
         }
     });
     workspaceDeadlineNotificationsSubscription = request;
+}
+
+function filterTrackerNotificationsForActiveProjects(notifications) {
+    const filter = window.DLegalProjectNotificationScope?.filterActiveProjectNotifications;
+    if (typeof filter === 'function') return filter(notifications, projects, isProjectArchived);
+    return (Array.isArray(notifications) ? notifications : []).filter(notification => {
+        const project = projects.find(item => String(item?.id || '') === String(notification?.projectId || ''));
+        return !project || !isProjectArchived(project);
+    });
 }
 
 function getDesktopNotificationText(key, fallback, params = {}) {
@@ -4727,6 +4739,7 @@ function saveReadNotificationIds(ids) {
 
 function getTrackerNotifications() {
     const projectNotifications = projects
+        .filter(project => !isProjectArchived(project))
         .map(project => {
             const status = getTrackerProjectStatus(project);
             if (status !== 'overdue' && status !== 'warning') return null;
@@ -4752,7 +4765,7 @@ function getTrackerNotifications() {
         })
         .filter(Boolean)
         .sort((a, b) => (a.days ?? 999) - (b.days ?? 999));
-    const serverNotifications = workspaceDeadlineNotifications
+    const serverNotifications = filterTrackerNotificationsForActiveProjects(workspaceDeadlineNotifications)
         .map(notification => {
             const project = projects.find(item => String(item.id) === String(notification.projectId));
             if (!project) return null;
