@@ -2620,6 +2620,49 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
         scrollbar-width: auto;
     }
     .pwi-work-card-select { min-height: var(--control-height-touch); }
+    /* Mobile: giữ tên đầu việc và nút thêm comment trên cùng một hàng. */
+    .pwi-work-card-head {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .pwi-work-card-head > .pwi-work-card-title,
+    .pwi-work-card-head > .pwi-edit-item-title-input {
+        grid-column: 2;
+        min-width: 0;
+        width: 100%;
+    }
+    .pwi-work-card-head > .pwi-work-comment-trigger {
+        grid-column: 3;
+        align-self: start;
+    }
+    /* Bỏ khung quanh dấu +; trạng thái focus vẫn giữ single sharp focus ring. */
+    .pwi-work-card .pwi-work-comment-trigger {
+        border-color: transparent;
+        background: transparent;
+    }
+    .pwi-work-card .pwi-work-comment-trigger:hover {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+    }
+    .pwi-work-card .pwi-work-comment-trigger:focus-visible {
+        outline: 2px solid transparent;
+        outline-offset: 0;
+        border-color: var(--accent-blue);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
+    }
+    /* Mobile: hai cặp thông tin được xếp thành hai hàng, mỗi hàng hai cột. */
+    .pwi-work-card-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+    }
+    .pwi-work-card-meta > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+        align-content: start;
+    }
+    .pwi-work-card-meta dt,
+    .pwi-work-card-meta dd {
+        min-width: 0;
+    }
     .pwi-work-card-meta .pwi-status-badge,
     .pwi-work-card-meta .pwi-assignee--button { min-height: var(--control-height-touch); }
     .pwi-work-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

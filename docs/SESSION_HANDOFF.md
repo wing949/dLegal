@@ -3,6 +3,9 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Điều chỉnh bố cục Mobile danh sách đầu việc trong Chi tiết dự án (05/09/2026)** (`assets/css/90-project-workflow.css`):
+  - Trên Mobile, tên đầu việc và nút thêm comment nằm cùng một hàng; nút `+` bỏ khung viền nhưng vẫn giữ focus ring chuẩn khi thao tác bằng bàn phím.
+  - Các trường `Trạng thái`/`Revision` nằm cùng hàng, `Người phụ trách`/`Deadline` nằm cùng hàng; chỉ áp dụng trong breakpoint Mobile, không thay đổi Desktop hoặc logic dữ liệu.
 - **Xây dựng Sổ tay Ghi chú Điều chỉnh Đầu việc & Quy trình Pháp lý DLegal theo NĐ 217/2026 và NĐ 105/2025 (04/09/2026)** (`docs/GHI_CHU_DIEU_CHINH_QUY_TRINH_PHAP_LY.md`, `docs/BAO_CAO_DOI_CHIEU_DAU_VIEC_HO_SO_ND217_ND105_FDI.md`):
   - Khởi tạo Sổ tay ghi chú độc lập `docs/GHI_CHU_DIEU_CHINH_QUY_TRINH_PHAP_LY.md` để rà soát, thảo luận và chốt phương án chuẩn hóa danh mục đầu việc, biểu mẫu, thứ tự quy trình trước khi can thiệp mã nguồn.
   - Xác lập 2 nguyên tắc kiến trúc hệ thống cốt lõi:
