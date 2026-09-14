@@ -92,7 +92,7 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[12])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
@@ -205,12 +205,14 @@ function testContracts() {
     assert.equal(app.includes('id="newProjPermitAssessment"'), false, 'Biểu mẫu không được hiển thị lựa chọn điều kiện GPXD thủ công');
     assert.equal(tracker.includes('newProjPermitAssessment'), false, 'Luồng tạo dự án không được đọc lựa chọn GPXD đã loại khỏi UI');
     includes(tracker, 'derivePermitFields', 'Luồng tạo/sửa dự án phải dùng bộ suy luận GPXD tập trung');
-    includes(app, 'id="newProjHasApprovedUpperPlan"', 'Biểu mẫu phải ghi nhận tình trạng quy hoạch cấp trên');
+    assert.equal(app.includes('id="newProjLocationType"'), false, 'Biểu mẫu tạo không hiển thị lựa chọn vị trí; mặc định KCN');
+    assert.equal(app.includes('id="newProjHasApprovedUpperPlan"'), false, 'Biểu mẫu tạo không hiển thị lựa chọn quy hoạch cấp trên; mặc định đã có');
+    includes(tracker, "const locationType = 'kcn';", 'Luồng tạo dự án phải mặc định nằm trong Khu công nghiệp');
     assert.equal(app.includes('id="newProjSingleInvestor"'), false, 'Biểu mẫu không nên hỏi lại số chủ đầu tư');
     assert.equal(app.includes('id="newProjRequirementsPreview"'), false, 'Biểu mẫu không nên hiển thị thẻ thủ tục dự kiến');
     assert.equal(app.includes('id="newProjLandAreaHa"'), false, 'Biểu mẫu không nên lặp lại trường diện tích đất');
     assert.equal(app.includes('id="newProjConstructionGroup"'), false, 'Biểu mẫu không nên yêu cầu chọn nhóm công trình');
-    assert.equal(tracker.includes("const hasApprovedUpperPlan = 'yes';"), false, 'Luồng tạo dự án không được gán cứng quy hoạch cấp trên');
+    includes(tracker, "const hasApprovedUpperPlan = 'yes';", 'Luồng tạo dự án phải mặc định đã có quy hoạch cấp trên');
     assert.equal(tracker.includes("const singleInvestor = 'yes';"), false, 'Luồng tạo dự án không được gán cứng số chủ đầu tư');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
@@ -471,8 +473,8 @@ function testContracts() {
     includes(trackerCss, '.project-edit-actions {', 'Thiếu nhóm thao tác lưu hoặc hủy khi chỉnh sửa dự án');
     assert.match(
         trackerCss,
-        /\.project-edit-fields\s*>\s*\.project-edit-field:has\(>\s*select\[name="hasApprovedUpperPlan"\]\)\s*\{\s*display:\s*none;\s*\}/,
-        'Trường Quy hoạch cấp trên phải ẩn trong giao diện chỉnh sửa nhưng vẫn giữ dữ liệu trong biểu mẫu để không ghi đè giá trị cũ.'
+        /\.project-edit-fields\s*>\s*\.project-edit-field:has\(>\s*select\[name="locationType"\]\)\s*,\s*\.project-edit-fields\s*>\s*\.project-edit-field:has\(>\s*select\[name="hasApprovedUpperPlan"\]\)\s*\{\s*display:\s*none;\s*\}/,
+        'Trường Vị trí dự án và Quy hoạch cấp trên phải ẩn trong giao diện chỉnh sửa nhưng vẫn giữ dữ liệu trong biểu mẫu để không ghi đè giá trị cũ.'
     );
     assert.match(trackerCss, /\.project-edit-dialog\s*\{[\s\S]*?max-height:\s*min\(760px,\s*calc\(100vh - 36px\)\);/, 'Hộp chỉnh sửa phải cuộn trong vùng nhìn thấy');
     assert.match(trackerCss, /@media \(max-width: 640px\)[\s\S]*?\.project-edit-fields\s*\{[\s\S]*?grid-template-columns:\s*1fr;/, 'Biểu mẫu chỉnh sửa phải gọn một cột ở màn hình nhỏ');
