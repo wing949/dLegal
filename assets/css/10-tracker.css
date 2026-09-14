@@ -7010,8 +7010,8 @@
             }
         }
 
-        /* Desktop gọn: sau sidebar, 14–16 inch không còn đủ chỗ cho vùng biểu đồ
-           cố định. Xếp các thẻ phụ xuống dưới ma trận để không chồng/tràn ngang. */
+        /* Desktop gọn: sau sidebar, giữ ma trận và thẻ phụ cùng hàng nhưng cho
+           các cột co theo section; nội dung dài chỉ cuộn/cắt bên trong khung. */
         @media (min-width: 1201px) and (max-width: 1600px) {
             .app-container-tracker:has(#trackerDashboardView.chart-mode:not(.hidden):not([hidden])) {
                 height: auto;
@@ -7037,15 +7037,15 @@
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
                 grid-template-areas:
-                    "main"
-                    "side"
-                    "gantt";
-                grid-template-columns: minmax(0, 1fr);
-                grid-template-rows: 340px 168px 320px;
+                    "main side"
+                    "gantt gantt";
+                grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+                grid-template-rows: minmax(328px, 1fr) 320px;
                 width: 100%;
                 max-width: 100%;
                 height: auto;
-                overflow: visible;
+                min-width: 0;
+                overflow: hidden;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-left,
@@ -7054,8 +7054,9 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                grid-template-rows: minmax(0, 1fr);
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto minmax(0, 1fr);
+                min-width: 0;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card {
@@ -7065,8 +7066,21 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-risk-layout {
-                grid-template-columns: 118px minmax(0, 1fr);
+                grid-template-columns: 96px minmax(0, 1fr);
                 gap: 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk {
+                width: 96px;
+                height: 96px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk::after {
+                inset: 20px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk div {
+                width: 52px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-risk-list {
@@ -7084,6 +7098,11 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-wrap {
                 overflow: auto;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout:has(.tracker-dashboard-select.is-open),
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-left:has(.tracker-dashboard-select.is-open) {
+                overflow: visible;
             }
         }
 
