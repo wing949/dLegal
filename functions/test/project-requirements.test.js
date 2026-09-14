@@ -45,6 +45,25 @@ test("tự phân loại dùng mặc định quy hoạch phân khu và một ch�
   assert.equal(result.planning.status, "derived");
 });
 
+test("tự phân loại GPXD theo quy mô và cấp công trình khi không còn lựa chọn thủ công", () => {
+  const required = Requirements.deriveProjectRequirements({
+    scaleDescription: "20.000 m²",
+    constructionLevel: "cap-ii",
+  });
+  assert.equal(required.permit.status, "required");
+  assert.equal(required.input.permitAssessment, "required");
+  assert.equal(required.input.isPermitExempt, false);
+  assert.match(required.permit.basis, /cấp công trình/i);
+
+  const exempt = Requirements.deriveProjectRequirements({
+    scaleDescription: "400 m²",
+    constructionLevel: "cap-iv",
+  });
+  assert.equal(exempt.permit.status, "exempt_confirmed");
+  assert.equal(exempt.input.permitAssessment, "exempt_confirmed");
+  assert.equal(exempt.input.isPermitExempt, true);
+});
+
 test("giữ bước khởi công và ẩn hồ sơ GPXD khi người dùng xác nhận miễn", () => {
   const review = Requirements.deriveProjectRequirements({ permitAssessment: "exempt_review" });
   const confirmed = Requirements.deriveProjectRequirements({ permitAssessment: "exempt_confirmed" });
@@ -91,4 +110,14 @@ test("backend chuẩn hóa và chặn lộ trình không khớp quyết định 
     [1, 2, 3, 4, 5, 6, 7, 8],
     {},
   ));
+
+  const autoPermitProject = normalizeProjects([{
+    id: "P2",
+    name: "Nhà máy tự phân loại GPXD",
+    scaleDescription: "20.000 m²",
+    constructionLevel: "cap-ii",
+    workflowStepIds: [1, 2, 3, 4, 5, 6, 7, 8],
+  }]).projects[0];
+  assert.equal(autoPermitProject.permitAssessment, "required");
+  assert.equal(autoPermitProject.isPermitExempt, false);
 });

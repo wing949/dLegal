@@ -15,9 +15,16 @@
     const PERMIT_ASSESSMENTS = Object.freeze({
         AUTO: 'auto',
         REQUIRED: 'required',
+        REVIEW_REQUIRED: 'review_required',
         EXEMPT_REVIEW: 'exempt_review',
         EXEMPT_CONFIRMED: 'exempt_confirmed'
     });
+    // 500 m² is the statutory size boundary commonly used for the small
+    // level-IV exemption. The project form only captures a scale/land-area
+    // description, so this is deliberately a conservative seed classification:
+    // every other known level/size combination stays in the permit-required
+    // branch, while incomplete data remains review-required.
+    const SMALL_LEVEL_IV_MAX_AREA_HA = 0.05;
     const CONSTRUCTION_GROUPS = Object.freeze({
         INDUSTRIAL: 'industrial',
         HOUSING: 'housing',
@@ -220,6 +227,27 @@
         if (selected === PERMIT_ASSESSMENTS.EXEMPT_REVIEW) {
             return { status: 'exempt_review', requiresReview: true, includeStep: true, basis: 'Có dấu hiệu thuộc trường hợp miễn giấy phép xây dựng nhưng chưa có xác nhận đủ căn cứ; giữ bước để rà soát.' };
         }
+        if (selected === PERMIT_ASSESSMENTS.AUTO) {
+            const areaHa = parseAreaHa(input.landAreaHa, input.scaleDescription);
+            const constructionLevel = normalizeConstructionLevel(input.constructionLevel);
+            if (areaHa != null && constructionLevel === 'cap-iv' && areaHa <= SMALL_LEVEL_IV_MAX_AREA_HA) {
+                return {
+                    status: 'exempt_confirmed',
+                    requiresReview: true,
+                    includeStep: true,
+                    hideItemKeys: ['permit_request', 'construction_permit_certificate'],
+                    basis: `Tự động nhận diện công trình cấp IV có quy mô không quá 500 m² (${areaHa} ha); ẩn hồ sơ GPXD để người dùng rà soát điều kiện miễn và thông báo khởi công.`
+                };
+            }
+            if (areaHa != null && ['cap-i', 'cap-ii', 'cap-iii', 'cap-iv', 'cap-v'].includes(constructionLevel)) {
+                return {
+                    status: 'required',
+                    requiresReview: false,
+                    includeStep: true,
+                    basis: `Tự động nhận diện cấp công trình ${constructionLevel.replace('cap-', '')} với quy mô ${areaHa} ha; giữ đầy đủ thủ tục cấp GPXD.`
+                };
+            }
+        }
         return { status: 'review_required', requiresReview: true, includeStep: true, hideItemKeys: [], basis: 'Chưa đủ dữ liệu để kết luận miễn giấy phép xây dựng; giữ thủ tục và yêu cầu rà soát căn cứ pháp lý.' };
     }
 
@@ -357,7 +385,9 @@
                 industrialZoneId: text(source.industrialZoneId),
                 constructionLevel,
                 planningRoute: text(source.planningRoute || PLANNING_ROUTES.AUTO).toLowerCase() || PLANNING_ROUTES.AUTO,
-                permitAssessment: text(source.permitAssessment || PERMIT_ASSESSMENTS.AUTO).toLowerCase() || PERMIT_ASSESSMENTS.AUTO,
+                permitAssessment: permit.status === PERMIT_ASSESSMENTS.REVIEW_REQUIRED
+                    ? PERMIT_ASSESSMENTS.AUTO
+                    : permit.status,
                 isPermitExempt: source.isPermitExempt === true || source.is_permit_exempt === true || permit.status === PERMIT_ASSESSMENTS.EXEMPT_CONFIRMED,
                 appraisalType: text(source.appraisalType),
                 hasApprovedUpperPlan,
@@ -383,6 +413,15 @@
         };
     }
 
+    function derivePermitFields(input = {}) {
+        const profile = deriveProjectRequirements(input);
+        return {
+            profile,
+            permitAssessment: profile.input.permitAssessment,
+            isPermitExempt: profile.permit.status === PERMIT_ASSESSMENTS.EXEMPT_CONFIRMED
+        };
+    }
+
     return Object.freeze({
         CONSTRUCTION_GROUPS,
         DEFAULT_WORKFLOW_STEP_IDS,
@@ -391,6 +430,7 @@
         LOCATION_TYPES,
         POLICY_VERSION,
         deriveProjectRequirements,
+        derivePermitFields,
         parseAreaHa,
         parseLocalizedNumber,
         normalizeLocationType,

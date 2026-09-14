@@ -93,7 +93,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
@@ -202,7 +202,9 @@ function testContracts() {
     assert.equal(app.includes('newProjectScheduleMode'), false, 'Biểu mẫu thêm dự án không được hiển thị lựa chọn khởi tạo tiến độ');
     assert.equal(app.includes('newProjScheduleAnchor'), false, 'Biểu mẫu thêm dự án không được yêu cầu nhập ngày mốc tiến độ');
     assert.equal(app.includes('id="newProjPlanningRoute"'), false, 'Nhánh quy hoạch vẫn do hệ thống suy luận theo dữ liệu dự án');
-    includes(app, 'id="newProjPermitAssessment"', 'Biểu mẫu phải cho phép xác nhận điều kiện miễn GPXD');
+    assert.equal(app.includes('id="newProjPermitAssessment"'), false, 'Biểu mẫu không được hiển thị lựa chọn điều kiện GPXD thủ công');
+    assert.equal(tracker.includes('newProjPermitAssessment'), false, 'Luồng tạo dự án không được đọc lựa chọn GPXD đã loại khỏi UI');
+    includes(tracker, 'derivePermitFields', 'Luồng tạo/sửa dự án phải dùng bộ suy luận GPXD tập trung');
     includes(app, 'id="newProjHasApprovedUpperPlan"', 'Biểu mẫu phải ghi nhận tình trạng quy hoạch cấp trên');
     assert.equal(app.includes('id="newProjSingleInvestor"'), false, 'Biểu mẫu không nên hỏi lại số chủ đầu tư');
     assert.equal(app.includes('id="newProjRequirementsPreview"'), false, 'Biểu mẫu không nên hiển thị thẻ thủ tục dự kiến');

@@ -1765,14 +1765,6 @@ function openProjectEditModal(projId) {
                     ], project.hasApprovedUpperPlan || 'yes')}</select>
                 </label>
                 <label class="project-edit-field">
-                    <span>Điều kiện giấy phép xây dựng</span>
-                    <select name="permitAssessment">${renderProjectEditOptions([
-                        ['auto', 'Cần rà soát'],
-                        ['required', 'Phải cấp GPXD'],
-                        ['exempt_confirmed', 'Đã xác nhận miễn GPXD']
-                    ], project.permitAssessment || (project.isPermitExempt ? 'exempt_confirmed' : 'auto'))}</select>
-                </label>
-                <label class="project-edit-field">
                     <span>Quy mô</span>
                     <input type="text" name="scaleDescription" value="${escapeHtml(formatSquareMetersInput(project.scaleDescription) || project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 15.000 m²">
                 </label>
@@ -1893,10 +1885,27 @@ async function saveProjectEditModal(projId) {
     const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
     const locationType = String(fields.get('locationType') || (industrialPark ? 'kcn' : 'outside')).trim();
     const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || 'yes').trim();
-    const permitAssessment = String(fields.get('permitAssessment') || 'auto').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
+    const legacyPermitExempt = project.isPermitExempt === true || project.permitAssessment === 'exempt_confirmed';
+    const permitFields = window.DLegalProjectRequirements?.derivePermitFields?.({
+        scaleDescription,
+        landAreaHa: scaleDescription ? null : project.landAreaHa,
+        constructionGroup: project.constructionGroup || 'industrial',
+        constructionLevel,
+        location: locationType,
+        locationType,
+        industrialPark,
+        industrialZoneId,
+        appraisalType: project.appraisalType,
+        permitAssessment: legacyPermitExempt ? 'exempt_confirmed' : 'auto',
+        isPermitExempt: legacyPermitExempt,
+        hasApprovedUpperPlan,
+        singleInvestor: project.singleInvestor
+    });
+    const permitAssessment = permitFields?.permitAssessment || 'auto';
+    const isPermitExempt = permitFields?.isPermitExempt === true;
     const logoFile = form.querySelector('input[name="logo"]')?.files?.[0] || null;
     const renderingFiles = Array.from(form.querySelector('input[name="renderings"]')?.files || []);
     const flushProjectChanges = window.flushDLegalProjectChanges;
@@ -1952,7 +1961,13 @@ async function saveProjectEditModal(projId) {
             locationType,
             hasApprovedUpperPlan,
             permitAssessment,
-            isPermitExempt: permitAssessment === 'exempt_confirmed'
+            isPermitExempt,
+            ...(permitFields?.profile ? {
+                workflowRequirementProfile: permitFields.profile,
+                workflowStepOverrides: permitFields.profile.workflowStepOverrides,
+                landAreaHa: permitFields.profile.input.landAreaHa,
+                constructionGroup: permitFields.profile.input.constructionGroup
+            } : {})
         });
         if (industrialZoneId) project.industrialZoneId = industrialZoneId;
         else delete project.industrialZoneId;
@@ -5996,10 +6011,27 @@ async function saveCompletedProjectEditDrawer(projId) {
     const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
     const locationType = String(fields.get('locationType') || (industrialPark ? 'kcn' : 'outside')).trim();
     const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || 'yes').trim();
-    const permitAssessment = String(fields.get('permitAssessment') || 'auto').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
+    const legacyPermitExempt = project.isPermitExempt === true || project.permitAssessment === 'exempt_confirmed';
+    const permitFields = window.DLegalProjectRequirements?.derivePermitFields?.({
+        scaleDescription,
+        landAreaHa: scaleDescription ? null : project.landAreaHa,
+        constructionGroup: project.constructionGroup || 'industrial',
+        constructionLevel,
+        location: locationType,
+        locationType,
+        industrialPark,
+        industrialZoneId,
+        appraisalType: project.appraisalType,
+        permitAssessment: legacyPermitExempt ? 'exempt_confirmed' : 'auto',
+        isPermitExempt: legacyPermitExempt,
+        hasApprovedUpperPlan,
+        singleInvestor: project.singleInvestor
+    });
+    const permitAssessment = permitFields?.permitAssessment || 'auto';
+    const isPermitExempt = permitFields?.isPermitExempt === true;
     const logoFile = form.querySelector('input[name="logo"]')?.files?.[0] || null;
     const renderingFiles = Array.from(form.querySelector('input[name="renderings"]')?.files || []);
     const flushProjectChanges = window.flushDLegalProjectChanges;
@@ -6053,7 +6085,13 @@ async function saveCompletedProjectEditDrawer(projId) {
             locationType,
             hasApprovedUpperPlan,
             permitAssessment,
-            isPermitExempt: permitAssessment === 'exempt_confirmed'
+            isPermitExempt,
+            ...(permitFields?.profile ? {
+                workflowRequirementProfile: permitFields.profile,
+                workflowStepOverrides: permitFields.profile.workflowStepOverrides,
+                landAreaHa: permitFields.profile.input.landAreaHa,
+                constructionGroup: permitFields.profile.input.constructionGroup
+            } : {})
         });
         if (industrialZoneId) project.industrialZoneId = industrialZoneId;
         else delete project.industrialZoneId;
@@ -6167,14 +6205,6 @@ function renderCompletedProjectDetailContent(project) {
                             ['yes', 'Đã có'],
                             ['no', 'Chưa có']
                         ], project.hasApprovedUpperPlan || 'yes')}</select>
-                    </label>
-                    <label class="project-edit-field">
-                        <span>Điều kiện giấy phép xây dựng</span>
-                        <select name="permitAssessment">${renderProjectEditOptions([
-                            ['auto', 'Cần rà soát'],
-                            ['required', 'Phải cấp GPXD'],
-                            ['exempt_confirmed', 'Đã xác nhận miễn GPXD']
-                        ], project.permitAssessment || (project.isPermitExempt ? 'exempt_confirmed' : 'auto'))}</select>
                     </label>
                     <label class="project-edit-field">
                         <span>Quy mô</span>
@@ -9005,6 +9035,12 @@ function renderComplianceStepChecklist(project, step, state) {
     const isDeleteMode = Boolean(projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === Number(step.id));
     const isEditMode = Boolean(projectWorkflowState.isEditMode && projectWorkflowState.editModeStepId === Number(step.id));
     const isDeadlineMode = Boolean(projectWorkflowState.isDeadlineMode && projectWorkflowState.deadlineModeStepId === Number(step.id));
+    const derivedPermitProfile = project.workflowRequirementProfile?.permit
+        ? project.workflowRequirementProfile
+        : window.DLegalProjectRequirements?.deriveProjectRequirements?.(project);
+    const derivedPermitStatus = project.appraisalType === 'cqcm'
+        ? 'exempt_confirmed'
+        : (derivedPermitProfile?.permit?.status || (project.isPermitExempt === true ? 'exempt_confirmed' : 'review_required'));
     const projectSyncState = projectWorkflowState.projectStatus.get(String(project.id));
     const syncNotice = projectSyncState?.status === 'error'
         ? `<div class="pwi-sync-notice pwi-sync-notice--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>${escapeHtml(projectSyncState.message || 'Không thể đồng bộ đầu việc. Đang hiển thị dữ liệu cũ.')}</span></div>`
@@ -9027,7 +9063,7 @@ function renderComplianceStepChecklist(project, step, state) {
         const note = inheritedStepId
             ? `<span class="checklist-note-inline">Tự động liên kết từ Bước ${inheritedStepId}</span>`
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
-                ? '<span class="checklist-note-inline">Miễn cấp phép theo lựa chọn thẩm định</span>'
+                ? '<span class="checklist-note-inline">Miễn cấp phép theo điều kiện dự án</span>'
                 : '';
         const commentHtml = comment?.text ? `
             <div class="checklist-comment-child pwi-work-comment-note ${comment.done ? 'done' : ''}" role="note">
@@ -9183,15 +9219,20 @@ function renderComplianceStepChecklist(project, step, state) {
     }
 
     if (step.id === 8) {
-        extraOptionsHtml = project.appraisalType === 'cqcm' ? `
-                    <div class="permit-exemption-notice compliance-detail-notice success">
-                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                        <div><strong>Miễn Giấy phép xây dựng:</strong> Dự án đã được Cơ quan chuyên môn về xây dựng thẩm định thiết kế cơ sở ở Bước 5.</div>
+        extraOptionsHtml = derivedPermitStatus === 'exempt_confirmed' ? `
+            <div class="permit-exemption-notice compliance-detail-notice success">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <div><strong>Miễn Giấy phép xây dựng:</strong> Hệ thống đã tự động nhận diện theo thông tin quy mô/cấp công trình hoặc dự án đã được Cơ quan chuyên môn về xây dựng thẩm định; vẫn cần rà soát điều kiện trước khởi công.</div>
+                    </div>
+                ` : derivedPermitStatus === 'required' ? `
+                    <div class="permit-required-notice compliance-detail-notice warning">
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <div><strong>Yêu cầu Giấy phép xây dựng:</strong> Hệ thống tự động xác định dự án phải thực hiện thủ tục cấp GPXD theo quy mô và cấp công trình.</div>
                     </div>
                 ` : `
                     <div class="permit-required-notice compliance-detail-notice warning">
                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                        <div><strong>Yêu cầu Giấy phép xây dựng:</strong> Dự án cần xin cấp giấy phép xây dựng bình thường (Bước 5 chọn CĐT tự thẩm định).</div>
+                        <div><strong>Cần rà soát điều kiện GPXD:</strong> Chưa đủ dữ liệu quy mô hoặc cấp công trình để tự động kết luận; hãy bổ sung thông tin dự án trước khi chốt hồ sơ.</div>
                     </div>
                 `;
     }
@@ -15807,7 +15848,9 @@ async function createNewProject() {
     const constructionGroup = 'industrial';
     const locationType = document.getElementById('newProjLocationType')?.value || (industrialPark ? 'kcn' : 'outside');
     const planningRoute = 'auto';
-    const permitAssessment = document.getElementById('newProjPermitAssessment')?.value || 'auto';
+    // GPXD applicability is derived centrally from project scale and
+    // construction level; the former manual selector is intentionally gone.
+    const permitAssessment = 'auto';
     const hasApprovedUpperPlan = document.getElementById('newProjHasApprovedUpperPlan')?.value || 'yes';
     const singleInvestor = document.getElementById('newProjSingleInvestor')?.value || 'yes';
     const province = document.getElementById('newProjProvince')?.value || '';
@@ -16084,8 +16127,6 @@ async function createNewProject() {
     if (locationTypeSelect) locationTypeSelect.value = 'kcn';
     const upperPlanSelect = document.getElementById('newProjHasApprovedUpperPlan');
     if (upperPlanSelect) upperPlanSelect.value = 'yes';
-    const permitAssessmentSelect = document.getElementById('newProjPermitAssessment');
-    if (permitAssessmentSelect) permitAssessmentSelect.value = 'auto';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
     if (isCreatingCompletedProject) {

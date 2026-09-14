@@ -7,6 +7,11 @@
   - Trường này không còn hiển thị trong modal chỉnh sửa dự án đang thực hiện và drawer chỉnh sửa của dự án đã thực hiện; các trường khác giữ nguyên bố cục.
   - Select vẫn tồn tại trong FormData với giá trị hiện có để thao tác lưu không ghi đè `hasApprovedUpperPlan` về mặc định; biểu mẫu tạo dự án mới vẫn giữ lựa chọn này.
   - Bump cache-buster: `10-tracker.css?v=20260914-01`.
+- **Tự động phân loại điều kiện GPXD theo quy mô và cấp công trình (14/09/2026)** (`assets/js/data/project-requirements.js`, `assets/js/tracker.js`, `app.html`):
+  - Đã bỏ trường chọn thủ công “Điều kiện giấy phép xây dựng” khỏi biểu mẫu tạo dự án và các biểu mẫu chỉnh sửa; dữ liệu cũ vẫn được đọc để bảo toàn các trường hợp đã xác nhận miễn.
+  - Bộ suy luận trung tâm tự phân loại: công trình cấp IV không quá 500 m² được đưa vào nhánh miễn để rà soát; các cấp công trình đã biết với quy mô xác định giữ nhánh phải cấp GPXD; thiếu dữ liệu vẫn yêu cầu rà soát.
+  - Luồng tạo/sửa dùng cùng `derivePermitFields`, cập nhật `workflowRequirementProfile` và cờ `isPermitExempt`; không thay đổi Storage path hay dữ liệu đầu việc hiện có.
+  - Bump cache-buster: `project-requirements.js?v=20260914-01`, `tracker.js?v=20260914-02`.
 - **Điều chỉnh bố cục Mobile danh sách đầu việc trong Chi tiết dự án (05/09/2026)** (`assets/css/90-project-workflow.css`):
   - Trên Mobile, tên đầu việc và nút thêm comment nằm cùng một hàng; nút `+` bỏ khung viền nhưng vẫn giữ focus ring chuẩn khi thao tác bằng bàn phím.
   - Các trường `Trạng thái`/`Revision` nằm cùng hàng, `Người phụ trách`/`Deadline` nằm cùng hàng; chỉ áp dụng trong breakpoint Mobile, không thay đổi Desktop hoặc logic dữ liệu.
