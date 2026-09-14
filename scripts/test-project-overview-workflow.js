@@ -92,7 +92,7 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[12])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[123])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
@@ -562,7 +562,7 @@ function testContracts() {
     );
     includes(trackerCss, 'padding: 0 6px;', 'Bảng tiến độ phải bỏ đệm dọc làm cắt hàng cuối');
     assert.equal(trackerCss.includes('align-content: space-between;'), false, 'Các trường tạo dự án không được bị kéo giãn theo chiều cao trang chi tiết');
-    includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
+    includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1600px)', 'Laptop 14–16 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'min-height: calc(100vh - 65px);', 'Khung laptop phải tăng chiều cao theo dashboard nhưng không thấp hơn viewport');
     includes(trackerCss, 'grid-template-areas:\n                    "main"\n                    "side"\n                    "gantt";', 'Laptop phải tách ma trận, thẻ phụ và Gantt thành ba hàng rõ ràng');
     includes(trackerCss, 'grid-template-rows: 340px 168px 320px;', 'Laptop phải dành hàng riêng cân bằng cho Điểm nghẽn và Lịch sắp tới');

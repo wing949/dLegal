@@ -3,6 +3,10 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Xếp lại Dashboard ở màn hình desktop 14–16 inch để bỏ chồng/tràn vùng thẻ phụ (14/09/2026)** (`assets/css/10-tracker.css`, `app.html`):
+  - Khi chiều rộng còn hạn chế sau sidebar, ma trận tiến độ, Điểm nghẽn dự án và Lịch sắp tới được xếp thành các hàng riêng; hai thẻ phụ nằm cùng hàng bên dưới ma trận thay vì bị ép vào cột phải.
+  - KPI Dashboard ở breakpoint này chuyển thành 3 cột, tránh thẻ thứ sáu bị cắt khỏi viewport.
+  - Bump cache-buster: `10-tracker.css?v=20260914-03`; không thay đổi dữ liệu, listener hay logic nghiệp vụ.
 - **Ẩn lựa chọn Vị trí dự án và Quy hoạch cấp trên trong biểu mẫu tạo dự án mới (14/09/2026)** (`app.html`, `assets/js/tracker.js`, `assets/css/10-tracker.css`):
   - Biểu mẫu tạo dự án không còn hiển thị hai trường này; hệ thống mặc định lưu `locationType = kcn` (nằm trong Khu công nghiệp) và `hasApprovedUpperPlan = yes` (đã có quy hoạch cấp trên/phân khu).
   - Các biểu mẫu chỉnh sửa cũng ẩn hai select nhưng vẫn giữ chúng trong FormData; khi lưu sẽ bảo toàn giá trị hiện có của dự án cũ, không ghi đè các dự án từng khai báo ngoài KCN hoặc chưa có quy hoạch.
