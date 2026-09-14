@@ -92,7 +92,7 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-4])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
@@ -561,6 +561,8 @@ function testContracts() {
         'Các hàng của form tạo dự án phải có nhịp 6px dễ đọc'
     );
     includes(trackerCss, 'padding: 0 6px;', 'Bảng tiến độ phải bỏ đệm dọc làm cắt hàng cuối');
+    includes(trackerCss, '.tracker-chart-progress-table tr > :last-child,', 'Cột cuối của bảng tiến độ phải dùng mép section thay vì vẽ thêm line bên phải');
+    includes(trackerCss, '.tracker-chart-progress-table tbody tr:last-child > *,', 'Hàng cuối của bảng tiến độ phải dùng mép section thay vì vẽ thêm line bên dưới');
     assert.equal(trackerCss.includes('align-content: space-between;'), false, 'Các trường tạo dự án không được bị kéo giãn theo chiều cao trang chi tiết');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1600px)', 'Laptop 14–16 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'min-height: calc(100vh - 65px);', 'Khung laptop phải tăng chiều cao theo dashboard nhưng không thấp hơn viewport');

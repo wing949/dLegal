@@ -3407,6 +3407,17 @@
             vertical-align: middle;
         }
 
+        /* Mép ngoài dùng viền của card; tránh vẽ thêm line ở cột/hàng cuối. */
+        .tracker-chart-progress-table tr > :last-child,
+        .tracker-chart-heatmap-table tr > :last-child {
+            border-right: 0;
+        }
+
+        .tracker-chart-progress-table tbody tr:last-child > *,
+        .tracker-chart-heatmap-table tbody tr:last-child > * {
+            border-bottom: 0;
+        }
+
         .tracker-chart-progress-table th,
         .tracker-chart-heatmap-table th {
             background: var(--table-head-bg);

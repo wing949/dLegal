@@ -3,6 +3,9 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Loại bỏ đường viền kép ở mép phải/dưới bảng Dashboard (14/09/2026)** (`assets/css/10-tracker.css`, `app.html`):
+  - Các ô ở cột cuối và hàng cuối của ma trận tiến độ/heatmap không còn tự vẽ `border-right`/`border-bottom`; mép ngoài dùng viền card/section duy nhất, đồng nhất với cạnh trái.
+  - Không thay đổi kích thước cột, dữ liệu hoặc logic; bump cache-buster `10-tracker.css?v=20260914-05`.
 - **Giữ Dashboard ngang và chặn bảng/thẻ tràn mép section ở desktop gọn (14/09/2026)** (`assets/css/10-tracker.css`, `app.html`):
   - Ở viewport 1201–1600px, ma trận tiến độ và cột Điểm nghẽn/Lịch sắp tới vẫn nằm cùng hàng; cột phụ co trong khoảng 250–300px thay vì đẩy nội dung vượt khung.
   - Nội dung dài của ma trận chỉ cuộn trong vùng bảng; layout tổng quan cắt tại hai mép section. Gantt giữ ở hàng riêng và vẫn cuộn ngang trong vùng của nó.
