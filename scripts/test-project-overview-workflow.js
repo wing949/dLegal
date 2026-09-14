@@ -92,7 +92,7 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-01)/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
@@ -467,6 +467,11 @@ function testContracts() {
     includes(trackerCss, '.project-edit-dialog {', 'Thiếu giao diện hộp chỉnh sửa dự án');
     includes(trackerCss, '.project-edit-fields {', 'Thiếu lưới trường thông tin dự án');
     includes(trackerCss, '.project-edit-actions {', 'Thiếu nhóm thao tác lưu hoặc hủy khi chỉnh sửa dự án');
+    assert.match(
+        trackerCss,
+        /\.project-edit-fields\s*>\s*\.project-edit-field:has\(>\s*select\[name="hasApprovedUpperPlan"\]\)\s*\{\s*display:\s*none;\s*\}/,
+        'Trường Quy hoạch cấp trên phải ẩn trong giao diện chỉnh sửa nhưng vẫn giữ dữ liệu trong biểu mẫu để không ghi đè giá trị cũ.'
+    );
     assert.match(trackerCss, /\.project-edit-dialog\s*\{[\s\S]*?max-height:\s*min\(760px,\s*calc\(100vh - 36px\)\);/, 'Hộp chỉnh sửa phải cuộn trong vùng nhìn thấy');
     assert.match(trackerCss, /@media \(max-width: 640px\)[\s\S]*?\.project-edit-fields\s*\{[\s\S]*?grid-template-columns:\s*1fr;/, 'Biểu mẫu chỉnh sửa phải gọn một cột ở màn hình nhỏ');
     const projectDetailToolbarRule = getCssRuleBody(trackerCss, '.tracker-project-detail-toolbar');
