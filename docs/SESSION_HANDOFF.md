@@ -3,6 +3,10 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Ẩn trường “Quy hoạch cấp trên” trong biểu mẫu chỉnh sửa thông tin dự án (14/09/2026)** (`assets/css/10-tracker.css`, `app.html`, `scripts/test-project-overview-workflow.js`):
+  - Trường này không còn hiển thị trong modal chỉnh sửa dự án đang thực hiện và drawer chỉnh sửa của dự án đã thực hiện; các trường khác giữ nguyên bố cục.
+  - Select vẫn tồn tại trong FormData với giá trị hiện có để thao tác lưu không ghi đè `hasApprovedUpperPlan` về mặc định; biểu mẫu tạo dự án mới vẫn giữ lựa chọn này.
+  - Bump cache-buster: `10-tracker.css?v=20260914-01`.
 - **Điều chỉnh bố cục Mobile danh sách đầu việc trong Chi tiết dự án (05/09/2026)** (`assets/css/90-project-workflow.css`):
   - Trên Mobile, tên đầu việc và nút thêm comment nằm cùng một hàng; nút `+` bỏ khung viền nhưng vẫn giữ focus ring chuẩn khi thao tác bằng bàn phím.
   - Các trường `Trạng thái`/`Revision` nằm cùng hàng, `Người phụ trách`/`Deadline` nằm cùng hàng; chỉ áp dụng trong breakpoint Mobile, không thay đổi Desktop hoặc logic dữ liệu.

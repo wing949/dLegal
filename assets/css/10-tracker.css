@@ -6603,6 +6603,12 @@
             gap: 8px;
         }
 
+        /* Trường này vẫn được giữ trong FormData để bảo toàn giá trị cũ,
+           nhưng không còn là thuộc tính người dùng chỉnh sửa tại đây. */
+        .project-edit-fields > .project-edit-field:has(> select[name="hasApprovedUpperPlan"]) {
+            display: none;
+        }
+
         .project-edit-field {
             display: grid;
             gap: 4px;
