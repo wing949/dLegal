@@ -1883,8 +1883,8 @@ async function saveProjectEditModal(projId) {
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
     const industrialPark = String(fields.get('industrialPark') || '').trim();
     const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
-    const locationType = String(fields.get('locationType') || (industrialPark ? 'kcn' : 'outside')).trim();
-    const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || 'yes').trim();
+    const locationType = String(fields.get('locationType') || project.locationType || project.location || (industrialPark ? 'kcn' : 'outside')).trim();
+    const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || project.hasApprovedUpperPlan || 'yes').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
@@ -6009,8 +6009,8 @@ async function saveCompletedProjectEditDrawer(projId) {
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
     const industrialPark = String(fields.get('industrialPark') || '').trim();
     const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
-    const locationType = String(fields.get('locationType') || (industrialPark ? 'kcn' : 'outside')).trim();
-    const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || 'yes').trim();
+    const locationType = String(fields.get('locationType') || project.locationType || project.location || (industrialPark ? 'kcn' : 'outside')).trim();
+    const hasApprovedUpperPlan = String(fields.get('hasApprovedUpperPlan') || project.hasApprovedUpperPlan || 'yes').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
@@ -15846,12 +15846,16 @@ async function createNewProject() {
     const industrialZoneId = String(document.getElementById('newProjIndustrialPark')?.dataset.industrialZoneId || '').trim();
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
     const constructionGroup = 'industrial';
-    const locationType = document.getElementById('newProjLocationType')?.value || (industrialPark ? 'kcn' : 'outside');
+    // New projects are created inside an industrial park by default. The
+    // location selector is intentionally not exposed in the create form.
+    const locationType = 'kcn';
     const planningRoute = 'auto';
     // GPXD applicability is derived centrally from project scale and
     // construction level; the former manual selector is intentionally gone.
     const permitAssessment = 'auto';
-    const hasApprovedUpperPlan = document.getElementById('newProjHasApprovedUpperPlan')?.value || 'yes';
+    // New projects use the approved upper-planning route by default. The
+    // selector is hidden so this remains an explicit, stable default.
+    const hasApprovedUpperPlan = 'yes';
     const singleInvestor = document.getElementById('newProjSingleInvestor')?.value || 'yes';
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
@@ -16123,10 +16127,6 @@ async function createNewProject() {
     if (renderingInput) renderingInput.value = '';
     const provinceSelect = document.getElementById('newProjProvince');
     if (provinceSelect) provinceSelect.value = '';
-    const locationTypeSelect = document.getElementById('newProjLocationType');
-    if (locationTypeSelect) locationTypeSelect.value = 'kcn';
-    const upperPlanSelect = document.getElementById('newProjHasApprovedUpperPlan');
-    if (upperPlanSelect) upperPlanSelect.value = 'yes';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
     if (isCreatingCompletedProject) {

@@ -3,9 +3,13 @@
 - Cập nhật: 04/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Ẩn lựa chọn Vị trí dự án và Quy hoạch cấp trên trong biểu mẫu tạo dự án mới (14/09/2026)** (`app.html`, `assets/js/tracker.js`, `assets/css/10-tracker.css`):
+  - Biểu mẫu tạo dự án không còn hiển thị hai trường này; hệ thống mặc định lưu `locationType = kcn` (nằm trong Khu công nghiệp) và `hasApprovedUpperPlan = yes` (đã có quy hoạch cấp trên/phân khu).
+  - Các biểu mẫu chỉnh sửa cũng ẩn hai select nhưng vẫn giữ chúng trong FormData; khi lưu sẽ bảo toàn giá trị hiện có của dự án cũ, không ghi đè các dự án từng khai báo ngoài KCN hoặc chưa có quy hoạch.
+  - Bump cache-buster: `10-tracker.css?v=20260914-02`; không thay đổi schema, Storage path hoặc logic phân loại yêu cầu GPXD.
 - **Ẩn trường “Quy hoạch cấp trên” trong biểu mẫu chỉnh sửa thông tin dự án (14/09/2026)** (`assets/css/10-tracker.css`, `app.html`, `scripts/test-project-overview-workflow.js`):
   - Trường này không còn hiển thị trong modal chỉnh sửa dự án đang thực hiện và drawer chỉnh sửa của dự án đã thực hiện; các trường khác giữ nguyên bố cục.
-  - Select vẫn tồn tại trong FormData với giá trị hiện có để thao tác lưu không ghi đè `hasApprovedUpperPlan` về mặc định; biểu mẫu tạo dự án mới vẫn giữ lựa chọn này.
+  - Select vẫn tồn tại trong FormData với giá trị hiện có để thao tác lưu không ghi đè `hasApprovedUpperPlan` về mặc định; biểu mẫu tạo dự án mới đã chuyển sang giá trị mặc định cố định và không hiển thị lựa chọn.
   - Bump cache-buster: `10-tracker.css?v=20260914-01`.
 - **Tự động phân loại điều kiện GPXD theo quy mô và cấp công trình (14/09/2026)** (`assets/js/data/project-requirements.js`, `assets/js/tracker.js`, `app.html`):
   - Đã bỏ trường chọn thủ công “Điều kiện giấy phép xây dựng” khỏi biểu mẫu tạo dự án và các biểu mẫu chỉnh sửa; dữ liệu cũ vẫn được đọc để bảo toàn các trường hợp đã xác nhận miễn.
