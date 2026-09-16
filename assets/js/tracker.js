@@ -3814,6 +3814,8 @@ function getProjectWorkItemId(projectId, stepId, itemKey, iterationId = null) {
 // earlier procedure.  Keep the source step in one helper so the legacy
 // fallback and the v2 catalog follow the same rules.
 function getProjectWorkItemInheritedStepId(item) {
+    const linkedSourceStepId = Number(item?.linkedSourceStepId || 0);
+    if (linkedSourceStepId === 1 || linkedSourceStepId === 6) return linkedSourceStepId;
     if (item?.isAutoFromStep1) return 1;
     if (item?.isAutoFromStep6) return 6;
     return 0;
@@ -12472,6 +12474,20 @@ function flushProjectWorkflowViews() {
 
     const detailView = document.getElementById('trackerProjectDetailView');
     const roadmap = detailView?.querySelector('.compliance-roadmap');
+    const hydrationState = window.DLegalProjectWorkflowHydration?.getState?.(normalizedProjectId);
+    const workItemsReady = projectWorkflowState.projectStatus.get(normalizedProjectId)?.status === 'ready';
+    if (detailView?.classList.contains('active')
+        && !roadmap
+        && hydrationState?.status === 'loading'
+        && workItemsReady) {
+        // The realtime work-item snapshot is often faster than the complete
+        // project-detail RPC.  Render once from that current snapshot instead
+        // of keeping the user on the loading state while the same data is
+        // already available; the detail response will rehydrate custom fields
+        // and perform one final render when it arrives.
+        selectProject(normalizedProjectId, { syncHistory: false, skipProjectDetailsHydration: true });
+        return;
+    }
     if (roadmap && detailView.classList.contains('active')) {
         roadmap.innerHTML = renderComplianceRoadmap(getPlanningView(project), getTrackerProjectStatus(project));
         mountProjectDetailInformationPanel(project, detailView.querySelector('#projectDetailInformationPanel'));
@@ -12997,36 +13013,48 @@ async function assignProjectWorkItem(
     }
 }
 
-let projectDetailsHydrationToken = 0;
-
 async function ensureProjectDetailsHydrated(projectId) {
-    const isSplitEnabled = window.dLegalCloudStore?.isProjectDataSplitEnabled;
-    const loadDetails = window.dLegalCloudStore?.loadProjectDetails;
-    if (typeof isSplitEnabled !== 'function' || !isSplitEnabled() || typeof loadDetails !== 'function') return;
-    const normalizedProjectId = String(projectId || '').trim();
-    if (!normalizedProjectId) return;
-    const indexProject = getProjectById(projectId);
-    if (!indexProject) return;
-    const requestToken = ++projectDetailsHydrationToken;
-    const indexFingerprint = JSON.stringify(indexProject);
-    try {
-        const detail = await loadDetails(normalizedProjectId, indexProject);
-        if (requestToken !== projectDetailsHydrationToken) return;
-        if (String(currentActiveProjectId) !== normalizedProjectId) return;
-        const currentProject = getProjectById(projectId);
-        if (!currentProject || JSON.stringify(currentProject) !== indexFingerprint || !detail || typeof detail !== 'object') return;
-        const index = projects.findIndex(project => String(project?.id) === normalizedProjectId);
-        if (index < 0) return;
-        const merged = { ...currentProject, ...detail, id: currentProject.id };
-        if (JSON.stringify(merged) === JSON.stringify(currentProject)) return;
-        projects[index] = merged;
-        selectProject(projectId, { syncHistory: false, skipProjectDetailsHydration: true });
-    } catch (error) {
-        // The legacy aggregate remains usable during the staged rollout.  Keep
-        // the index view visible and let the normal project subscriptions report
-        // any subsequent read error.
-        console.warn('Không thể tải chi tiết dự án schema v2.', error);
-    }
+    const hydration = window.DLegalProjectWorkflowHydration;
+    if (typeof hydration?.ensure !== 'function') return { status: 'disabled' };
+    return hydration.ensure(projectId, {
+        getProject: id => getProjectById(id),
+        replaceProject: (id, merged) => {
+            const index = projects.findIndex(project => String(project?.id) === String(id));
+            if (index >= 0) projects[index] = merged;
+        },
+        onSettled: (id, result) => {
+            if (String(currentActiveProjectId) !== String(id)) return;
+            if (!document.getElementById('trackerProjectDetailView')?.classList.contains('active')) return;
+            const workItemSyncStatus = projectWorkflowState.projectStatus.get(String(id))?.status;
+            if (result?.status === 'ready'
+                && workItemSyncStatus === 'loading'
+                && projectWorkflowState.subscriptionPending) return;
+            selectProject(id, { syncHistory: false, skipProjectDetailsHydration: true });
+            if (result?.status === 'error') {
+                console.warn('Không thể tải chi tiết dự án schema v2.', result.error);
+            }
+        },
+    });
+}
+
+function renderProjectDetailsHydrationPending(project, detailView) {
+    if (!detailView) return;
+    detailView.innerHTML = `
+                <div class="project-detail-unified-panel">
+                    ${renderProjectDetailToolbar(project)}
+                    <div class="project-detail-hydration-state" role="status" aria-busy="true">
+                        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                        <div>
+                            <strong>Đang đồng bộ dữ liệu quy trình…</strong>
+                            <span>Đang tải trạng thái, người phụ trách và hồ sơ mới nhất.</span>
+                        </div>
+                    </div>
+                </div>
+                ${renderProjectRenderings(project)}
+                <div id="projectDetailInformationPanel"></div>
+            `;
+    hydrateProjectRenderings(detailView);
+    mountProjectDetailInformationPanel(project, detailView.querySelector('#projectDetailInformationPanel'));
 }
 
 function selectProject(projId, options = {}) {
@@ -13083,6 +13111,23 @@ function selectProject(projId, options = {}) {
     const group = document.getElementById('trackerDashboardGroup');
     if (group) group.classList.add('expanded');
     renderTrackerProjectsSubNav();
+
+    const hydration = window.DLegalProjectWorkflowHydration;
+    const hydrationState = hydration?.getState?.(proj.id);
+    const shouldWaitForProjectDetails = options?.skipProjectDetailsHydration !== true
+        && hydration?.isEnabled?.() === true
+        && hydrationState?.status !== 'ready'
+        && hydrationState?.status !== 'error';
+    if (shouldWaitForProjectDetails) {
+        // Start the realtime work-item listener in parallel while the split
+        // project detail is loading.  The first visible roadmap is then built
+        // from the same current snapshot instead of briefly showing stale
+        // deadline/status values from the lightweight project index.
+        ensureProjectWorkItemsSubscription(proj.id, { scope: 'project' });
+        renderProjectDetailsHydrationPending(proj, detailView);
+        ensureProjectDetailsHydrated(proj.id).catch(() => {});
+        return true;
+    }
 
     const planningProj = getPlanningView(proj);
     const status = getTrackerProjectStatus(proj);
@@ -15884,6 +15929,7 @@ window.addEventListener('dlegal:project-access', event => {
     const access = event.detail || {};
     syncDeletedProjectsAccessUI(access);
     if (!access.canRead) {
+        window.DLegalProjectWorkflowHydration?.clear?.();
         workspaceDeadlineNotificationsSubscription = null;
         stopWorkspaceDeadlineNotifications?.();
         stopWorkspaceDeadlineNotifications = null;
