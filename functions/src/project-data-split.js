@@ -554,7 +554,19 @@ async function readProjectDetails(db, projectId, fallbackProject = null) {
       id: snapshot.id || normalizedId,
     };
     const schedule = scheduleSnapshot.exists ? clone(scheduleSnapshot.data() || {}) : null;
-    const workItems = (workItemSnapshot.docs || []).map(item => ({ ...clone(item.data() || {}), id: item.id }));
+    const workItems = (workItemSnapshot.docs || []).map(item => {
+      const row = { ...clone(item.data() || {}), id: item.id };
+      const stepId = Number(row.stepId) || row.stepId;
+      const itemKey = String(row.itemKey || row.key || '').trim();
+      const catalogEntry = getWorkItemCatalogEntry(stepId, itemKey);
+      return {
+        ...row,
+        ...(itemKey ? { key: row.key || itemKey, itemKey } : {}),
+        isAutoFromStep1: row.isAutoFromStep1 === true || catalogEntry?.isAutoFromStep1 === true,
+        isAutoFromStep6: row.isAutoFromStep6 === true || catalogEntry?.isAutoFromStep6 === true,
+        linkedSourceStepId: Number(row.linkedSourceStepId || (catalogEntry?.isAutoFromStep1 ? 1 : catalogEntry?.isAutoFromStep6 ? 6 : 0)) || 0,
+      };
+    });
     const mergedWorkItems = fallbackProject?.workflowWorkItems
       ? mergeProjectWorkItems({ ...fallbackProject, ...detail }, workItems).items
       : workItems;

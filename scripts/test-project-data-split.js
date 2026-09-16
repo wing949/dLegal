@@ -19,10 +19,11 @@ const {
   indexByteSize,
   migrateAppState,
   readProjectIndex,
+  readProjectDetails,
   saveProjectDetails,
 } = require("../functions/src/project-data-split");
 
-function run() {
+async function run() {
   const project = {
     id: 2503,
     code: "D2503",
@@ -90,6 +91,32 @@ function run() {
     "Work-item snapshot phải giữ nhận diện đầu việc liên kết từ catalog máy chủ.");
   assert.equal(linkedRows[0].linkedSourceStepId, 1,
     "Work-item snapshot phải lưu bước nguồn để client dựng projection nhất quán.");
+  const detailDb = {
+    doc(path) {
+      return {
+        path,
+        async get() {
+          if (path === "dlegal/app_state") return { exists: true, data: () => ({ projects: [{ id: "D2506" }] }) };
+          if (path === "dlegal_projects/D2506") return { exists: true, data: () => ({ id: "D2506", schemaVersion: 2 }) };
+          return { exists: false, data: () => ({}) };
+        },
+      };
+    },
+    collection(path) {
+      return {
+        async get() {
+          if (path === "dlegal_projects/D2506/workItems") {
+            return { docs: [{ id: "D2506__s2__cdt_legal", data: () => ({ projectId: "D2506", stepId: 2, itemKey: "cdt_legal", status: "completed" }) }] };
+          }
+          return { docs: [] };
+        },
+      };
+    },
+  };
+  const hydratedDetail = await readProjectDetails(detailDb, "D2506");
+  assert.equal(hydratedDetail.workflowWorkItems["2"][0].key, "cdt_legal");
+  assert.equal(hydratedDetail.workflowWorkItems["2"][0].isAutoFromStep1, true,
+    "Chi tiết Schema v2 phải khôi phục cờ liên kết khi đọc work-item hiện hữu.");
   const merged = mergeProjectWorkItems(project, [{
     id: "2503__s1__a",
     projectId: "2503",
