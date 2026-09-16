@@ -20,7 +20,7 @@
   - Projection UI đọc trạng thái/người phụ trách từ nguồn để phản ánh ngay qua listener realtime trong lúc Firestore commit; bump cache-buster `tracker.js?v=20260916-05`, `90-project-workflow.css?v=20260916-03`.
 - **Ngăn nhấp nháy trạng thái khi mở chi tiết dự án (16/09/2026)** (`assets/js/project-workflow-hydration.js`, `assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `functions/src/project-data-split.js`, `app.html`):
   - Khi Schema v2 đang được hydrate, chi tiết dự án hiển thị trạng thái đồng bộ rõ ràng và không dựng roadmap từ project index rút gọn; listener đầu việc khởi động song song và dựng roadmap ngay khi snapshot mới nhất sẵn sàng, sau đó hydrate bổ sung các trường tùy chỉnh.
-  - Work-item snapshot giữ `key`, cờ liên kết và `linkedSourceStepId` theo catalog máy chủ, giúp dữ liệu chi tiết khớp đúng ID và kế thừa trạng thái/người phụ trách thay vì chờ một vòng render sau.
+  - Work-item snapshot giữ `key`, cờ liên kết và `linkedSourceStepId` theo catalog máy chủ; khi đọc Schema v2 cũng chuẩn hóa lại các trường này cho dữ liệu cũ, giúp chi tiết khớp đúng ID và kế thừa trạng thái/người phụ trách thay vì chờ một vòng render sau.
   - Façade hydrate dùng chung một request đang chạy, xử lý ready/error và tự dựng lại chi tiết khi dữ liệu đã sẵn sàng; cache-buster `project-workflow-hydration.js?v=20260916-01`, `tracker.js?v=20260916-06`.
 - **Chuẩn hóa định dạng ngày và tương thích dữ liệu lịch cũ (16/09/2026)** (`functions/src/projects.js`, `assets/js/tracker.js`, `assets/js/i18n.js`, `assets/js/schedule-manager.js`, `assets/js/library.js`, `assets/js/admin-governance.js`):
   - Mọi ngày hiển thị cho người dùng dùng dạng zero-padded `dd/MM/yyyy`; ngày kỹ thuật/API vẫn giữ ISO `yyyy-MM-dd`.
