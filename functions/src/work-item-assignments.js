@@ -129,11 +129,9 @@ function assignmentNote(previous, current) {
   return before ? `Bỏ phân công của ${before}.` : "Chưa phân công.";
 }
 
-function assertDirectAssignmentAllowed(stepId, itemKey) {
+function isAutoLinkedAssignment(stepId, itemKey) {
   const catalogEntry = getWorkItemCatalogEntry(stepId, itemKey);
-  if (catalogEntry?.isAutoFromStep1 || catalogEntry?.isAutoFromStep6) {
-    fail("failed-precondition", "Đầu việc này được liên kết tự động từ bước nguồn và không thể phân công trực tiếp.");
-  }
+  return Boolean(catalogEntry?.isAutoFromStep1 || catalogEntry?.isAutoFromStep6);
 }
 
 async function readTransactionSnapshots(transaction, refs) {
@@ -148,13 +146,14 @@ async function assignWorkItems({ db, actor, inputs, now = new Date(), eventIdFac
   if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > MAX_BULK_ASSIGNMENTS) {
     fail("invalid-argument", "Danh sách đầu việc phân công không hợp lệ.");
   }
-  const normalizedItems = inputs.map(normalizeInput);
-  const projectIds = new Set(normalizedItems.map(item => item.projectId));
+  const allNormalizedItems = inputs.map(normalizeInput);
+  const projectIds = new Set(allNormalizedItems.map(item => item.projectId));
   if (projectIds.size !== 1) fail("invalid-argument", "Một lần phân công chỉ được áp dụng cho một dự án.");
-  const projectId = normalizedItems[0].projectId;
+  const projectId = allNormalizedItems[0].projectId;
+  const skippedLinkedItems = allNormalizedItems.filter(item => isAutoLinkedAssignment(item.stepId, item.itemKey));
+  const normalizedItems = allNormalizedItems.filter(item => !isAutoLinkedAssignment(item.stepId, item.itemKey));
   const ids = normalizedItems.map(item => workItemIdFor(item.projectId, item.stepId, item.itemKey));
   if (new Set(ids).size !== ids.length) fail("invalid-argument", "Danh sách đầu việc phân công bị trùng.");
-  normalizedItems.forEach(item => assertDirectAssignmentAllowed(item.stepId, item.itemKey));
 
   const mayAssign = async transaction => (
     hasPermission(actor, PERMISSIONS.WORK_ITEM_ASSIGN) || hasProjectRolePermission({
@@ -173,6 +172,17 @@ async function assignWorkItems({ db, actor, inputs, now = new Date(), eventIdFac
   return db.runTransaction(async transaction => {
     if (!await mayAssign(transaction)) fail("permission-denied", "Bạn không có quyền giao đầu việc.");
     await assertProjectActive({ db, projectId, projectMarkerId, transaction });
+    if (!normalizedItems.length) {
+      return {
+        ok: true,
+        items: [],
+        skippedLinkedItems: skippedLinkedItems.map(item => ({
+          workItemId: workItemIdFor(item.projectId, item.stepId, item.itemKey),
+          stepId: item.stepId,
+          itemKey: item.itemKey,
+        })),
+      };
+    }
     const refs = ids.map(id => db.collection(WORK_ITEM_COLLECTION).doc(id));
     const snapshots = await readTransactionSnapshots(transaction, refs);
     const linkedSourceSteps = new Set(normalizedItems
@@ -181,12 +191,6 @@ async function assignWorkItems({ db, actor, inputs, now = new Date(), eventIdFac
     const linkedSyncPrepared = linkedSourceSteps.size
       ? await prepareLinkedWorkItemSync({ db, transaction, projectId })
       : null;
-    const linkedSyncSourcesReady = linkedSyncPrepared && linkedSyncPrepared.definitions
-      .filter(definition => linkedSourceSteps.has(definition.sourceStepId))
-      .every(definition => definition.sourceEntries.every(entry => {
-        const id = workItemIdFor(projectId, definition.sourceStepId, entry.itemKey);
-        return linkedSyncPrepared.snapshotsByPath.get(linkedSyncPrepared.sourceRefsById.get(id).path)?.exists;
-      }));
     const sourceOverrides = new Map();
     const results = [];
 
@@ -278,7 +282,7 @@ async function assignWorkItems({ db, actor, inputs, now = new Date(), eventIdFac
       results.push({ workItemId: ids[index], stateRevision });
     });
 
-    if (linkedSyncSourcesReady) {
+    if (linkedSyncPrepared) {
       await syncLinkedWorkItems({
         db,
         transaction,
@@ -290,13 +294,31 @@ async function assignWorkItems({ db, actor, inputs, now = new Date(), eventIdFac
         prepared: linkedSyncPrepared,
       });
     }
-    return { ok: true, items: results };
+    return {
+      ok: true,
+      items: results,
+      skippedLinkedItems: skippedLinkedItems.map(item => ({
+        workItemId: workItemIdFor(item.projectId, item.stepId, item.itemKey),
+        stepId: item.stepId,
+        itemKey: item.itemKey,
+      })),
+    };
   });
 }
 
 async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFactory = () => nextId("evt") }) {
   const result = await assignWorkItems({ db, actor, inputs: [input], now, eventIdFactory });
-  return { ok: true, workItemId: result.items[0].workItemId, stateRevision: result.items[0].stateRevision };
+  const saved = result.items?.[0];
+  const response = {
+    ok: true,
+    workItemId: saved?.workItemId || workItemIdFor(input.projectId, input.stepId, input.itemKey),
+    stateRevision: saved?.stateRevision,
+  };
+  if (!saved && result.skippedLinkedItems?.length) {
+    response.skipped = true;
+    response.skippedLinkedItems = result.skippedLinkedItems;
+  }
+  return response;
 }
 
 module.exports = { assignWorkItem, assignWorkItems, normalizeInput, workItemIdFor, MAX_BULK_ASSIGNMENTS };

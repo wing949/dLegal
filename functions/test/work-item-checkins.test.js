@@ -306,6 +306,8 @@ test("check-in đầu việc nguồn đồng bộ trạng thái đầu việc li
 
   assert.equal(result.status, "completed");
   assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}`).status, "completed");
+  assert.deepEqual(db.docs.get(`dlegal_project_work_items/${linkedId}`).assigneeUids, [actor.uid]);
+  assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}`).assigneeName, actor.displayName);
   assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}/events/evt_source_irc`).type, "linked_sync");
 });
 

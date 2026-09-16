@@ -103,7 +103,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[14])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-5])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
@@ -176,7 +176,10 @@ function testContracts() {
     includes(governance, 'formatAuditDateTime(event.createdAt)', 'Nhật ký quản trị phải dùng bộ định dạng ngày giờ chung');
     includes(workItemAssignmentsBackend, 'assignWorkItems', 'Backend phải cung cấp API phân công hàng loạt');
     includes(workItemAssignmentsBackend, 'MAX_BULK_ASSIGNMENTS = 80', 'Bulk phân công phải chừa ngân sách transaction Firestore');
+    includes(workItemAssignmentsBackend, 'skippedLinkedItems', 'Phân công phải bỏ qua an toàn đầu việc được liên kết tự động');
     includes(workItemLinksBackend, 'syncLinkedWorkItems', 'Backend phải có bước đồng bộ đầu việc liên kết');
+    includes(workItemLinksBackend, 'projectMarkerIdForProject', 'Đồng bộ đầu việc liên kết phải ghi đúng marker dự án');
+    includes(workItemLinksBackend, 'assigneeUids', 'Đồng bộ đầu việc liên kết phải kế thừa người phụ trách');
     includes(workItemCatalogBackend, 'amendment', 'Catalog phải nhận diện đầu việc liên kết trong lần điều chỉnh');
     includes(tracker, "saveButton.textContent = 'Đang lưu…'", 'UI phải hiển thị rõ trạng thái đang lưu phân công');
     includes(tracker, "pickerElement?.setAttribute?.('aria-busy', 'true')", 'Dialog phân công phải công bố trạng thái đang lưu cho trợ năng');
@@ -3263,6 +3266,59 @@ function testReopenReasonTemplatePresentationContract() {
         'Đã cập nhật theo ý kiến phản hồi.',
         'Đã gửi hồ sơ và đang chờ kết quả.'
     ], 'Lý do mẫu phải dùng cách diễn đạt nghiệp vụ chung, ngắn gọn');
+}
+
+function testLinkedWorkItemPresentationContract() {
+    const { context, project } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const sourceItems = STEP_DOCUMENTS[1];
+        sourceItems.forEach((item, index) => {
+            const id = getProjectWorkItemId(projects[0].id, 1, item.key);
+            getProjectWorkItemMap(projects[0].id).set(id, {
+                id,
+                projectId: String(projects[0].id),
+                stepId: 1,
+                itemKey: item.key,
+                title: item.text,
+                status: 'completed',
+                stateRevision: index + 1,
+                assigneeUid: index === 1 ? 'editor-2' : 'editor-1',
+                assigneeName: index === 1 ? 'Nguyễn Thế Phúc' : 'Nguyễn An',
+                assigneeUids: [index === 1 ? 'editor-2' : 'editor-1'],
+                assigneeNames: [index === 1 ? 'Nguyễn Thế Phúc' : 'Nguyễn An'],
+                assignees: { [index === 1 ? 'editor-2' : 'editor-1']: index === 1 ? 'Nguyễn Thế Phúc' : 'Nguyễn An' },
+                isLegacyFallback: false
+            });
+        });
+        const targetItemIndex = STEP_DOCUMENTS[2].findIndex(item => item.key === 'cdt_legal');
+        const targetItem = STEP_DOCUMENTS[2][targetItemIndex];
+        const targetId = getProjectWorkItemId(projects[0].id, 2, targetItem.key);
+        const targetRecord = {
+            id: targetId,
+            projectId: String(projects[0].id),
+            stepId: 2,
+            itemKey: targetItem.key,
+            title: targetItem.text,
+            status: 'completed',
+            stateRevision: 2,
+            isAutoLinked: true,
+            isLegacyFallback: false,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An',
+            assigneeUids: ['editor-1', 'editor-2'],
+            assigneeNames: ['Nguyễn An', 'Nguyễn Thế Phúc'],
+            assignees: { 'editor-1': 'Nguyễn An', 'editor-2': 'Nguyễn Thế Phúc' }
+        };
+        getProjectWorkItemMap(projects[0].id).set(targetId, targetRecord);
+        const step = STEPS_DATA.find(candidate => candidate.id === 2);
+        const assigneeHtml = renderProjectWorkItemAssigneeControl(projects[0], step, targetItem, targetItemIndex, targetRecord);
+        const actionHtml = renderProjectWorkItemActionForms({ project: projects[0], stepId: 2, itemIndex: targetItemIndex, item: targetItem }, targetRecord);
+        return JSON.stringify({ assigneeHtml, actionHtml });
+    })()`, context));
+    assert.match(result.assigneeHtml, /pwi-assignee--linked/, 'Đầu việc liên kết phải có nhận diện UI riêng');
+    assert.match(result.assigneeHtml, /Nguyễn An/, 'Đầu việc liên kết phải hiển thị người phụ trách được kế thừa');
+    assert.match(result.assigneeHtml, /Nguyễn Thế Phúc/, 'Đầu việc liên kết phải hiển thị đủ người phụ trách được kế thừa');
+    assert.equal(result.actionHtml, '', 'Đầu việc liên kết không được hiện form Checklist hoặc Check-in riêng');
 }
 
 function testUnifiedDateFormatting() {
@@ -6669,6 +6725,7 @@ async function run() {
     testCheckInNoteTemplateSelectionBehavior();
     testReopenReasonTemplateSelectionBehavior();
     testReopenReasonTemplatePresentationContract();
+    testLinkedWorkItemPresentationContract();
     testUnifiedDateFormatting();
     testLegacySchedulePayloadDatesNormalizeToIso();
     testCheckInFileTotalLimitDoesNotAffectDocuments();

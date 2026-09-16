@@ -254,6 +254,24 @@ test("giao hàng loạt dùng một transaction và trả về revision của t�
   assert.equal(db.docs.get("dlegal_project_work_items/D2608__s2__explanation_1_500")?.assigneeUid, "editor-1");
 });
 
+test("phân công đầu việc nguồn đồng bộ người phụ trách sang đầu việc liên kết", async () => {
+  const db = new Db(seed());
+  await assignWorkItem({
+    db,
+    actor,
+    input: input({ stepId: 1, itemKey: "irc", title: "IRC" }),
+    now,
+    eventIdFactory: () => "evt_source_assignment",
+  });
+
+  const linkedId = "D2608__s2__cdt_legal";
+  const linked = db.docs.get(`dlegal_project_work_items/${linkedId}`);
+  assert.equal(linked?.isAutoLinked, true);
+  assert.deepEqual(linked?.assigneeUids, ["editor-1"]);
+  assert.equal(linked?.assigneeName, "Nguyễn Hồng Kim");
+  assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}/events/evt_source_assignment`)?.type, "linked_sync");
+});
+
 test("bulk phân công chặn payload vượt ngân sách transaction Firestore", async () => {
   await assert.rejects(
     assignWorkItems({ db: new Db(seed()), actor, inputs: Array.from({ length: 81 }, (_, index) => input({
@@ -277,23 +295,24 @@ test("không giao đầu việc cho tài khoản đã bị khóa", async () => {
   );
 });
 
-test("không cho phân công trực tiếp đầu việc kế thừa tự động từ bước nguồn", async () => {
-  await assert.rejects(
-    assignWorkItem({
-      db: new Db(seed()),
-      actor,
-      input: input({ stepId: 7, itemKey: "land_docs", title: "Hồ sơ pháp lý CĐT" }),
-      now,
-    }),
-    error => error.code === "failed-precondition" && /liên kết tự động/.test(error.message),
-  );
-  await assert.rejects(
-    assignWorkItem({
-      db: new Db(seed()),
-      actor,
-      input: input({ stepId: 8, itemKey: "project_approval__amendment_1", title: "Quyết định phê duyệt dự án" }),
-      now,
-    }),
-    error => error.code === "failed-precondition" && /liên kết tự động/.test(error.message),
-  );
+test("bỏ qua an toàn khi payload lỡ chứa đầu việc kế thừa tự động", async () => {
+  const first = await assignWorkItem({
+    db: new Db(seed()),
+    actor,
+    input: input({ stepId: 7, itemKey: "land_docs", title: "Hồ sơ pháp lý CĐT" }),
+    now,
+  });
+  assert.equal(first.ok, true);
+  assert.equal(first.skipped, true);
+  assert.equal(first.workItemId, "D2608__s7__land_docs");
+
+  const second = await assignWorkItem({
+    db: new Db(seed()),
+    actor,
+    input: input({ stepId: 8, itemKey: "project_approval__amendment_1", title: "Quyết định phê duyệt dự án" }),
+    now,
+  });
+  assert.equal(second.ok, true);
+  assert.equal(second.skipped, true);
+  assert.equal(second.workItemId, "D2608__s8__project_approval__amendment_1");
 });
