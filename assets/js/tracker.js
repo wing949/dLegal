@@ -8362,6 +8362,17 @@ function requireProjectCreateAccess() {
     return false;
 }
 
+function getProjectWorkItemCatalogMetadata(stepId, item) {
+    const normalizedStepId = Number(stepId);
+    const itemKey = String(item?.key || '').trim();
+    if (!Number.isInteger(normalizedStepId) || !itemKey) return null;
+    const baseItemKey = itemKey.replace(/__(?:amendment)_([1-9]\d*)$/, '');
+    return (STEP_DOCUMENTS[normalizedStepId] || []).find(candidate => (
+        String(candidate?.key || '').trim() === itemKey
+        || String(candidate?.key || '').trim() === baseItemKey
+    )) || null;
+}
+
 function getStepDocuments(project, stepId, iterationId = null) {
     const numStepId = Number(stepId);
     const configuredItems = project?.workflowWorkItems && typeof project.workflowWorkItems === 'object'
@@ -8373,11 +8384,21 @@ function getStepDocuments(project, stepId, iterationId = null) {
     const rawBaseItems = Array.isArray(configuredItems)
         ? configuredItems
         : (STEP_DOCUMENTS[numStepId] || STEP_DOCUMENTS[stepId] || []);
-    let baseItems = rawBaseItems.map((item, idx) => ({
-        ...item,
-        isBase: true,
-        key: item.key || `base_${numStepId}_${idx}`
-    }));
+    let baseItems = rawBaseItems.map((item, idx) => {
+        const normalizedItem = {
+            ...item,
+            isBase: true,
+            key: item.key || `base_${numStepId}_${idx}`
+        };
+        const catalogItem = getProjectWorkItemCatalogMetadata(numStepId, normalizedItem);
+        if (!catalogItem) return normalizedItem;
+        return {
+            ...normalizedItem,
+            isAutoFromStep1: normalizedItem.isAutoFromStep1 === true || catalogItem.isAutoFromStep1 === true,
+            isAutoFromStep6: normalizedItem.isAutoFromStep6 === true || catalogItem.isAutoFromStep6 === true,
+            isConditionalPermit: normalizedItem.isConditionalPermit === true || catalogItem.isConditionalPermit === true
+        };
+    });
     // Resolve context-sensitive labels and applicability at read time.  The
     // stored project snapshot remains backward compatible while the same
     // policy is shared by Admin and Tracker.

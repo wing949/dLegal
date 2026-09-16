@@ -104,7 +104,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-6])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-7])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
@@ -3185,7 +3185,7 @@ async function testBatchAssignmentUsesBulkRpc() {
         const picker = {
             querySelectorAll(selector) {
                 if (selector === 'input[name="workItemIndex"]:checked') {
-                    return [{ value: '0' }, { value: '1' }, { value: '2' }];
+                    return [{ value: '0' }, { value: '1' }, { value: '8' }];
                 }
                 if (selector === 'input[name="assigneeUid"]:checked') {
                     return [{ value: 'editor-1', dataset: { name: 'Nguyễn An' } }];
@@ -3220,7 +3220,8 @@ async function testBatchAssignmentUsesBulkRpc() {
     const result = JSON.parse(resultJson);
     assert.equal(result.result.ok, true, 'Batch phân công phải hoàn tất qua RPC bulk');
     assert.equal(result.payloads.length, 1, 'Nhiều đầu việc phải chỉ gọi một RPC bulk');
-    assert.equal(result.payloads[0].length, 3, 'RPC bulk phải nhận đủ các đầu việc đã chọn');
+    assert.equal(result.payloads[0].length, 2, 'RPC bulk phải bỏ qua đầu việc liên kết nhưng vẫn lưu các đầu việc thường');
+    assert.equal(result.result.skippedLinkedCount, 1, 'Kết quả phải ghi nhận đầu việc liên kết được bỏ qua an toàn');
     assert.equal(result.closeCount, 1, 'Dialog đóng sau khi bulk lưu thành công');
     assert.equal(result.toasts.at(-1).tone, 'success');
 }
@@ -3327,6 +3328,28 @@ function testLinkedWorkItemPresentationContract() {
     assert.match(result.assigneeHtml, /Nguyễn An/, 'Đầu việc liên kết phải hiển thị người phụ trách được kế thừa');
     assert.match(result.assigneeHtml, /Nguyễn Thế Phúc/, 'Đầu việc liên kết phải hiển thị đủ người phụ trách được kế thừa');
     assert.equal(result.actionHtml, '', 'Đầu việc liên kết không được hiện form Checklist hoặc Check-in riêng');
+}
+
+function testLinkedWorkItemSelectionUsesCatalogMetadata() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        // Mô phỏng snapshot dự án cũ chỉ lưu text/key, không lưu cờ liên kết.
+        project.workflowWorkItems = {
+            2: STEP_DOCUMENTS[2].map(item => ({ text: item.text, key: item.key }))
+        };
+        const items = getStepDocuments(project, 2);
+        const linkedIndex = items.findIndex(item => item.key === 'cdt_legal');
+        const selection = renderWorkItemSelectionList(project, 2, 0);
+        return JSON.stringify({
+            linked: items[linkedIndex],
+            selectionHasLinked: selection.includes('value="' + linkedIndex + '"'),
+            selectionHasRegular: selection.includes('value="0"')
+        });
+    })()`, context));
+    assert.equal(result.linked.isAutoFromStep1, true, 'Snapshot thiếu cờ phải được bổ sung metadata liên kết từ catalog client');
+    assert.equal(result.selectionHasLinked, false, 'Đầu việc liên kết không được đưa vào danh sách phân công');
+    assert.equal(result.selectionHasRegular, true, 'Đầu việc thông thường vẫn phải được đưa vào danh sách phân công');
 }
 
 function testUnifiedDateFormatting() {
@@ -6734,6 +6757,7 @@ async function run() {
     testReopenReasonTemplateSelectionBehavior();
     testReopenReasonTemplatePresentationContract();
     testLinkedWorkItemPresentationContract();
+    testLinkedWorkItemSelectionUsesCatalogMetadata();
     testUnifiedDateFormatting();
     testLegacySchedulePayloadDatesNormalizeToIso();
     testCheckInFileTotalLimitDoesNotAffectDocuments();
