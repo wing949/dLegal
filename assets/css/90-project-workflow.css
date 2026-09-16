@@ -632,6 +632,9 @@
 
 .pwi-checkin-note-template,
 .pwi-reopen-reason-template {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     min-width: 0;
     min-height: var(--control-height-md);
@@ -645,6 +648,15 @@
     font-size: var(--font-size-xs);
     line-height: var(--line-height-body);
     cursor: pointer;
+}
+
+.pwi-checkin-note-template > span,
+.pwi-reopen-reason-template > span {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .pwi-checkin-note-template:hover,

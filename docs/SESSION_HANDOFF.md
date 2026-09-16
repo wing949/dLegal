@@ -3,6 +3,11 @@
 - Cập nhật: 16/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Thu gọn lý do mẫu mở lại và tự đóng popup sau Check-in (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `assets/js/i18n-project-workflow-catalog.js`, `app.html`):
+  - Popup “Mở lại đầu việc” dùng đúng 4 mẫu lý do nghiệp vụ chung, tái sử dụng nhóm câu mẫu Check-in; loại bỏ các diễn đạt gắn với IRC, chủ đầu tư hoặc trường hợp cụ thể.
+  - Các nút mẫu dùng bố cục lưới 4 cột trên Desktop, cuộn ngang có chủ đích trên Mobile và giới hạn nội dung tối đa 2 dòng để giữ popup gọn như form Revision hiện hành.
+  - Check-in tiêu chuẩn và Check-in nhanh đều cập nhật bản ghi local, tự đóng drawer sau khi backend xác nhận thành công và gọi refresh đúng project một lần; lỗi vẫn giữ popup mở để người dùng xử lý.
+  - Bump cache-buster `90-project-workflow.css?v=20260916-02`, `i18n-project-workflow-catalog.js?v=20260916-02`, `tracker.js?v=20260916-04`.
 - **Tối ưu lưu phân công hàng loạt và đồng bộ đầu việc liên kết (16/09/2026)** (`assets/js/tracker.js`, `assets/js/firebase-sync.js`, `api/auth-rpc.js`, `functions/src/work-item-assignments.js`, `functions/src/work-item-checkins.js`, `functions/src/work-item-links.js`, `functions/src/work-item-catalog.js`):
   - Hộp thoại phân công dùng RPC `assignWorkItems` nhận tối đa 80 đầu việc mỗi transaction, xác thực thành viên một lần theo UID/vai trò và ghi toàn bộ đầu việc, event, projection Schema v2 trong một transaction; giới hạn này chừa ngân sách cho đồng bộ liên kết trong mức 500 write của Firestore. RPC đơn lẻ vẫn được giữ làm fallback tương thích.
   - UI không còn gọi tuần tự từng đầu việc khi bulk RPC sẵn sàng, chỉ refresh một lần sau khi transaction commit; nút Lưu và hộp thoại công bố trạng thái `Đang lưu…`/`aria-busy` và chỉ báo thành công sau khi backend trả đủ revision.
