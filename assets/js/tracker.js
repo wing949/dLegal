@@ -2559,12 +2559,13 @@ function renderProjectResultPortfolio(project, state = {}) {
             if (entriesWithResult.length > 0) {
                 hasResult = true;
                 resultCount += entriesWithResult.length;
-                resultHtml = entriesWithResult.map(({ row, entry, source }) => {
+                const resultLinks = entriesWithResult.map(({ row, entry, source }) => {
                     const doc = entry.document || {};
                     const resultLabel = doc.workItemTitle || doc.workItemName || source?.record?.title || '';
                     const firstLink = renderTrackerCompletedEmbedLink(doc, row.resultItemId, project?.id, source, row.group?.iterationId, Boolean(row.group?.isArchivedIteration), row.group?.iterationLabel, resultLabel);
                     return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
                 }).join('');
+                resultHtml = `<div class="project-result-links-grid">${resultLinks}</div>`;
                 const lastItemId = entriesWithResult[entriesWithResult.length - 1].row.resultItemId;
                 directAction = canManageProjectResults(project?.id)
                     ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project?.id)}, ${getInlineJavaScriptLiteral(lastItemId)})"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.updateAcceptance', 'Cập nhật kết quả'))}</button>`
@@ -5886,12 +5887,13 @@ function renderTrackerCompletedResultCell(project, column) {
     })));
 
     if (entriesWithResult.length > 0) {
-        const resultContent = entriesWithResult.map(({ row, entry, source }) => {
+        const resultLinks = entriesWithResult.map(({ row, entry, source }) => {
             const doc = entry.document || {};
             const resultLabel = doc.workItemTitle || doc.workItemName || source?.record?.title || '';
             const firstLink = renderTrackerCompletedEmbedLink(doc, row.resultItemId, project.id, source, row.group?.iterationId, Boolean(row.group?.isArchivedIteration), row.group?.iterationLabel, resultLabel);
             return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
         }).join('');
+        const resultContent = `<div class="project-result-links-grid">${resultLinks}</div>`;
         const activeItemId = getProjectProcedureResultItemId(
             column.stepId,
             getStepActiveIteration(project, column.stepId) || 'initial'
