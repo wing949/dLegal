@@ -412,7 +412,11 @@
         function getUploadedResourceDate(resource) {
             const source = resource?.file?.uploadedAt || resource?.createdAt;
             const date = source?.toDate?.() || new Date(source || 0);
-            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN');
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
         }
 
         function matchesUploadedLibraryResource(resource, searchValue) {

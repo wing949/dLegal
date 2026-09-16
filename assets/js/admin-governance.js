@@ -56,6 +56,21 @@
         return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
     }
 
+    function formatAuditDateTime(value) {
+        if (!value) return '';
+        const date = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        const options = {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        };
+        return window.DLegalI18n?.formatDate?.(date, options)
+            || new Intl.DateTimeFormat('vi-VN', options).format(date);
+    }
+
     function apiError(error) {
         return String(error?.message || tr('governance.error.generic', 'Không thể hoàn tất thao tác. Vui lòng thử lại.'));
     }
@@ -1325,7 +1340,7 @@
             const row = document.createElement('article'); row.className = 'admin-governance-audit-row';
             const copy = document.createElement('div');
             const title = document.createElement('strong'); title.textContent = event.action;
-            const meta = document.createElement('span'); meta.textContent = [event.actorEmail || event.actorUid, event.createdAt ? new Date(event.createdAt).toLocaleString(window.DLegalI18n?.getLocale?.() || 'vi-VN') : ''].filter(Boolean).join(' · ');
+            const meta = document.createElement('span'); meta.textContent = [event.actorEmail || event.actorUid, formatAuditDateTime(event.createdAt)].filter(Boolean).join(' · ');
             const trace = document.createElement('code'); trace.textContent = [event.requestIp, event.requestId].filter(Boolean).join(' · ');
             copy.append(title, meta); if (trace.textContent) copy.append(trace); row.append(copy); target.append(row);
         });

@@ -11,8 +11,9 @@
     }
 
     function formatDate(value) {
-        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        return match ? `${match[3]}/${match[2]}/${match[1]}` : (value ? String(value) : '—');
+        const date = parseLocalDate(value);
+        if (!date) return value ? String(value) : '—';
+        return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
     }
 
     function formatRange(start, finish) {
@@ -217,9 +218,27 @@
     function parseLocalDate(value) {
         if (!value) return null;
         if (value instanceof Date && !isNaN(value.getTime())) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
-        const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        const raw = String(value).trim();
+        const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        const displayMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        const match = isoMatch
+            ? { year: Number(isoMatch[1]), month: Number(isoMatch[2]), day: Number(isoMatch[3]) }
+            : displayMatch
+                ? { year: Number(displayMatch[3]), month: Number(displayMatch[2]), day: Number(displayMatch[1]) }
+                : null;
         if (!match) return null;
-        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        const date = new Date(match.year, match.month - 1, match.day);
+        return date.getFullYear() === match.year
+            && date.getMonth() === match.month - 1
+            && date.getDate() === match.day
+            ? date
+            : null;
+    }
+
+    function toIsoDateKey(value) {
+        const date = parseLocalDate(value);
+        if (!date) return '';
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     }
 
     function diffDays(d1, d2) {
@@ -782,9 +801,10 @@
             global.alert('Mẫu tiến độ chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
             return;
         }
-        const anchorDate = String(global.prompt('Ngày bắt đầu dự kiến của Bước mốc neo (YYYY-MM-DD):', vietnamToday()) || '').trim();
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(anchorDate)) {
-            if (anchorDate) global.alert('Vui lòng nhập ngày theo định dạng YYYY-MM-DD.');
+        const anchorInput = String(global.prompt('Ngày bắt đầu dự kiến của Bước mốc neo (dd/MM/yyyy):', formatDate(vietnamToday())) || '').trim();
+        const anchorDate = toIsoDateKey(anchorInput);
+        if (!anchorDate) {
+            if (anchorInput) global.alert('Vui lòng nhập ngày theo định dạng dd/MM/yyyy.');
             return;
         }
         try {

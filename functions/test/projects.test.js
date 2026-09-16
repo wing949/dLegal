@@ -1236,6 +1236,32 @@ test("lần lưu đầu xác lập Baseline bất biến, các lần sau tự si
   );
 });
 
+test("lưu Revision chuẩn hóa ngày hiển thị cũ dạng dd/MM/yyyy về ISO", async () => {
+  const projectId = "legacy-display-dates";
+  const project = {
+    id: projectId,
+    workflowStepIds: [1, 2],
+    startDates: { 1: "01/06/2026", 2: "02/06/2026" },
+    deadlines: { 1: "01/06/2026", 2: "03/06/2026" },
+    stepDurations: { 1: 1, 2: 2 },
+    schedule: {
+      tasks: {
+        1: { plannedStart: "01/06/2026", plannedFinish: "01/06/2026", durationWorkingDays: 1, dependencies: [] },
+        2: { plannedStart: "02/06/2026", plannedFinish: "03/06/2026", durationWorkingDays: 2, dependencies: [] },
+      },
+      planVersions: [],
+    },
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([project]) });
+
+  const result = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline",
+  });
+
+  assert.equal(result.plan.tasks[0].plannedStart, "2026-06-01");
+  assert.equal(result.plan.tasks[1].plannedFinish, "2026-06-03");
+});
+
 test("không thể tạo Revision trước Baseline hoặc xác lập Baseline lần hai", async () => {
   const project = {
     id: "baseline-guard", workflowStepIds: [1],

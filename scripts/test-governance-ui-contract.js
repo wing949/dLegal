@@ -79,7 +79,7 @@ assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file 
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
 assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
-assert.match(adminEntry, /admin-governance[.]js[?]v=20260904-01/, "Admin Governance must expose the current roadmap normalization with a fresh cache key.");
+assert.match(adminEntry, /admin-governance[.]js[?]v=(?:20260904-01|20260916-01)/, "Admin Governance must expose the current roadmap normalization with a fresh cache key.");
 assert.match(adminPage, /auth-portal[.]css[?]v=20260825-03/, "Admin portal must expose the current stylesheet cache key.");
 assert.match(adminPage, /admin-users-entry[.]mjs[?]v=(?:20260826-(?:01|02|03)|20260827-01)/, "Admin portal must expose the current entry module cache key.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");

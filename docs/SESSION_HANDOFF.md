@@ -3,6 +3,15 @@
 - Cập nhật: 16/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Chuẩn hóa định dạng ngày và tương thích dữ liệu lịch cũ (16/09/2026)** (`functions/src/projects.js`, `assets/js/tracker.js`, `assets/js/i18n.js`, `assets/js/schedule-manager.js`, `assets/js/library.js`, `assets/js/admin-governance.js`):
+  - Mọi ngày hiển thị cho người dùng dùng dạng zero-padded `dd/MM/yyyy`; ngày kỹ thuật/API vẫn giữ ISO `yyyy-MM-dd`.
+  - Dữ liệu lịch cũ dạng `dd/MM/yyyy` được đổi về ISO trước khi gọi API lưu lịch và khi tạo snapshot Baseline/Revision, nên không còn lỗi "Ngày bắt đầu kế hoạch phải theo định dạng YYYY-MM-DD" khi mở và lưu lại dự án cũ.
+  - Mẫu tiến độ nhận ngày nhập theo `dd/MM/yyyy`, kiểm tra ngày hợp lệ rồi chuyển về ISO nội bộ; thay đổi cấu hình mẫu không ghi đè lịch đã lưu.
+  - Bump cache-buster `i18n.js?v=20260916-01`, `schedule-manager.js?v=20260916-01`, `library.js?v=20260916-01`, `admin-governance.js?v=20260916-01`.
+- **Bổ sung lý do mẫu khi mở lại đầu việc (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `assets/js/i18n-project-workflow-catalog.js`):
+  - Form “Mở lại đầu việc” có 5 lựa chọn dùng nhanh: cập nhật số lần thay đổi của IRC; bổ sung hồ sơ, tài liệu còn thiếu; điều chỉnh theo phản hồi của cơ quan chuyên môn; cập nhật thông tin chủ đầu tư/dự án; bổ sung hoặc làm rõ nội dung hồ sơ.
+  - Chọn một mẫu sẽ điền vào trường `reason`, phát sự kiện `input`/`change` và trả focus về textarea để người dùng chỉnh sửa tự do trước khi gửi; không thay đổi payload, schema hoặc quyền mở lại đầu việc.
+  - Các nút dùng chung token giao diện với mẫu ghi chú Check-in; trên Mobile giữ cơ chế cuộn ngang có chủ ý cho nhóm lựa chọn dài. Bump cache-buster `90-project-workflow.css?v=20260916-01`, `i18n-project-workflow-catalog.js?v=20260916-01`, `tracker.js?v=20260916-02`.
 - **Lưu ngày hoàn thành thực tế của Check-in và tính trễ đúng lịch sử (16/09/2026)** (`functions/src/work-item-checkins.js`, `assets/js/firebase-sync.js`, `assets/js/tracker.js`):
   - Ngày người dùng nhập trong form Check-in được validate theo dạng ngày thực `yyyy-MM-dd`, truyền xuyên suốt qua Cloud adapter/Auth RPC và lưu riêng tại revision cùng work item dưới trường `actualCompletionDate`.
   - `completedAt` vẫn giữ thời điểm server để phục vụ audit; phần hiển thị Deadline/Gantt ưu tiên ngày hoàn thành thực tế, còn bản ghi cũ chưa có trường này tiếp tục fallback về timestamp hiện có.

@@ -26,7 +26,10 @@ const featureFiles = [
     'assets/js/tracker-deleted-projects-tab.js',
     'assets/js/i18n-app-catalog.js',
     'assets/js/internal-data.js',
+    'assets/js/i18n.js',
     'assets/js/schedule-manager.js',
+    'assets/js/library.js',
+    'assets/js/admin-governance.js',
     'assets/css/10-tracker.css',
     'assets/css/20-library.css',
     'assets/css/30-roadmap.css',
@@ -88,13 +91,20 @@ function testContracts() {
     const core = sources['assets/js/core.js'];
     const uiState = sources['assets/js/ui-state.js'];
     const tracker = sources['assets/js/tracker.js'];
+    const i18n = sources['assets/js/i18n.js'];
+    const schedule = sources['assets/js/schedule-manager.js'];
+    const library = sources['assets/js/library.js'];
+    const governance = sources['assets/js/admin-governance.js'];
     const deletedProjectsTab = sources['assets/js/tracker-deleted-projects-tab.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-01)/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[12])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
+    assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
+    assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
+    assert.match(app, /\/assets\/js\/library\.js\?v=20260916-01/, 'Thư viện phải được làm mới cache sau khi chuẩn hóa ngày hiển thị.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
@@ -141,7 +151,6 @@ function testContracts() {
     const directoryCss = sources['assets/css/90-internal-directory.css'];
     const sync = sources['assets/js/firebase-sync.js'];
     const scheduleTemplate = sources['assets/js/schedule-template.js'];
-    const schedule = sources['assets/js/schedule-manager.js'];
     const authRpc = sources['api/auth-rpc.js'];
     const organizationBackend = sources['functions/src/organizations.js'];
     const projectFilesBackend = sources['functions/src/project-files.js'];
@@ -149,6 +158,11 @@ function testContracts() {
     const workItemAssignmentsBackend = sources['functions/src/work-item-assignments.js'];
     const workItemDocumentsBackend = sources['functions/src/work-item-documents.js'];
     const projectsBackend = sources['functions/src/projects.js'];
+    includes(i18n, "{ day: '2-digit', month: '2-digit', year: 'numeric' }", 'Định dạng ngày mặc định phải có đủ ngày/tháng/năm hai chữ số');
+    includes(schedule, 'dd/MM/yyyy', 'Mẫu tiến độ phải nhận ngày theo định dạng hiển thị thống nhất');
+    includes(schedule, 'toIsoDateKey(anchorInput)', 'Ngày nhập mẫu tiến độ phải được đổi về ISO kỹ thuật trước khi lưu');
+    includes(library, "date.toLocaleDateString('vi-VN', {", 'Ngày tài liệu thư viện phải dùng bộ định dạng Việt Nam tường minh');
+    includes(governance, 'formatAuditDateTime(event.createdAt)', 'Nhật ký quản trị phải dùng bộ định dạng ngày giờ chung');
     const deletedProjectsBackend = sources['functions/src/deleted-projects.js'];
     const maintenanceBackend = sources['api/_project-file-maintenance.js'];
     const appIntelligence = sources['assets/js/app-intelligence.js'];
@@ -3126,6 +3140,63 @@ function testCheckInNoteTemplateSelectionBehavior() {
     assert.equal(result.focusCount, 1, 'Sau khi chọn mẫu phải đưa focus về ô nội dung để người dùng sửa tiếp');
 }
 
+function testReopenReasonTemplateSelectionBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const events = [];
+        const textarea = {
+            value: '',
+            focusCount: 0,
+            focus() { this.focusCount += 1; },
+            dispatchEvent(event) { events.push(event.type); }
+        };
+        const form = { elements: { reason: textarea } };
+        const button = {
+            dataset: { reasonTemplate: 'Cập nhật số lần thay đổi của IRC.' },
+            closest(selector) { return selector === 'form' ? form : null; }
+        };
+        applyProjectWorkItemReopenReasonTemplate(button);
+        return JSON.stringify({ value: textarea.value, events, focusCount: textarea.focusCount });
+    })()`, context));
+    assert.equal(result.value, 'Cập nhật số lần thay đổi của IRC.');
+    assert.deepEqual(result.events, ['input', 'change'], 'Chọn lý do mẫu phải kích hoạt luồng theo dõi thay đổi của form');
+    assert.equal(result.focusCount, 1, 'Sau khi chọn lý do mẫu phải đưa focus về ô lý do để người dùng sửa tiếp');
+}
+
+function testUnifiedDateFormatting() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        window.DLegalI18n.setLocale('en');
+        const english = window.DLegalI18n.formatDate('2026-06-01');
+        window.DLegalI18n.setLocale('vi');
+        return JSON.stringify({ english, vietnamese: window.DLegalI18n.formatDate('2026-06-01') });
+    })()`, context));
+    assert.equal(result.english, '01/06/2026', 'Ngày hiển thị phải giữ dạng dd/MM/yyyy ngay cả khi đổi ngôn ngữ');
+    assert.equal(result.vietnamese, '01/06/2026', 'Ngày hiển thị mặc định phải thống nhất dạng dd/MM/yyyy');
+}
+
+function testLegacySchedulePayloadDatesNormalizeToIso() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = {
+            ...projects[0],
+            startDates: { 1: '01/06/2026' },
+            deadlines: { 1: '16/06/2026' },
+            stepDurations: { 1: 12 },
+            schedule: { workItemTargets: {}, workItemStepSchedules: {} }
+        };
+        const payload = buildProjectWorkItemSchedulePayload(project, 1, '');
+        return JSON.stringify({
+            start: payload.stepSchedule.plannedStartDate,
+            deadline: payload.stepSchedule.plannedDeadlineDate,
+            targetDates: payload.workItems.map(item => [item.plannedStartDate, item.plannedDeadlineDate])
+        });
+    })()`, context));
+    assert.equal(result.start, '2026-06-01', 'Ngày bắt đầu cũ dạng dd/MM/yyyy phải đổi về ISO trước khi gọi API');
+    assert.equal(result.deadline, '2026-06-16', 'Deadline cũ dạng dd/MM/yyyy phải đổi về ISO trước khi gọi API');
+    assert.equal(result.targetDates.every(([start, deadline]) => start === '2026-06-01' && deadline === '2026-06-16'), true, 'Ngày đầu việc kế thừa cũng phải đổi về ISO trước khi gọi API');
+}
+
 function testCheckInFileTotalLimitDoesNotAffectDocuments() {
     const { context } = createTrackerContext();
     const result = JSON.parse(vm.runInContext(`(() => {
@@ -3787,6 +3858,8 @@ function testWorkItemPresentationBehavior() {
     );
     includes(rendered.revisions, 'submitProjectWorkItemCheckIn', 'Form check-in phải tiếp tục nằm trong tab Check-in');
     includes(rendered.revisions, 'class="pwi-checkin-note-templates"', 'Form Check-in phải có nhóm câu mẫu chọn nhanh');
+    includes(rendered.revisionPanels.completed, 'class="pwi-reopen-reason-templates"', 'Form Mở lại đầu việc phải có nhóm lý do mẫu chọn nhanh');
+    includes(rendered.revisionPanels.completed, 'applyProjectWorkItemReopenReasonTemplate', 'Lý do mẫu phải được chèn vào đúng ô Lý do yêu cầu sửa');
     assert.doesNotMatch(normalizeHtmlText(rendered.revisions), /Chọn nhanh/, 'Nhóm câu mẫu không được giữ nhãn Chọn nhanh gây tốn chỗ');
     assert.doesNotMatch(
         normalizeHtmlText(rendered.revisions),
@@ -6489,6 +6562,9 @@ async function run() {
     await testStandardCheckInUploadsSelectedFile();
     testActualCompletionDateDrivesDeadlineVariance();
     testCheckInNoteTemplateSelectionBehavior();
+    testReopenReasonTemplateSelectionBehavior();
+    testUnifiedDateFormatting();
+    testLegacySchedulePayloadDatesNormalizeToIso();
     testCheckInFileTotalLimitDoesNotAffectDocuments();
     testCheckInSharePointRowsRenumbering();
     await testChecklistCommentPersistenceBehavior();

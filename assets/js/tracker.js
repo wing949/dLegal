@@ -11496,10 +11496,16 @@ function hasProjectWorkItemStepSchedulePlan(project, stepId) {
     });
 }
 
+function normalizeScheduleDateForPayload(value) {
+    const raw = String(value || '').trim();
+    const parsed = parseDateInput(raw);
+    return parsed ? formatDateInputValue(parsed) : raw;
+}
+
 function buildProjectWorkItemSchedulePayload(project, stepId, reason) {
     const planningProject = getPlanningView(project);
-    const plannedStartDate = String(planningProject.startDates?.[stepId] || '');
-    const plannedDeadlineDate = String(planningProject.deadlines?.[stepId] || '');
+    const plannedStartDate = normalizeScheduleDateForPayload(planningProject.startDates?.[stepId]);
+    const plannedDeadlineDate = normalizeScheduleDateForPayload(planningProject.deadlines?.[stepId]);
     const plannedDurationWorkingDays = Number(planningProject.stepDurations?.[stepId])
         || countProjectWorkingDaysInclusive(project, parseDateInput(plannedStartDate), parseDateInput(plannedDeadlineDate));
     return {
@@ -11516,9 +11522,9 @@ function buildProjectWorkItemSchedulePayload(project, stepId, reason) {
             return {
                 workItemId: String(record.id),
                 scheduleMode: target.mode,
-                plannedStartDate: target.plannedStartDate,
+                plannedStartDate: normalizeScheduleDateForPayload(target.plannedStartDate),
                 plannedDurationWorkingDays: Math.max(0, Number(target.plannedDurationWorkingDays) || 0),
-                plannedDeadlineDate: target.plannedDeadlineDate,
+                plannedDeadlineDate: normalizeScheduleDateForPayload(target.plannedDeadlineDate),
                 predecessorWorkItemId: target.predecessorWorkItemId,
                 lagWorkingDays: target.lagWorkingDays
             };
@@ -11810,7 +11816,11 @@ function showProjectScheduleVersionDialog(project, { directChangeCount = 1, affe
     codeElement.textContent = `R${nextVersion}`;
     directCountElement.textContent = `${Math.max(0, Number(directChangeCount) || 0)} mốc`;
     affectedCountElement.textContent = `${Math.max(0, Number(affectedMilestoneCount) || 0)} mốc`;
-    saveDateElement.textContent = new Intl.DateTimeFormat('vi-VN').format(new Date());
+    saveDateElement.textContent = new Intl.DateTimeFormat('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    }).format(new Date());
     nameInput.value = '';
     confirmButton.textContent = hasBaseline ? `Lưu R${nextVersion}` : 'Xác nhận Kế hoạch gốc';
     modal.classList.remove('hidden');
@@ -13324,8 +13334,11 @@ function buildProjectReportHtml(project) {
     const projection = getDerivedProjectWorkflowProjection(project);
     const projectStatus = getTrackerProjectStatus(project);
     const generatedAt = new Intl.DateTimeFormat('vi-VN', {
-        dateStyle: 'full',
-        timeStyle: 'short',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
         timeZone: 'Asia/Ho_Chi_Minh'
     }).format(new Date());
     const sourceUrl = String(window.location?.href || '').split(/[?#]/)[0];
@@ -14352,6 +14365,19 @@ function applyProjectWorkItemCheckInNoteTemplate(button) {
     textarea.focus?.();
 }
 
+function applyProjectWorkItemReopenReasonTemplate(button) {
+    const textarea = button?.closest?.('form')?.elements?.reason;
+    const template = String(button?.dataset?.reasonTemplate || '').trim();
+    if (!textarea || !template) return;
+    textarea.value = template;
+    const createFormEvent = type => typeof window.Event === 'function'
+        ? new window.Event(type, { bubbles: true })
+        : { type };
+    textarea.dispatchEvent?.(createFormEvent('input'));
+    textarea.dispatchEvent?.(createFormEvent('change'));
+    textarea.focus?.();
+}
+
 function addProjectWorkItemCheckInSharePointLink(button) {
     const group = button?.closest?.('.pwi-checkin-sharepoint-group');
     const list = group?.querySelector?.('.pwi-checkin-sharepoint-list');
@@ -14382,6 +14408,7 @@ function removeProjectWorkItemCheckInSharePointLink(button) {
 }
 
 window.applyProjectWorkItemCheckInNoteTemplate = applyProjectWorkItemCheckInNoteTemplate;
+window.applyProjectWorkItemReopenReasonTemplate = applyProjectWorkItemReopenReasonTemplate;
 window.addProjectWorkItemCheckInSharePointLink = addProjectWorkItemCheckInSharePointLink;
 window.removeProjectWorkItemCheckInSharePointLink = removeProjectWorkItemCheckInSharePointLink;
 
@@ -14416,6 +14443,13 @@ function renderProjectWorkItemActionForms(target, record) {
         projectWorkflowText('projectWorkflow.checkin.noteTemplateSupplemented', 'Đã bổ sung hồ sơ, tài liệu còn thiếu.'),
         projectWorkflowText('projectWorkflow.checkin.noteTemplateFeedback', 'Đã cập nhật theo ý kiến phản hồi.'),
         projectWorkflowText('projectWorkflow.checkin.noteTemplateSubmitted', 'Đã gửi hồ sơ và đang chờ kết quả.')
+    ];
+    const reopenReasonTemplates = [
+        projectWorkflowText('projectWorkflow.reopen.reasonTemplateIrc', 'Cập nhật số lần thay đổi của IRC.'),
+        projectWorkflowText('projectWorkflow.reopen.reasonTemplateMissingDocuments', 'Bổ sung hồ sơ, tài liệu còn thiếu theo yêu cầu.'),
+        projectWorkflowText('projectWorkflow.reopen.reasonTemplateAuthorityFeedback', 'Điều chỉnh theo ý kiến phản hồi của cơ quan chuyên môn.'),
+        projectWorkflowText('projectWorkflow.reopen.reasonTemplateProjectInfo', 'Cập nhật thông tin chủ đầu tư hoặc dự án.'),
+        projectWorkflowText('projectWorkflow.reopen.reasonTemplateClarification', 'Bổ sung, làm rõ nội dung trong hồ sơ.')
     ];
     return `
         ${delegatedCheckIn ? renderProjectWorkItemDelegatedCheckInNotice() : ''}
@@ -14481,6 +14515,9 @@ function renderProjectWorkItemActionForms(target, record) {
         ${canReopen ? `<details class="pwi-disclosure pwi-disclosure--form pwi-reopen-disclosure"><summary><span><small>${escapeHtml(projectWorkflowText('projectWorkflow.reopen.feedback', 'Phản hồi chỉnh sửa'))}</small><strong>${escapeHtml(projectWorkflowText('projectWorkflow.reopen.title', 'Mở lại đầu việc'))}</strong></span><span class="pwi-disclosure-count">${escapeHtml(projectWorkflowText('projectWorkflow.reopen.nextRevision', 'Tạo revision tiếp theo'))} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary><div class="pwi-disclosure-body">
             <form class="pwi-form" onsubmit="submitProjectWorkItemReopen(event)">
                 <label class="pwi-field"><span>${escapeHtml(projectWorkflowText('projectWorkflow.reopen.reason', 'Lý do yêu cầu sửa'))} <em>*</em></span><textarea name="reason" required maxlength="2000" rows="3" placeholder="${escapeHtml(projectWorkflowText('projectWorkflow.reopen.placeholder', 'Ví dụ: Cơ quan chuyên môn yêu cầu cập nhật bản vẽ...'))}"></textarea></label>
+                <div class="pwi-reopen-reason-templates" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.reopen.reasonTemplates', 'Lý do mẫu'))}">
+                    <div>${reopenReasonTemplates.map(template => `<button type="button" class="pwi-reopen-reason-template" data-reason-template="${escapeHtml(template)}" onclick="applyProjectWorkItemReopenReasonTemplate(this)">${escapeHtml(template)}</button>`).join('')}</div>
+                </div>
                 <button type="submit" class="pwi-button pwi-button--warning"><i class="fa-solid fa-rotate" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('projectWorkflow.reopen.request', 'Yêu cầu chỉnh sửa'))}</button>
             </form></div></details>` : ''}
     `;
