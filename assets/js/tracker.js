@@ -14527,6 +14527,15 @@ function applyProjectWorkItemReopenReasonTemplate(button) {
     textarea.focus?.();
 }
 
+function finalizeProjectWorkItemCheckInSuccess(target) {
+    return window.DLegalProjectWorkItemCheckInUi?.finalizeCheckInSuccess?.({
+        target,
+        state: projectWorkflowState,
+        closeDrawer: closeProjectWorkItemDrawer,
+        refreshView: refreshProjectWorkflowView
+    });
+}
+
 function addProjectWorkItemCheckInSharePointLink(button) {
     const group = button?.closest?.('.pwi-checkin-sharepoint-group');
     const list = group?.querySelector?.('.pwi-checkin-sharepoint-list');
@@ -14593,13 +14602,7 @@ function renderProjectWorkItemActionForms(target, record) {
         projectWorkflowText('projectWorkflow.checkin.noteTemplateFeedback', 'Đã cập nhật theo ý kiến phản hồi.'),
         projectWorkflowText('projectWorkflow.checkin.noteTemplateSubmitted', 'Đã gửi hồ sơ và đang chờ kết quả.')
     ];
-    const reopenReasonTemplates = [
-        projectWorkflowText('projectWorkflow.reopen.reasonTemplateIrc', 'Cập nhật số lần thay đổi của IRC.'),
-        projectWorkflowText('projectWorkflow.reopen.reasonTemplateMissingDocuments', 'Bổ sung hồ sơ, tài liệu còn thiếu theo yêu cầu.'),
-        projectWorkflowText('projectWorkflow.reopen.reasonTemplateAuthorityFeedback', 'Điều chỉnh theo ý kiến phản hồi của cơ quan chuyên môn.'),
-        projectWorkflowText('projectWorkflow.reopen.reasonTemplateProjectInfo', 'Cập nhật thông tin chủ đầu tư hoặc dự án.'),
-        projectWorkflowText('projectWorkflow.reopen.reasonTemplateClarification', 'Bổ sung, làm rõ nội dung trong hồ sơ.')
-    ];
+    const reopenReasonTemplates = window.DLegalProjectWorkItemCheckInUi?.getReopenReasonTemplates?.(projectWorkflowText) || [];
     return `
         ${delegatedCheckIn ? renderProjectWorkItemDelegatedCheckInNotice() : ''}
         ${canCheckIn ? `<details class="pwi-current-revision pwi-current-revision--${escapeHtml(revisionCycle.tone)}" open>
@@ -14622,7 +14625,7 @@ function renderProjectWorkItemActionForms(target, record) {
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
                         <label class="pwi-field"><span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.updateDetails', 'Nội dung cập nhật'))} <em>*</em></span><textarea name="note" required maxlength="2000" rows="3" placeholder="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.notePlaceholder', `Mô tả nội dung đã cập nhật trong ${revisionLabel}`, { revision: revisionLabel }))}"></textarea></label>
                         <div class="pwi-checkin-note-templates" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.quickNoteTemplates', 'Câu mẫu nội dung cập nhật'))}">
-                            <div>${noteTemplates.map(template => `<button type="button" class="pwi-checkin-note-template" data-note-template="${escapeHtml(template)}" onclick="applyProjectWorkItemCheckInNoteTemplate(this)">${escapeHtml(template)}</button>`).join('')}</div>
+                            <div>${noteTemplates.map(template => `<button type="button" class="pwi-checkin-note-template" data-note-template="${escapeHtml(template)}" onclick="applyProjectWorkItemCheckInNoteTemplate(this)"><span>${escapeHtml(template)}</span></button>`).join('')}</div>
                         </div>
                         <div class="pwi-field pwi-checkin-sharepoint-group" role="group" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint'))}">
                             <span class="pwi-checkin-sharepoint-title">${escapeHtml(projectWorkflowText('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint'))}</span>
@@ -14665,7 +14668,7 @@ function renderProjectWorkItemActionForms(target, record) {
             <form class="pwi-form" onsubmit="submitProjectWorkItemReopen(event)">
                 <label class="pwi-field"><span>${escapeHtml(projectWorkflowText('projectWorkflow.reopen.reason', 'Lý do yêu cầu sửa'))} <em>*</em></span><textarea name="reason" required maxlength="2000" rows="3" placeholder="${escapeHtml(projectWorkflowText('projectWorkflow.reopen.placeholder', 'Ví dụ: Cơ quan chuyên môn yêu cầu cập nhật bản vẽ...'))}"></textarea></label>
                 <div class="pwi-reopen-reason-templates" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.reopen.reasonTemplates', 'Lý do mẫu'))}">
-                    <div>${reopenReasonTemplates.map(template => `<button type="button" class="pwi-reopen-reason-template" data-reason-template="${escapeHtml(template)}" onclick="applyProjectWorkItemReopenReasonTemplate(this)">${escapeHtml(template)}</button>`).join('')}</div>
+                    <div>${reopenReasonTemplates.map(template => `<button type="button" class="pwi-reopen-reason-template" data-reason-template="${escapeHtml(template)}" onclick="applyProjectWorkItemReopenReasonTemplate(this)"><span>${escapeHtml(template)}</span></button>`).join('')}</div>
                 </div>
                 <button type="submit" class="pwi-button pwi-button--warning"><i class="fa-solid fa-rotate" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('projectWorkflow.reopen.request', 'Yêu cầu chỉnh sửa'))}</button>
             </form></div></details>` : ''}
@@ -15379,8 +15382,7 @@ async function confirmProjectWorkItemQuickCheckIn(button) {
     } finally {
         setProjectWorkItemAssignmentBusy(false);
         if (succeeded) {
-            projectWorkflowState.drawer.draftDirty = false;
-            await loadProjectWorkItemDrawerHistory(true);
+            finalizeProjectWorkItemCheckInSuccess(target);
         } else {
             button?.focus?.({ preventScroll: true });
         }
@@ -15560,8 +15562,7 @@ async function submitProjectWorkItemCheckIn(event) {
     } finally {
         setProjectWorkItemFormBusy(form, false);
         if (succeeded) {
-            projectWorkflowState.drawer.draftDirty = false;
-            await loadProjectWorkItemDrawerHistory(true);
+            finalizeProjectWorkItemCheckInSuccess(target);
         } else {
             projectWorkflowState.drawer.draftDirty = true;
             focusProjectWorkItemFormAfterError(form);

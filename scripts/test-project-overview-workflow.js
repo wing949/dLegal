@@ -20,6 +20,7 @@ const featureFiles = [
     'assets/js/firebase-sync.js',
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
+    'assets/js/project-work-item-checkin-ui.js',
     'assets/js/tracker.js',
     'assets/js/project-create-fast-path.js',
     'assets/js/data/project-creation-modes.js',
@@ -102,7 +103,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[13])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[14])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
@@ -150,6 +151,11 @@ function testContracts() {
     assert.match(workflowStepsTabPanelRule, /flex:\s*1\s+1\s+auto\s*;/, 'Nội dung tab phải co trong modal có chiều cao giới hạn');
     assert.match(workflowStepsTabPanelRule, /overflow-y:\s*auto\s*;/, 'Danh sách dài trong tab phải cuộn trong phần nội dung');
     assert.doesNotMatch(app, /assets\/css\/90-project-workflow\.css\?v=20260804-01/, 'CSS ẩn ô ngày ISO phải được làm mới cache sau khi bổ sung định dạng dd/mm/yyyy');
+    assert.match(workflowCss, /\.pwi-reopen-reason-templates > div\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/, 'Lý do mẫu mở lại phải nằm gọn trên một hàng 4 cột ở Desktop');
+    assert.match(workflowCss, /\.pwi-reopen-reason-template\s*>\s*span[\s\S]*?-webkit-line-clamp:\s*2\s*;/, 'Nội dung lý do mẫu phải bị giới hạn tối đa 2 dòng');
+    includes(tracker, 'function finalizeProjectWorkItemCheckInSuccess', 'Check-in thành công phải có helper đóng popup và làm mới tiến độ');
+    assert.match(tracker, /function confirmProjectWorkItemQuickCheckIn[\s\S]*?finalizeProjectWorkItemCheckInSuccess\(target\)/, 'Check-in nhanh phải tự đóng popup sau khi lưu thành công');
+    assert.match(tracker, /function submitProjectWorkItemCheckIn[\s\S]*?finalizeProjectWorkItemCheckInSuccess\(target\)/, 'Check-in đầy đủ phải tự đóng popup sau khi lưu thành công');
     const directory = sources['assets/js/internal-data.js'];
     const directoryCss = sources['assets/css/90-internal-directory.css'];
     const sync = sources['assets/js/firebase-sync.js'];
@@ -206,6 +212,7 @@ function testContracts() {
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
     assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260904-02/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(app, 'assets/js/data/project-creation-modes.js?v=20260905-01', 'Ứng dụng phải tải chế độ tạo dự án đã thực hiện trước Tracker');
+    assert.match(app, /assets\/js\/project-work-item-checkin-ui\.js\?v=\d{8}-\d{2}/, 'Ứng dụng phải tải module giao diện Check-in trước Tracker.');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
     includes(tracker, 'window.DLegalProjectCreationModes?.createCompletedProjectSetup', 'Dự án đã thực hiện phải dùng setup riêng không sinh đầu việc mẫu');
     includes(tracker, 'if (!createPanel.hidden && !isCompletedScope)', 'Render form không được tải Mẫu tiến độ ngầm trong tab đã thực hiện');
@@ -1202,6 +1209,7 @@ function createTrackerContext() {
     window.DLegalProjectRequirements = context.DLegalProjectRequirements;
     vm.runInContext(readUtf8('assets/js/data/project-creation-modes.js'), context, { filename: 'project-creation-modes.js' });
     window.DLegalProjectCreationModes = context.DLegalProjectCreationModes;
+    vm.runInContext(readUtf8('assets/js/project-work-item-checkin-ui.js'), context, { filename: 'project-work-item-checkin-ui.js' });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
@@ -3055,11 +3063,15 @@ async function testStandardCheckInUploadsSelectedFile() {
         };
         let uploadCalled = false;
         let checkInPayload = null;
+        let closeCount = 0;
+        let refreshCount = 0;
         globalThis.getOpenProjectWorkItemTarget = () => target;
         globalThis.canUpdateProjectWorkItem = () => true;
         globalThis.getProjectWorkItemDeadlineMeta = () => ({ baselineEndDate: '', deadline: '' });
         globalThis.updateCachedProjectWorkItem = () => {};
         globalThis.loadProjectWorkItemDrawerHistory = async () => {};
+        globalThis.closeProjectWorkItemDrawer = () => { closeCount += 1; };
+        globalThis.refreshProjectWorkflowView = () => { refreshCount += 1; };
         globalThis.showProjectWorkflowToast = () => {};
         globalThis.announceProjectWorkItemDrawerNotice = () => {};
         globalThis.focusProjectWorkItemFormAfterError = () => {};
@@ -3087,7 +3099,7 @@ async function testStandardCheckInUploadsSelectedFile() {
         };
 
         await submitProjectWorkItemCheckIn({ preventDefault() {}, currentTarget: form });
-        return JSON.stringify({ uploadCalled, checkInPayload, draftDirty: projectWorkflowState.drawer.draftDirty });
+        return JSON.stringify({ uploadCalled, checkInPayload, draftDirty: projectWorkflowState.drawer.draftDirty, closeCount, refreshCount });
     })()`, context);
     const result = JSON.parse(resultJson);
 
@@ -3104,6 +3116,8 @@ async function testStandardCheckInUploadsSelectedFile() {
         'Ngày nhập theo dd/mm/yyyy phải được chuẩn hóa trước khi gửi check-in'
     );
     assert.equal(result.draftDirty, false, 'Check-in có file thành công phải xóa trạng thái bản nháp');
+    assert.equal(result.closeCount, 1, 'Check-in thành công phải tự động đóng popup đầu việc');
+    assert.equal(result.refreshCount, 1, 'Sau khi popup đóng phải làm mới ngay trạng thái tiến độ trên giao diện');
 }
 
 function testActualCompletionDateDrivesDeadlineVariance() {
@@ -3221,6 +3235,34 @@ function testReopenReasonTemplateSelectionBehavior() {
     assert.equal(result.value, 'Cập nhật số lần thay đổi của IRC.');
     assert.deepEqual(result.events, ['input', 'change'], 'Chọn lý do mẫu phải kích hoạt luồng theo dõi thay đổi của form');
     assert.equal(result.focusCount, 1, 'Sau khi chọn lý do mẫu phải đưa focus về ô lý do để người dùng sửa tiếp');
+}
+
+function testReopenReasonTemplatePresentationContract() {
+    const { context, project } = createTrackerContext();
+    const record = {
+        id: 'test-reopen-work-item',
+        projectId: String(project.id),
+        stepId: 1,
+        itemKey: 'test-reopen-item',
+        status: 'completed',
+        assigneeUid: 'editor-1',
+        assigneeUids: ['editor-1'],
+        stateRevision: 2,
+        isLegacyFallback: false
+    };
+    const markup = vm.runInContext(
+        `renderProjectWorkItemActionForms({ project: projects[0], stepId: 1, itemIndex: 0, item: STEP_DOCUMENTS[1][0] }, ${JSON.stringify(record)})`,
+        context
+    );
+    const templates = Array.from(String(markup).matchAll(/class="pwi-reopen-reason-template"[^>]*>[\s\S]*?<span>([\s\S]*?)<\/span>[\s\S]*?<\/button>/g), match => normalizeHtmlText(match[1]));
+    assert.equal(templates.length, 4, 'Popup Mở lại đầu việc chỉ được hiển thị đúng 4 lý do mẫu');
+    assert.equal(String(markup).includes('IRC'), false, 'Lý do mẫu không được gắn với trường hợp IRC cụ thể');
+    assert.deepEqual(templates, [
+        'Đã hoàn thiện nội dung theo yêu cầu.',
+        'Đã bổ sung hồ sơ, tài liệu còn thiếu.',
+        'Đã cập nhật theo ý kiến phản hồi.',
+        'Đã gửi hồ sơ và đang chờ kết quả.'
+    ], 'Lý do mẫu phải dùng cách diễn đạt nghiệp vụ chung, ngắn gọn');
 }
 
 function testUnifiedDateFormatting() {
@@ -6626,6 +6668,7 @@ async function run() {
     testActualCompletionDateDrivesDeadlineVariance();
     testCheckInNoteTemplateSelectionBehavior();
     testReopenReasonTemplateSelectionBehavior();
+    testReopenReasonTemplatePresentationContract();
     testUnifiedDateFormatting();
     testLegacySchedulePayloadDatesNormalizeToIso();
     testCheckInFileTotalLimitDoesNotAffectDocuments();
