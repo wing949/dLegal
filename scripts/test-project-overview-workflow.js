@@ -131,6 +131,7 @@ function testContracts() {
     includes(hydration, 'DLegalProjectWorkflowHydration', 'Hydration split project phải dùng façade riêng để không render dữ liệu index cũ.');
     includes(tracker, 'renderProjectDetailsHydrationPending', 'Tracker phải hiển thị trạng thái đồng bộ trước khi dựng roadmap.');
     includes(tracker, 'shouldWaitForProjectDetails', 'Tracker phải chờ chi tiết dự án trước khi hiển thị trạng thái deadline.');
+    includes(tracker, 'shouldWaitForWorkItems', 'Tracker phải chờ snapshot đầu việc realtime trước khi hiển thị trạng thái deadline.');
     includes(tracker, 'workItemsReady', 'Roadmap phải được dựng ngay khi snapshot đầu việc realtime đã sẵn sàng.');
     includes(workflowCss, '.project-detail-hydration-state', 'Trạng thái chờ đồng bộ chi tiết phải có giao diện riêng.');
     for (const retiredSource of [
