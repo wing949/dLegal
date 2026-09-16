@@ -3168,10 +3168,12 @@ function testUnifiedDateFormatting() {
     const result = JSON.parse(vm.runInContext(`(() => {
         window.DLegalI18n.setLocale('en');
         const english = window.DLegalI18n.formatDate('2026-06-01');
+        const englishMonth = window.DLegalI18n.formatDate('2026-06-01', { month: 'short' });
         window.DLegalI18n.setLocale('vi');
-        return JSON.stringify({ english, vietnamese: window.DLegalI18n.formatDate('2026-06-01') });
+        return JSON.stringify({ english, englishMonth, vietnamese: window.DLegalI18n.formatDate('2026-06-01') });
     })()`, context));
     assert.equal(result.english, '01/06/2026', 'Ngày hiển thị phải giữ dạng dd/MM/yyyy ngay cả khi đổi ngôn ngữ');
+    assert.equal(result.englishMonth, 'Jun', 'Nhãn tháng rút gọn của Gantt phải giữ ngôn ngữ đang chọn');
     assert.equal(result.vietnamese, '01/06/2026', 'Ngày hiển thị mặc định phải thống nhất dạng dd/MM/yyyy');
 }
 
