@@ -494,6 +494,24 @@ function normalizeISODate(value, label) {
   return date;
 }
 
+function normalizeStoredScheduleDate(value, label) {
+  const raw = String(value || "").trim();
+  const displayMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (displayMatch) {
+    const [, day, month, year] = displayMatch;
+    return normalizeISODate(
+      `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+      label,
+    );
+  }
+  return normalizeISODate(raw, label);
+}
+
+function normalizeOptionalStoredScheduleDate(value, label) {
+  const raw = String(value || "").trim();
+  return raw ? normalizeStoredScheduleDate(raw, label) : "";
+}
+
 function normalizeProposalSchedule(value, customWorkflowSteps = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.tasks)) {
     fail("invalid-argument", "Đề xuất tiến độ không có danh sách thủ tục hợp lệ.");
@@ -628,9 +646,9 @@ function normalizeScheduleWorkItemTargets(value) {
     workItemId: String(target?.workItemId || target?.id || id),
     stepId: Number(target?.stepId) || 0,
     mode: String(target?.scheduleMode || target?.mode || ""),
-    plannedStartDate: String(target?.plannedStartDate || ""),
+    plannedStartDate: normalizeOptionalStoredScheduleDate(target?.plannedStartDate, "Ngày bắt đầu đầu việc"),
     plannedDurationWorkingDays: Math.max(0, Number(target?.plannedDurationWorkingDays) || 0),
-    plannedDeadlineDate: String(target?.plannedDeadlineDate || ""),
+    plannedDeadlineDate: normalizeOptionalStoredScheduleDate(target?.plannedDeadlineDate, "Deadline đầu việc"),
     predecessorWorkItemId: String(target?.predecessorWorkItemId || ""),
     lagWorkingDays: Math.max(0, Number(target?.lagWorkingDays) || 0),
   })).filter(target => target.workItemId && target.stepId > 0)
@@ -649,8 +667,14 @@ function scheduleSnapshotFromProject(project, canonicalSchedule = null) {
     return {
       id: stepId,
       name: String(customTitle || stored.name || `Bước ${stepId}`).trim(),
-      plannedStart: canonicalStep.plannedStartDate || project.startDates?.[stepId] || stored.plannedStart,
-      plannedFinish: canonicalStep.plannedDeadlineDate || project.deadlines?.[stepId] || stored.plannedFinish,
+      plannedStart: normalizeStoredScheduleDate(
+        canonicalStep.plannedStartDate || project.startDates?.[stepId] || stored.plannedStart,
+        "Ngày bắt đầu kế hoạch",
+      ),
+      plannedFinish: normalizeStoredScheduleDate(
+        canonicalStep.plannedDeadlineDate || project.deadlines?.[stepId] || stored.plannedFinish,
+        "Ngày hoàn thành kế hoạch",
+      ),
       durationWorkingDays: canonicalStep.plannedDurationWorkingDays || project.stepDurations?.[stepId] || stored.durationWorkingDays,
       dependencies: Array.isArray(stored.dependencies) ? stored.dependencies : [],
       assignee: String(project.stepAssignees?.[stepId] || ""),
@@ -658,8 +682,14 @@ function scheduleSnapshotFromProject(project, canonicalSchedule = null) {
   });
   const normalized = normalizeProposalSchedule({
     tasks,
-    projectStart: canonicalSchedule?.projectStartDate || project.schedule?.projectStartDate,
-    projectFinish: canonicalSchedule?.projectEndDate || project.schedule?.projectEndDate,
+    projectStart: normalizeOptionalStoredScheduleDate(
+      canonicalSchedule?.projectStartDate || project.schedule?.projectStartDate,
+      "Ngày bắt đầu dự án",
+    ),
+    projectFinish: normalizeOptionalStoredScheduleDate(
+      canonicalSchedule?.projectEndDate || project.schedule?.projectEndDate,
+      "Ngày hoàn thành dự án",
+    ),
   }, project.customWorkflowSteps);
   const assignees = new Map(tasks.map(task => [String(task.id), task.assignee]));
   return {

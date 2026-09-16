@@ -758,7 +758,11 @@
     function formatDate(value, options = {}) {
         const date = value instanceof Date ? value : new Date(value);
         if (Number.isNaN(date.getTime())) return '';
-        return new Intl.DateTimeFormat(locale, options).format(date);
+        const formatOptions = Object.keys(options || {}).length
+            ? options
+            : { day: '2-digit', month: '2-digit', year: 'numeric' };
+        const hasCalendarDate = ['day', 'month', 'year'].some(key => Object.prototype.hasOwnProperty.call(formatOptions, key));
+        return new Intl.DateTimeFormat(hasCalendarDate ? 'vi-VN' : locale, formatOptions).format(date);
     }
 
     function formatNumber(value, options = {}) {
