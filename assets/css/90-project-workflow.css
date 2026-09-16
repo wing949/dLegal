@@ -1013,7 +1013,16 @@
     font-size: var(--font-size-label);
 }
 .pwi-assignee-chevron { margin-left: auto; font-size: var(--font-size-label); color: var(--text-muted); }
-.pwi-assignee--linked { color: var(--accent-purple); }
+.pwi-assignee--linked { color: var(--accent-purple); max-width: 220px; }
+.pwi-assignee--linked .pwi-assignee-avatar-stack { flex: 0 0 auto; }
+.pwi-assignee-linked-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-semibold);
+}
 .pwi-assignee--legacy { color: var(--accent-orange); border-color: color-mix(in srgb, var(--accent-orange) 30%, var(--panel-border)); }
 .pwi-revision-badge { color: var(--accent-purple); white-space: nowrap; }
 .pwi-work-revision-cell > .pwi-revision-badge { padding: 4px 6px; text-align: center; line-height: var(--line-height-tight); }

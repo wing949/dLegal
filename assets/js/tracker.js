@@ -3823,6 +3823,53 @@ function isProjectWorkItemInherited(item) {
     return getProjectWorkItemInheritedStepId(item) > 0;
 }
 
+function getProjectWorkItemLinkedProjection(project, inheritedStepId) {
+    const normalizedStepId = Number(inheritedStepId);
+    if (!project || !Number.isInteger(normalizedStepId) || normalizedStepId < 1) return null;
+    const sourceItems = getStepDocuments(project, normalizedStepId);
+    if (!sourceItems.length) return null;
+    const sourceRecords = sourceItems.map((sourceItem, sourceIndex) => (
+        getProjectWorkItemRecord(project, normalizedStepId, sourceIndex, sourceItem)
+    ));
+    const sourceStatuses = sourceRecords.map(record => String(record?.status || PROJECT_WORK_ITEM_STATUS.NOT_STARTED));
+    let status = PROJECT_WORK_ITEM_STATUS.NOT_STARTED;
+    if (sourceRecords.every((record, index) => isProjectWorkItemCompletionConfirmed(record, sourceItems[index]))) {
+        status = PROJECT_WORK_ITEM_STATUS.COMPLETED;
+    } else if (sourceStatuses.includes(PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED)) {
+        status = PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED;
+    } else if (sourceStatuses.includes(PROJECT_WORK_ITEM_STATUS.IN_PROGRESS)) {
+        status = PROJECT_WORK_ITEM_STATUS.IN_PROGRESS;
+    } else if (sourceStatuses.includes(PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT)) {
+        status = PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT;
+    }
+    const assigneeUids = [];
+    const assigneeNames = [];
+    const assignees = {};
+    sourceRecords.forEach(record => {
+        const recordUids = getProjectWorkItemAssigneeUids(record);
+        const recordNames = getProjectWorkItemAssigneeNames(record);
+        recordUids.forEach((uid, index) => {
+            if (assigneeUids.includes(uid)) return;
+            const name = recordNames[index] || record.assignees?.[uid] || 'Người phụ trách';
+            assigneeUids.push(uid);
+            assigneeNames.push(name);
+            assignees[uid] = name;
+        });
+    });
+    return {
+        status,
+        isAutoLinked: true,
+        linkedSourceStepId: normalizedStepId,
+        sourceWorkItemIds: sourceRecords.map(record => String(record?.id || '')).filter(Boolean),
+        assigneeUid: assigneeUids[0] || '',
+        assigneeName: assigneeNames[0] || '',
+        assignees,
+        assigneeUids,
+        assigneeNames,
+        legacyAssigneeLabel: ''
+    };
+}
+
 function getProjectWorkItemStableIndex(project, stepId, itemIndex, iterationId = null) {
     const numericIndex = Number(itemIndex);
     if (!Number.isInteger(numericIndex)) return itemIndex;
@@ -3851,16 +3898,9 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         if (isExempt) return { ...normalizedCloudItem, status: PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE };
         const inheritedStepId = getProjectWorkItemInheritedStepId(item);
         if (inheritedStepId) {
-            const sourceItems = getStepDocuments(project, inheritedStepId);
-            const linkedComplete = sourceItems.length > 0 && sourceItems.every((sourceItem, sourceIndex) =>
-                isProjectWorkItemCompletionConfirmed(
-                    getProjectWorkItemRecord(project, inheritedStepId, sourceIndex, sourceItem),
-                    sourceItem
-                )
-            );
             return {
                 ...normalizedCloudItem,
-                status: linkedComplete ? PROJECT_WORK_ITEM_STATUS.COMPLETED : PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
+                ...(getProjectWorkItemLinkedProjection(project, inheritedStepId) || {}),
                 isAutoLinked: true
             };
         }
@@ -3871,13 +3911,9 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         ? ''
         : String(project.stepAssignees?.[stepId] || '').trim();
     const inheritedStepId = getProjectWorkItemInheritedStepId(item);
-    const inheritedItems = inheritedStepId ? getStepDocuments(project, inheritedStepId) : [];
-    const autoLinkedComplete = !isAmendment && inheritedStepId && inheritedItems.length > 0 && inheritedItems.every((sourceItem, sourceIndex) =>
-        isProjectWorkItemCompletionConfirmed(
-            getProjectWorkItemRecord(project, inheritedStepId, sourceIndex, sourceItem),
-            sourceItem
-        )
-    );
+    const linkedProjection = !isAmendment && inheritedStepId
+        ? getProjectWorkItemLinkedProjection(project, inheritedStepId)
+        : null;
     return {
         id,
         schemaVersion: 0,
@@ -3885,18 +3921,18 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         stepId,
         itemKey: item.key,
         title: item.text,
-        assigneeUid: '',
-        assigneeName: '',
-        assignees: {},
-        assigneeUids: [],
-        assigneeNames: [],
-        legacyAssigneeLabel: legacyAssigneeLabel && legacyAssigneeLabel !== 'Chưa phân công' ? legacyAssigneeLabel : '',
+        assigneeUid: linkedProjection?.assigneeUid || '',
+        assigneeName: linkedProjection?.assigneeName || '',
+        assignees: linkedProjection?.assignees || {},
+        assigneeUids: linkedProjection?.assigneeUids || [],
+        assigneeNames: linkedProjection?.assigneeNames || [],
+        legacyAssigneeLabel: linkedProjection ? '' : (legacyAssigneeLabel && legacyAssigneeLabel !== 'Chưa phân công' ? legacyAssigneeLabel : ''),
         legacyComment: String(getChecklistComment(project, stepId, itemIndex)?.text || ''),
         status: isExempt
             ? PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
-            : autoLinkedComplete || (!isAmendment && getLegacyItemCompleted(project, stepId, itemIndex, item))
+            : linkedProjection?.status || ((!isAmendment && getLegacyItemCompleted(project, stepId, itemIndex, item))
                 ? PROJECT_WORK_ITEM_STATUS.COMPLETED
-                : PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
+                : PROJECT_WORK_ITEM_STATUS.NOT_STARTED),
         latestRevision: 0,
         latestRevisionId: '',
         latestResultDocumentId: '',
@@ -3904,7 +3940,7 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         latestResultSubject: '',
         stateRevision: 0,
         isLegacyFallback: true,
-        isAutoLinked: Boolean(inheritedStepId)
+        isAutoLinked: Boolean(linkedProjection || inheritedStepId)
     };
 }
 
@@ -8632,7 +8668,20 @@ function getProjectWorkItemAssigneeLabel(record) {
 function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, record) {
     if (isProjectWorkItemInherited(item)) {
         const inheritedStepId = getProjectWorkItemInheritedStepId(item);
-        return `<span class="pwi-assignee pwi-assignee--linked" title="Tự động đồng bộ theo người phụ trách của Bước ${inheritedStepId}"><i class="fa-solid fa-link" aria-hidden="true"></i></span>`;
+        const assigneeNames = getProjectWorkItemAssigneeNames(record);
+        const assigneeUids = getProjectWorkItemAssigneeUids(record);
+        const memberList = (projectWorkflowState.members || []);
+        const avatarsHtml = assigneeUids.map(uid => {
+            const member = memberList.find(candidate => String(candidate.uid) === String(uid))
+                || { displayName: record.assignees?.[uid] || 'Người phụ trách' };
+            return renderProjectAssigneeAvatar(member);
+        }).join('');
+        const inheritedLabel = assigneeNames.join(', ') || 'Theo bước nguồn';
+        const title = `Tự động đồng bộ theo người phụ trách của Bước ${inheritedStepId}: ${inheritedLabel}`;
+        return `<span class="pwi-assignee pwi-assignee--linked" title="${escapeHtml(title)}">
+            ${avatarsHtml ? `<span class="pwi-assignee-avatar-stack">${avatarsHtml}</span>` : '<i class="fa-solid fa-link" aria-hidden="true"></i>'}
+            <span class="pwi-assignee-linked-label">${escapeHtml(inheritedLabel)}</span>
+        </span>`;
     }
 
     const assigneeNames = getProjectWorkItemAssigneeNames(record);
@@ -12802,9 +12851,14 @@ async function assignProjectWorkItem(
         return;
     }
     const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
-    if (!target || isProjectWorkItemInherited(target.item)) {
+    if (!target) {
         refreshProjectWorkflowView(String(projectId));
         return { ok: false, reason: 'invalid-target', message: 'Đầu việc không hợp lệ để phân công.' };
+    }
+    if (isProjectWorkItemInherited(target.item)) {
+        if (showErrorToast) showProjectWorkflowToast('Đầu việc liên kết được đồng bộ tự động; không cần phân công riêng.', 'info');
+        if (closeDialogOnSuccess) closeProjectWorkItemAssigneeDialog();
+        return { ok: true, skipped: true, reason: 'linked-item', record: target.record };
     }
     const selectedInputs = [...(pickerElement?.querySelectorAll?.('input[name="assigneeUid"]:checked') || [])];
     const selectedMembers = selectedInputs.map(input => ({
@@ -14407,11 +14461,16 @@ async function assignBatchProjectWorkItemsBulk(projectId, stepId, pickerElement,
         );
         const payloads = [];
         const targets = [];
+        let skippedLinkedCount = 0;
         for (const input of selectedItemInputs) {
             const itemIndex = Number(input.value);
             const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
-            if (!target || isProjectWorkItemInherited(target.item)) {
+            if (!target) {
                 throw new Error('Đầu việc không hợp lệ để phân công.');
+            }
+            if (isProjectWorkItemInherited(target.item)) {
+                skippedLinkedCount += 1;
+                continue;
             }
             const previousAssigneeUids = getProjectWorkItemAssigneeUids(target.record);
             if (JSON.stringify(assigneeUids) === JSON.stringify(previousAssigneeUids)) continue;
@@ -14453,8 +14512,13 @@ async function assignBatchProjectWorkItemsBulk(projectId, stepId, pickerElement,
 
         if (!payloads.length) {
             closeProjectWorkItemAssigneeDialog();
-            showProjectWorkflowToast('Phân công không có thay đổi.', 'info');
-            return { ok: true, skipped: true };
+            showProjectWorkflowToast(
+                skippedLinkedCount
+                    ? 'Đầu việc liên kết được đồng bộ tự động; không cần phân công riêng.'
+                    : 'Phân công không có thay đổi.',
+                'info'
+            );
+            return { ok: true, skipped: true, skippedLinkedCount };
         }
         if (payloads.length > 80) {
             throw new Error('Mỗi lần chỉ được lưu tối đa 80 đầu việc để bảo đảm transaction không vượt giới hạn dữ liệu.');
@@ -14491,10 +14555,15 @@ async function assignBatchProjectWorkItemsBulk(projectId, stepId, pickerElement,
             setProjectWorkItemAssignmentBusy(false);
             ownsDrawerLock = false;
         }
-        showProjectWorkflowToast(`Đã lưu phân công cho ${payloads.length} đầu việc.`, 'success');
+        showProjectWorkflowToast(
+            skippedLinkedCount
+                ? `Đã lưu phân công cho ${payloads.length} đầu việc; ${skippedLinkedCount} đầu việc liên kết được đồng bộ tự động.`
+                : `Đã lưu phân công cho ${payloads.length} đầu việc.`,
+            'success'
+        );
         closeProjectWorkItemAssigneeDialog();
         refreshProjectWorkflowView(String(projectId));
-        return { ok: true, items: resultItems };
+        return { ok: true, items: resultItems, skippedLinkedCount };
     } catch (error) {
         if (ownsDrawerLock) {
             setProjectWorkItemAssignmentBusy(false);

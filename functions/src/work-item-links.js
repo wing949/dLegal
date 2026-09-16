@@ -1,7 +1,7 @@
 "use strict";
 
 const { fail } = require("./errors");
-const { normalizeProjectId } = require("./deleted-projects");
+const { normalizeProjectId, projectMarkerIdForProject } = require("./deleted-projects");
 const { WORK_ITEM_CATALOG } = require("./work-item-catalog");
 const { mirrorWorkItemMutation } = require("./project-data-split");
 
@@ -94,7 +94,56 @@ async function prepareLinkedWorkItemSync({ db, transaction, projectId } = {}) {
 }
 
 function sourceFingerprint(sourceItems) {
-  return sourceItems.map(item => `${item.id}:${String(item.status || "not_started")}:${Number(item.stateRevision || 0)}`).join("|");
+  return sourceItems.map(item => {
+    const assigneeUids = Array.isArray(item.assigneeUids)
+      ? item.assigneeUids.map(value => String(value || "").trim()).filter(Boolean)
+      : item.assigneeUid ? [String(item.assigneeUid).trim()] : [];
+    return [
+      item.id,
+      String(item.status || "not_started"),
+      Number(item.stateRevision || 0),
+      assigneeUids.join(","),
+    ].join(":");
+  }).join("|");
+}
+
+function sourceAssignees(sourceItems) {
+  const assigneeUids = [];
+  const assigneeNames = [];
+  const assignees = {};
+  sourceItems.forEach(item => {
+    const itemAssigneeUids = Array.isArray(item?.assigneeUids) && item.assigneeUids.length
+      ? item.assigneeUids
+      : item?.assigneeUid ? [item.assigneeUid] : [];
+    const itemAssigneeNames = Array.isArray(item?.assigneeNames) && item.assigneeNames.length
+      ? item.assigneeNames
+      : item?.assigneeName ? [item.assigneeName] : [];
+    itemAssigneeUids.forEach((uidValue, index) => {
+      const uid = String(uidValue || "").trim();
+      if (!uid || assigneeUids.includes(uid)) return;
+      const name = String(itemAssigneeNames[index] || item?.assignees?.[uid] || "").trim();
+      assigneeUids.push(uid);
+      assigneeNames.push(name);
+      assignees[uid] = name;
+    });
+  });
+  return {
+    assigneeUid: assigneeUids[0] || "",
+    assigneeName: assigneeNames[0] || "",
+    assignees,
+    assigneeUids,
+    assigneeNames,
+  };
+}
+
+function linkedStatus(sourceItems, presentSourceItems) {
+  if (!presentSourceItems.length) return "not_started";
+  if (sourceItems.length > 0 && presentSourceItems.length === sourceItems.length
+      && sourceItems.every(item => item.status === "completed")) return "completed";
+  if (presentSourceItems.some(item => item.status === "revision_required")) return "revision_required";
+  if (presentSourceItems.some(item => item.status === "in_progress")) return "in_progress";
+  if (presentSourceItems.some(item => item.status === "awaiting_result")) return "awaiting_result";
+  return "not_started";
 }
 
 async function readTransactionSnapshots(transaction, refs) {
@@ -107,10 +156,10 @@ async function readTransactionSnapshots(transaction, refs) {
 
 /**
  * Reconciles existing linked work-item documents with their source step.
- * Missing linked documents intentionally remain missing: the client legacy
- * fallback derives the same state until the linked document is first created.
- * All reads happen before any write so this helper is safe inside a Firestore
- * transaction and cannot expose a half-synchronized pair.
+ * Linked documents are materialized on first synchronization when a project
+ * still has the linked catalog entry. All reads happen before any write so
+ * this helper is safe inside a Firestore transaction and cannot expose a
+ * half-synchronized pair.
  */
 async function syncLinkedWorkItems({
   db,
@@ -150,37 +199,66 @@ async function syncLinkedWorkItems({
     // aggregate, so do not overwrite an existing linked row with a guessed
     // "not_started" state merely because the source rows are absent.
     if (!sourceItems.some(item => sourceById.get(item.id))) continue;
-    const linkedComplete = sourceItems.length > 0 && sourceItems.every(item => item.status === "completed");
+    const presentSourceItems = sourceItems.filter(item => sourceById.get(item.id));
+    const nextStatus = linkedStatus(sourceItems, presentSourceItems);
     const targetId = workItemIdFor(normalizedProjectId, definition.targetStepId, definition.targetItemKey);
     const targetRef = targetRefsById.get(targetId);
     const targetSnapshot = snapshotsByPath.get(targetRef.path);
-    if (!targetSnapshot?.exists) continue;
-    const current = { id: targetSnapshot.id, ...(targetSnapshot.data() || {}) };
-    const nextStatus = linkedComplete ? "completed" : "not_started";
+    if (!presentSourceItems.length) continue;
+    const current = targetSnapshot?.exists
+      ? { id: targetSnapshot.id, ...(targetSnapshot.data() || {}) }
+      : null;
     const sourceIds = sourceItems.map(item => item.id);
     const fingerprint = sourceFingerprint(sourceItems);
-    const unchanged = current.status === nextStatus
+    const inheritedAssignees = sourceAssignees(presentSourceItems);
+    const unchanged = current && current.status === nextStatus
       && current.isAutoLinked === true
       && JSON.stringify(current.sourceWorkItemIds || []) === JSON.stringify(sourceIds)
-      && String(current.linkedSourceFingerprint || "") === fingerprint;
+      && String(current.linkedSourceFingerprint || "") === fingerprint
+      && JSON.stringify(current.assigneeUids || []) === JSON.stringify(inheritedAssignees.assigneeUids)
+      && JSON.stringify(current.assigneeNames || []) === JSON.stringify(inheritedAssignees.assigneeNames);
     if (unchanged) continue;
 
     const eventId = pathId(eventIdFactory(), "Mã sự kiện liên kết");
-    const stateRevision = Number(current.stateRevision || 0) + 1;
+    const stateRevision = Number(current?.stateRevision || 0) + 1;
     const update = {
       status: nextStatus,
       isAutoLinked: true,
       sourceWorkItemIds: sourceIds,
       linkedSourceStepId: definition.sourceStepId,
       linkedSourceFingerprint: fingerprint,
+      ...inheritedAssignees,
+      legacyAssigneeLabel: "",
       stateRevision,
-      completedAt: linkedComplete ? (current.completedAt || now) : null,
-      completedBy: linkedComplete ? (current.completedBy || String(actorUid || "").trim()) : "",
-      actualCompletionDate: linkedComplete ? String(current.actualCompletionDate || "") : "",
+      completedAt: nextStatus === "completed" ? (current?.completedAt || now) : null,
+      completedBy: nextStatus === "completed" ? (current?.completedBy || String(actorUid || "").trim()) : "",
+      actualCompletionDate: nextStatus === "completed" ? String(current?.actualCompletionDate || "") : "",
       updatedAt: now,
       updatedBy: String(actorUid || "").trim(),
       lastEventId: eventId,
     };
+    if (current) {
+      transaction.update(targetRef, update);
+    } else {
+      transaction.create(targetRef, {
+        schemaVersion: 1,
+        id: targetId,
+        projectId: normalizedProjectId,
+        projectMarkerId: projectMarkerIdForProject(normalizedProjectId),
+        stepId: definition.targetStepId,
+        itemKey: definition.targetItemKey,
+        title: definition.targetItemKey,
+        latestRevision: 0,
+        latestRevisionId: "",
+        actualCompletionDate: "",
+        reopenedAt: null,
+        reopenedBy: "",
+        reopenReason: "",
+        createdAt: now,
+        createdBy: String(actorUid || "").trim(),
+        ...update,
+      });
+    }
     const event = {
       schemaVersion: 1,
       id: eventId,
@@ -190,22 +268,21 @@ async function syncLinkedWorkItems({
       actorUid: String(actorUid || "").trim(),
       actorName: String(actorUid || "").trim() || "Hệ thống",
       at: now,
-      fromStatus: String(current.status || "not_started"),
+      fromStatus: String(current?.status || "not_started"),
       toStatus: nextStatus,
-      assigneeUid: String(current.assigneeUid || ""),
-      assigneeName: String(current.assigneeName || ""),
+      assigneeUid: inheritedAssignees.assigneeUid,
+      assigneeName: inheritedAssignees.assigneeName,
       revisionId: "",
       revisionNo: 0,
       documentId: "",
       note: `Đồng bộ tự động theo Bước ${definition.sourceStepId}.`,
     };
-    transaction.update(targetRef, update);
     transaction.create(targetRef.collection("events").doc(eventId), event);
     mirrorWorkItemMutation({
       db,
       transaction,
       projectId: normalizedProjectId,
-      workItem: { ...current, ...update, id: targetId },
+      workItem: { ...(current || {}), ...update, id: targetId },
       event,
       now,
     });
