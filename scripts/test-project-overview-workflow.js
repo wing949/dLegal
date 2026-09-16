@@ -104,7 +104,7 @@ function testContracts() {
     const trackerCss = sources['assets/css/10-tracker.css'];
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
-    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[67])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-8])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2]))/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-03/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung liên kết kết quả từ revision Check-in.');
     assert.match(app, /project-result-linking\.js\?v=20260916-03[\s\S]*firebase-sync\.js\?v=20260916-03/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
