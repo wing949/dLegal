@@ -12478,7 +12478,8 @@ function flushProjectWorkflowViews() {
     const workItemsReady = projectWorkflowState.projectStatus.get(normalizedProjectId)?.status === 'ready';
     if (detailView?.classList.contains('active')
         && !roadmap
-        && hydrationState?.status === 'loading'
+        && (hydrationState?.status === 'loading'
+            || window.DLegalProjectWorkflowHydration?.isEnabled?.() !== true)
         && workItemsReady) {
         // The realtime work-item snapshot is often faster than the complete
         // project-detail RPC.  Render once from that current snapshot instead
@@ -13114,11 +13115,16 @@ function selectProject(projId, options = {}) {
 
     const hydration = window.DLegalProjectWorkflowHydration;
     const hydrationState = hydration?.getState?.(proj.id);
+    const workItemsSubscriptionAvailable = typeof window.dLegalCloudStore?.subscribeProjectWorkItems === 'function';
+    const workItemsSyncStatus = projectWorkflowState.projectStatus.get(String(proj.id))?.status || 'idle';
+    const shouldWaitForWorkItems = options?.skipProjectDetailsHydration !== true
+        && workItemsSubscriptionAvailable
+        && !['ready', 'error', 'legacy'].includes(workItemsSyncStatus);
     const shouldWaitForProjectDetails = options?.skipProjectDetailsHydration !== true
         && hydration?.isEnabled?.() === true
         && hydrationState?.status !== 'ready'
         && hydrationState?.status !== 'error';
-    if (shouldWaitForProjectDetails) {
+    if (shouldWaitForProjectDetails || shouldWaitForWorkItems) {
         // Start the realtime work-item listener in parallel while the split
         // project detail is loading.  The first visible roadmap is then built
         // from the same current snapshot instead of briefly showing stale
