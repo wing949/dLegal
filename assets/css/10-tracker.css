@@ -8478,7 +8478,7 @@
 .project-result-portfolio-state--error .action-btn-custom { margin-left: auto; }
 .project-result-table-scroll { overflow: auto; border: 1px solid var(--panel-border); border-radius: var(--radius-control); }
 .project-result-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--font-size-base); }
-.project-result-table th, .project-result-table td { min-width: 132px; padding: 9px 10px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--panel-border); border-right: 1px solid var(--panel-border); background: var(--panel-bg); }
+.project-result-table th, .project-result-table td { min-width: 132px; padding: 9px 10px; vertical-align: middle; text-align: left; border-bottom: 1px solid var(--panel-border); border-right: 1px solid var(--panel-border); background: var(--panel-bg); }
 .project-result-table thead th { position: sticky; top: 0; z-index: 2; color: var(--text-secondary); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); text-transform: uppercase; background: color-mix(in srgb, var(--panel-bg) 96%, white 4%); }
 .project-result-table th:first-child, .project-result-table td:first-child { min-width: 46px; width: 46px; text-align: center; }
 .project-result-table th:nth-child(2) { min-width: 300px; max-width: 360px; }

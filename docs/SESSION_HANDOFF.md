@@ -10,7 +10,8 @@
   - Các liên kết kết quả được dàn theo lưới nhiều cột trên Desktop; khi vùng hiển thị hẹp sẽ tự xếp dọc với khoảng cách theo token giao diện.
   - Callback tải kết quả luôn tìm lại panel đang kết nối sau khi chi tiết dự án hydrate/rerender, tránh giữ spinner cũ dù dữ liệu đã sẵn sàng.
   - Các thẻ kết quả trong cùng hàng dùng chung chiều cao theo thẻ dài nhất; khi xếp dọc vẫn giữ khoảng cách theo token giao diện.
-  - Cache-buster: `project-result-linking.js?v=20260916-03`, `firebase-sync.js?v=20260916-03`, `tracker.js?v=20260916-12`, `10-tracker.css?v=20260916-08`, `i18n-project-workflow-catalog.js?v=20260916-03`.
+  - Các ô trong bảng kết quả căn giữa theo chiều dọc để tiêu đề thủ tục và các thẻ kết quả cùng nằm giữa hàng.
+  - Cache-buster: `project-result-linking.js?v=20260916-03`, `firebase-sync.js?v=20260916-03`, `tracker.js?v=20260916-12`, `10-tracker.css?v=20260916-09`, `i18n-project-workflow-catalog.js?v=20260916-03`.
 - **Đồng nhất style ô người phụ trách của đầu việc liên kết (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `scripts/test-project-overview-workflow.js`, `app.html`):
   - Đầu việc liên kết vẫn giữ nhận diện bằng class/tooltip và nhãn liên kết ở các cột liên quan, nhưng ô người phụ trách dùng chung chế độ `avatar-only` với đầu việc thường.
   - Bỏ nhãn tên dạng pill trong ô người phụ trách để không còn nền/viền và cách căn khác biệt; tên người kế thừa vẫn có trong tooltip để tra cứu.
