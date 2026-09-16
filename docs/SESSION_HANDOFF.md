@@ -1,8 +1,14 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 04/09/2026
+- Cập nhật: 16/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Lưu ngày hoàn thành thực tế của Check-in và tính trễ đúng lịch sử (16/09/2026)** (`functions/src/work-item-checkins.js`, `assets/js/firebase-sync.js`, `assets/js/tracker.js`):
+  - Ngày người dùng nhập trong form Check-in được validate theo dạng ngày thực `yyyy-MM-dd`, truyền xuyên suốt qua Cloud adapter/Auth RPC và lưu riêng tại revision cùng work item dưới trường `actualCompletionDate`.
+  - `completedAt` vẫn giữ thời điểm server để phục vụ audit; phần hiển thị Deadline/Gantt ưu tiên ngày hoàn thành thực tế, còn bản ghi cũ chưa có trường này tiếp tục fallback về timestamp hiện có.
+  - Mở lại đầu việc hoặc bắt đầu revision mới sẽ xóa ngày hoàn thành của phiên hiện hành để không làm dữ liệu cũ chảy sang revision mới; các bản ghi revision trước vẫn giữ lịch sử riêng.
+  - Bump cache-buster `firebase-sync.js?v=20260916-01` và `tracker.js?v=20260916-01` để Production không dùng bundle cũ.
+  - Regression đã bổ sung cho Auth RPC adapter, Cloud function (kể cả ngày không tồn tại) và tính chênh lệch Deadline trên UI.
 - **Loại bỏ đường viền kép ở mép phải/dưới bảng Dashboard (14/09/2026)** (`assets/css/10-tracker.css`, `app.html`):
   - Các ô ở cột cuối và hàng cuối của ma trận tiến độ/heatmap không còn tự vẽ `border-right`/`border-bottom`; mép ngoài dùng viền card/section duy nhất, đồng nhất với cạnh trái.
   - Không thay đổi kích thước cột, dữ liệu hoặc logic; bump cache-buster `10-tracker.css?v=20260914-05`.

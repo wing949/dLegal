@@ -203,6 +203,7 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
         latestRevision: 0,
         latestRevisionId: "",
         stateRevision: 1,
+        actualCompletionDate: "",
         completedAt: null,
         completedBy: "",
         reopenedAt: null,

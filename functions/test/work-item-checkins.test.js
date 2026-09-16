@@ -288,14 +288,33 @@ test("start và reopen dùng backend dual-write cho Schema v2", async () => {
     const db = new Db(seed({ workItem: { status: "not_started", stateRevision: 2 } }));
     await startWorkItem({ db, actor, input: { workItemId, expectedStateRevision: 2 }, now, eventIdFactory: () => "evt_start_split" });
     assert.equal(db.docs.get(`dlegal_projects/project-1/workItems/${workItemId}`).status, "in_progress");
-    db.docs.set(workItemPath, { ...db.docs.get(workItemPath), status: "completed", stateRevision: 3, latestRevision: 1 });
+    db.docs.set(workItemPath, {
+      ...db.docs.get(workItemPath),
+      status: "completed",
+      stateRevision: 3,
+      latestRevision: 1,
+      actualCompletionDate: "2026-06-15",
+    });
     await reopenWorkItem({ db, actor, input: { workItemId, expectedStateRevision: 3, reason: "Cần bổ sung hồ sơ." }, now, eventIdFactory: () => "evt_reopen_split" });
     assert.equal(db.docs.get(`dlegal_projects/project-1/workItems/${workItemId}`).status, "revision_required");
+    assert.equal(db.docs.get(workItemPath).actualCompletionDate, "", "Mở lại phải xóa ngày hoàn thành của phiên hiện hành");
     assert.equal(db.docs.get(`dlegal_projects/project-1/history/event_${workItemId}_evt_reopen_split`).type, "reopen");
   } finally {
     if (previous === undefined) delete process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE;
     else process.env.DLEGAL_PROJECT_DATA_SPLIT_WRITE = previous;
   }
+});
+
+test("backend từ chối ngày hoàn thành thực tế không tồn tại", async () => {
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ actualCompletionDate: "2026-02-30" }),
+      now,
+    }),
+    error => error.code === "invalid-argument" && /Ngày hoàn thành thực tế không hợp lệ/.test(error.message),
+  );
 });
 
 test("tờ trình ở lần điều chỉnh vẫn phải chờ kết quả cuối cùng", async () => {
@@ -376,6 +395,23 @@ test("đầu việc thông thường hoàn thành ngay sau check-in backend", as
   assert.equal(result.status, "completed");
   assert.equal(db.docs.get(workItemPath).completedAt, now);
   assert.equal(db.docs.get(workItemPath).completedBy, actor.uid);
+});
+
+test("backend lưu ngày hoàn thành thực tế riêng với thời điểm Check-in", async () => {
+  const actualCompletionDate = "2026-06-15";
+  const db = new Db(seed({ workItem: { stepId: 3, itemKey: "quick_completion" } }));
+  const result = await checkInWorkItem({
+    db,
+    actor,
+    input: input({ actualCompletionDate }),
+    now,
+    eventIdFactory: () => "evt_actual_completion_date",
+  });
+  const parent = db.docs.get(workItemPath);
+  assert.equal(result.status, "completed");
+  assert.equal(parent.actualCompletionDate, actualCompletionDate);
+  assert.equal(result.revision.actualCompletionDate, actualCompletionDate);
+  assert.equal(parent.completedAt, now, "completedAt vẫn phải giữ thời điểm server để audit");
 });
 
 test("backend xác minh Storage trước khi commit descriptor revision", async () => {

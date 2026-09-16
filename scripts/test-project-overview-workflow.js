@@ -93,7 +93,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-01)/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
@@ -3079,6 +3079,28 @@ async function testStandardCheckInUploadsSelectedFile() {
         'Ngày nhập theo dd/mm/yyyy phải được chuẩn hóa trước khi gửi check-in'
     );
     assert.equal(result.draftDirty, false, 'Check-in có file thành công phải xóa trạng thái bản nháp');
+}
+
+function testActualCompletionDateDrivesDeadlineVariance() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const item = STEP_DOCUMENTS[3][1];
+        const record = {
+            status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+            actualCompletionDate: '2026-06-15',
+            completedAt: '2026-08-17T00:00:00.000Z'
+        };
+        return JSON.stringify({
+            actualFinish: getProjectWorkItemActualFinish(record, item),
+            meta: getProjectWorkItemDeadlineMeta({
+                schedule: {},
+                startDates: { 3: '2026-06-01' },
+                deadlines: { 3: '2026-06-16' }
+            }, 3, item, record, false)
+        });
+    })()`, context));
+    assert.equal(result.actualFinish, '2026-06-15', 'Ngày hoàn thành thực tế phải được ưu tiên hơn timestamp Check-in');
+    assert.equal(result.meta.statusLabel, 'Xong sớm 1 ngày', 'Deadline phải so với ngày hoàn thành thực tế đã nhập');
 }
 
 function testCheckInNoteTemplateSelectionBehavior() {
@@ -6465,6 +6487,7 @@ async function run() {
     await testBatchAssignmentFailureBehavior();
     await testAmendmentAssignmentUsesScopedItemKey();
     await testStandardCheckInUploadsSelectedFile();
+    testActualCompletionDateDrivesDeadlineVariance();
     testCheckInNoteTemplateSelectionBehavior();
     testCheckInFileTotalLimitDoesNotAffectDocuments();
     testCheckInSharePointRowsRenumbering();
