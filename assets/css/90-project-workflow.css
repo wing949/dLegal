@@ -2623,8 +2623,9 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     .pwi-work-card-title { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text-primary); text-align: left; overflow-wrap: anywhere; }
     .pwi-work-card-title strong { display: block; white-space: normal; overflow-wrap: anywhere; }
     .pwi-work-card-select { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height-md); }
-    .pwi-work-card-meta { display: grid; gap: 8px; margin: 12px 0 0; }
-    .pwi-work-card-meta > div { display: grid; grid-template-columns: minmax(104px, 0.7fr) minmax(0, 1.3fr); gap: 8px; align-items: center; min-width: 0; }
+    /* Card mode keeps the two related metadata pairs on the same row, even when a desktop panel is narrowed by the navigation rail. */
+    .pwi-work-card-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+    .pwi-work-card-meta > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; min-width: 0; }
     .pwi-work-card-meta dt { color: var(--text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
     .pwi-work-card-meta dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
     .pwi-work-card-meta .pwi-status-badge,

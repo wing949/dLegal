@@ -6,7 +6,7 @@
 - **Đồng nhất style ô người phụ trách của đầu việc liên kết (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `scripts/test-project-overview-workflow.js`, `app.html`):
   - Đầu việc liên kết vẫn giữ nhận diện bằng class/tooltip và nhãn liên kết ở các cột liên quan, nhưng ô người phụ trách dùng chung chế độ `avatar-only` với đầu việc thường.
   - Bỏ nhãn tên dạng pill trong ô người phụ trách để không còn nền/viền và cách căn khác biệt; tên người kế thừa vẫn có trong tooltip để tra cứu.
-  - Bump cache-buster `90-project-workflow.css?v=20260916-04`, `tracker.js?v=20260916-08`; không thay đổi dữ liệu, phân công hay logic đồng bộ.
+  - Bump cache-buster `90-project-workflow.css?v=20260916-05`, `tracker.js?v=20260916-08`; không thay đổi dữ liệu, phân công hay logic đồng bộ.
 - **Thu gọn lý do mẫu mở lại và tự đóng popup sau Check-in (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `assets/js/i18n-project-workflow-catalog.js`, `app.html`):
   - Popup “Mở lại đầu việc” dùng đúng 4 mẫu lý do nghiệp vụ chung, tái sử dụng nhóm câu mẫu Check-in; loại bỏ các diễn đạt gắn với IRC, chủ đầu tư hoặc trường hợp cụ thể.
   - Các nút mẫu dùng bố cục lưới 4 cột trên Desktop, cuộn ngang có chủ đích trên Mobile và giới hạn nội dung tối đa 2 dòng để giữ popup gọn như form Revision hiện hành.

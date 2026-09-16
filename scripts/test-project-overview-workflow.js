@@ -710,6 +710,14 @@ function testContracts() {
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
     includes(workflowCss, '.pwi-mobile-work-cards', 'Mobile checklist phải có vùng card dọc riêng, không ép bảng rộng 1080px');
     includes(workflowCss, '.pwi-work-card-meta', 'Card mobile phải có vùng metadata dọc cho trạng thái, revision, người phụ trách và deadline');
+    const narrowCardLayoutStart = workflowCss.indexOf('@container pwi-work-list (max-width: 1059px)');
+    const mobileLayoutStart = workflowCss.indexOf('@media (max-width: 680px)', narrowCardLayoutStart);
+    const narrowCardLayout = workflowCss.slice(narrowCardLayoutStart, mobileLayoutStart > narrowCardLayoutStart ? mobileLayoutStart : undefined);
+    assert.match(
+        narrowCardLayout,
+        /\.pwi-work-card-meta \{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/,
+        'Card ở panel hẹp phải xếp Trạng thái/Revision và Người phụ trách/Deadline thành hai cặp cùng hàng'
+    );
     const workTableWrapRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap');
     assert.match(workTableWrapRule, /overscroll-behavior-x:\s*contain\s*;/, 'Vùng cuộn bảng phải cô lập cuộn ngang trên màn hình cảm ứng');
     assert.match(workTableWrapRule, /-webkit-overflow-scrolling:\s*touch\s*;/, 'Bảng mobile phải hỗ trợ vuốt ngang mượt');
