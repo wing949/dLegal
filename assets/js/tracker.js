@@ -8701,9 +8701,8 @@ function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, re
         }).join('');
         const inheritedLabel = assigneeNames.join(', ') || 'Theo bước nguồn';
         const title = `Tự động đồng bộ theo người phụ trách của Bước ${inheritedStepId}: ${inheritedLabel}`;
-        return `<span class="pwi-assignee pwi-assignee--linked" title="${escapeHtml(title)}">
+        return `<span class="pwi-assignee pwi-assignee--linked pwi-assignee--avatar-only" title="${escapeHtml(title)}">
             ${avatarsHtml ? `<span class="pwi-assignee-avatar-stack">${avatarsHtml}</span>` : '<i class="fa-solid fa-link" aria-hidden="true"></i>'}
-            <span class="pwi-assignee-linked-label">${escapeHtml(inheritedLabel)}</span>
         </span>`;
     }
 
