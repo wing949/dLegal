@@ -2275,6 +2275,7 @@ test("checkInWorkItem truyền actor và descriptor sang backend, đồng thời
     note: "",
     files: [],
     sharePointUrls: ["https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ho-so.pdf"],
+    actualCompletionDate: "2026-06-15",
     expectedStateRevision: 2,
   };
   let backendCall;

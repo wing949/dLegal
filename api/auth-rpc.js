@@ -378,7 +378,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
     "legacyAssigneeLabel", "legacyComment",
   ],
   startWorkItem: ["workItemId", "expectedStateRevision"],
-  checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "expectedStateRevision"],
+  checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "actualCompletionDate", "expectedStateRevision"],
   reopenWorkItem: ["workItemId", "expectedStateRevision", "reason", "sourceDocumentId"],
   saveWorkItemSchedulePlan: [
     "projectId", "expectedScheduleRevision", "reason", "stepId", "stepSchedule",
