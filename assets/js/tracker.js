@@ -2705,16 +2705,20 @@ function mountProjectResultPortfolio(project, host) {
         current.status = 'ready';
         current.documents = Array.isArray(documents) ? documents : [];
         current.error = '';
-        if (String(currentActiveProjectId || '') === projectId && host.isConnected) {
-            renderProjectResultPortfolioInto(project, host);
+        const renderHost = window.DLegalProjectResultLinking?.resolvePortfolioHost?.(host)
+            || (host?.isConnected ? host : null);
+        if (String(currentActiveProjectId || '') === projectId && renderHost) {
+            renderProjectResultPortfolioInto(project, renderHost);
         }
     }).catch(error => {
         const current = getProjectResultPortfolioState(projectId);
         if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
         current.status = 'error';
         current.error = error?.message || 'Không thể tải kết quả thủ tục.';
-        if (String(currentActiveProjectId || '') === projectId && host.isConnected) {
-            renderProjectResultPortfolioInto(project, host);
+        const renderHost = window.DLegalProjectResultLinking?.resolvePortfolioHost?.(host)
+            || (host?.isConnected ? host : null);
+        if (String(currentActiveProjectId || '') === projectId && renderHost) {
+            renderProjectResultPortfolioInto(project, renderHost);
         }
     });
 }

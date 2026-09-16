@@ -58,10 +58,18 @@
         };
     }
 
+    function resolvePortfolioHost(host) {
+        if (host?.isConnected) return host;
+        const documentRef = root.document;
+        const currentHost = documentRef?.getElementById?.('projectResultPortfolioPanel');
+        return currentHost?.isConnected ? currentHost : null;
+    }
+
     root.DLegalProjectResultLinking = Object.freeze({
         getSharePointUrls,
         hasArtifacts,
         pickLatestArtifactRevision,
-        buildCheckInResultDocument
+        buildCheckInResultDocument,
+        resolvePortfolioHost
     });
 })(typeof window !== 'undefined' ? window : globalThis);
