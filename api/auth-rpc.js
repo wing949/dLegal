@@ -120,7 +120,10 @@ const {
   startWorkItem: startWorkItemRecord,
   reopenWorkItem: reopenWorkItemRecord,
 } = require("../functions/src/work-item-checkins");
-const { assignWorkItem: assignWorkItemRecord } = require("../functions/src/work-item-assignments");
+const {
+  assignWorkItem: assignWorkItemRecord,
+  assignWorkItems: assignWorkItemsRecord,
+} = require("../functions/src/work-item-assignments");
 const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
 } = require("../functions/src/work-item-schedules");
@@ -240,6 +243,7 @@ const ACTIONS = new Set([
   "saveProjectAcceptanceResult",
   "getProjectAcceptanceResultDownloadUrl",
   "assignWorkItem",
+  "assignWorkItems",
   "startWorkItem",
   "checkInWorkItem",
   "reopenWorkItem",
@@ -377,6 +381,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
     "projectId", "stepId", "itemKey", "title", "assigneeUids", "expectedStateRevision",
     "legacyAssigneeLabel", "legacyComment",
   ],
+  assignWorkItems: ["items"],
   startWorkItem: ["workItemId", "expectedStateRevision"],
   checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "actualCompletionDate", "expectedStateRevision"],
   reopenWorkItem: ["workItemId", "expectedStateRevision", "reason", "sourceDocumentId"],
@@ -1080,6 +1085,8 @@ function createActionExecutor(overrides = {}) {
       overrides.getProjectAcceptanceResultDownloadUrl || getProjectAcceptanceResultDownloadUrlRecord,
     assignWorkItem:
       overrides.assignWorkItem || assignWorkItemRecord,
+    assignWorkItems:
+      overrides.assignWorkItems || assignWorkItemsRecord,
     startWorkItem: overrides.startWorkItem || startWorkItemRecord,
     checkInWorkItem:
       overrides.checkInWorkItem || checkInWorkItemRecord,
@@ -2247,6 +2254,36 @@ function createActionExecutor(overrides = {}) {
           workItemRef: hashIdentifier(result.workItemId),
           assigneeCount: Array.isArray(data.assigneeUids) ? data.assigneeUids.length : 0,
           stateRevision: result.stateRevision,
+        },
+      );
+      return result;
+    }
+
+    if (action === "assignWorkItems") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_ASSIGN,
+        "Bạn không có quyền giao đầu việc.",
+      );
+      const result = await dependencies.assignWorkItems({
+        db: dependencies.db,
+        actor,
+        inputs: data.items,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project_work_item.assignment_batch_save",
+        {
+          projectRef: hashIdentifier(data.items?.[0]?.projectId),
+          workItemCount: result.items?.length || 0,
+          assigneeCount: new Set((data.items || []).flatMap(item => Array.isArray(item?.assigneeUids) ? item.assigneeUids : [])).size,
         },
       );
       return result;

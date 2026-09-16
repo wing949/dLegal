@@ -40,6 +40,8 @@ const featureFiles = [
     'functions/src/project-files.js',
     'functions/src/work-item-checkins.js',
     'functions/src/work-item-assignments.js',
+    'functions/src/work-item-links.js',
+    'functions/src/work-item-catalog.js',
     'functions/src/work-item-documents.js',
     'functions/src/work-item-schedules.js',
     'functions/src/projects.js',
@@ -100,7 +102,8 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[12])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[13])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -156,6 +159,8 @@ function testContracts() {
     const projectFilesBackend = sources['functions/src/project-files.js'];
     const workItemCheckinsBackend = sources['functions/src/work-item-checkins.js'];
     const workItemAssignmentsBackend = sources['functions/src/work-item-assignments.js'];
+    const workItemLinksBackend = sources['functions/src/work-item-links.js'];
+    const workItemCatalogBackend = sources['functions/src/work-item-catalog.js'];
     const workItemDocumentsBackend = sources['functions/src/work-item-documents.js'];
     const projectsBackend = sources['functions/src/projects.js'];
     includes(i18n, "{ day: '2-digit', month: '2-digit', year: 'numeric' }", 'Định dạng ngày mặc định phải có đủ ngày/tháng/năm hai chữ số');
@@ -163,6 +168,12 @@ function testContracts() {
     includes(schedule, 'toIsoDateKey(anchorInput)', 'Ngày nhập mẫu tiến độ phải được đổi về ISO kỹ thuật trước khi lưu');
     includes(library, "date.toLocaleDateString('vi-VN', {", 'Ngày tài liệu thư viện phải dùng bộ định dạng Việt Nam tường minh');
     includes(governance, 'formatAuditDateTime(event.createdAt)', 'Nhật ký quản trị phải dùng bộ định dạng ngày giờ chung');
+    includes(workItemAssignmentsBackend, 'assignWorkItems', 'Backend phải cung cấp API phân công hàng loạt');
+    includes(workItemAssignmentsBackend, 'MAX_BULK_ASSIGNMENTS = 80', 'Bulk phân công phải chừa ngân sách transaction Firestore');
+    includes(workItemLinksBackend, 'syncLinkedWorkItems', 'Backend phải có bước đồng bộ đầu việc liên kết');
+    includes(workItemCatalogBackend, 'amendment', 'Catalog phải nhận diện đầu việc liên kết trong lần điều chỉnh');
+    includes(tracker, "saveButton.textContent = 'Đang lưu…'", 'UI phải hiển thị rõ trạng thái đang lưu phân công');
+    includes(tracker, "pickerElement?.setAttribute?.('aria-busy', 'true')", 'Dialog phân công phải công bố trạng thái đang lưu cho trợ năng');
     const deletedProjectsBackend = sources['functions/src/deleted-projects.js'];
     const maintenanceBackend = sources['api/_project-file-maintenance.js'];
     const appIntelligence = sources['assets/js/app-intelligence.js'];
@@ -946,7 +957,7 @@ function testContracts() {
     includes(tracker, 'if (opened === false)', 'Nút thêm mới phải báo rõ khi Danh bạ không thể mở');
 
     for (const method of [
-        'subscribeAllProjectWorkItems', 'assignWorkItem', 'uploadWorkItemFile',
+        'subscribeAllProjectWorkItems', 'assignWorkItem', 'assignWorkItems', 'uploadWorkItemFile',
         'discardWorkItemDraftFiles', 'startWorkItem', 'checkInWorkItem', 'reopenWorkItem',
         'saveWorkItemDocument', 'loadWorkItemHistory', 'listAssignableMembers',
         'subscribeOrganizations', 'saveOrganization', 'archiveOrganization',
@@ -3138,6 +3149,55 @@ function testCheckInNoteTemplateSelectionBehavior() {
     assert.equal(result.value, 'Đã bổ sung hồ sơ, tài liệu còn thiếu.');
     assert.deepEqual(result.events, ['input', 'change'], 'Chọn câu mẫu phải kích hoạt luồng theo dõi thay đổi của form');
     assert.equal(result.focusCount, 1, 'Sau khi chọn mẫu phải đưa focus về ô nội dung để người dùng sửa tiếp');
+}
+
+async function testBatchAssignmentUsesBulkRpc() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const payloads = [];
+        const toasts = [];
+        let closeCount = 0;
+        const picker = {
+            querySelectorAll(selector) {
+                if (selector === 'input[name="workItemIndex"]:checked') {
+                    return [{ value: '0' }, { value: '1' }, { value: '2' }];
+                }
+                if (selector === 'input[name="assigneeUid"]:checked') {
+                    return [{ value: 'editor-1', dataset: { name: 'Nguyễn An' } }];
+                }
+                return [];
+            },
+            querySelector(selector) {
+                if (selector === '.pwi-assignee-save') return { disabled: false, isConnected: true };
+                if (selector === '.pwi-assignee-cancel') return { disabled: false, isConnected: true };
+                return null;
+            }
+        };
+        window.dLegalCloudStore.assignWorkItems = async payload => {
+            payloads.push(payload);
+            return {
+                ok: true,
+                items: payload.map((item, index) => ({
+                    workItemId: getProjectWorkItemId(item.projectId, item.stepId, item.itemKey),
+                    stateRevision: index + 1
+                }))
+            };
+        };
+        window.dLegalCloudStore.assignWorkItem = async () => {
+            throw new Error('Không được gọi RPC đơn lẻ khi bulk RPC sẵn sàng.');
+        };
+        globalThis.showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        globalThis.refreshProjectWorkflowView = () => {};
+        globalThis.closeProjectWorkItemAssigneeDialog = () => { closeCount += 1; };
+        const result = await assignBatchProjectWorkItems(projects[0].id, 2, picker);
+        return JSON.stringify({ result, payloads, toasts, closeCount });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+    assert.equal(result.result.ok, true, 'Batch phân công phải hoàn tất qua RPC bulk');
+    assert.equal(result.payloads.length, 1, 'Nhiều đầu việc phải chỉ gọi một RPC bulk');
+    assert.equal(result.payloads[0].length, 3, 'RPC bulk phải nhận đủ các đầu việc đã chọn');
+    assert.equal(result.closeCount, 1, 'Dialog đóng sau khi bulk lưu thành công');
+    assert.equal(result.toasts.at(-1).tone, 'success');
 }
 
 function testReopenReasonTemplateSelectionBehavior() {
@@ -6560,6 +6620,7 @@ async function run() {
     await testCustomWorkItemAssigneeOptionsRefreshAfterAsyncLoad();
     await testCustomWorkItemCreationAssignmentAndFailureBehavior();
     await testBatchAssignmentFailureBehavior();
+    await testBatchAssignmentUsesBulkRpc();
     await testAmendmentAssignmentUsesScopedItemKey();
     await testStandardCheckInUploadsSelectedFile();
     testActualCompletionDateDrivesDeadlineVariance();

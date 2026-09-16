@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
-const { assignWorkItem } = require("../src/work-item-assignments");
+const { assignWorkItem, assignWorkItems } = require("../src/work-item-assignments");
 const { projectAccessId } = require("../src/governance");
 
 class Ref {
@@ -223,6 +223,46 @@ test("giao nhiều người giữ nguyên trạng thái đầu việc và tăng 
   assert.match(db.docs.get(`dlegal_project_work_items/${workItemId}/events/evt_second`).note, /Nguyễn Lê Linh Giang/);
 });
 
+test("giao hàng loạt dùng một transaction và trả về revision của từng đầu việc", async () => {
+  const db = new Db(seed());
+  let transactionCount = 0;
+  const runTransaction = db.runTransaction.bind(db);
+  db.runTransaction = async worker => {
+    transactionCount += 1;
+    return runTransaction(worker);
+  };
+  const result = await assignWorkItems({
+    db,
+    actor,
+    inputs: [
+      input({ itemKey: "submission", title: "Tờ trình 1" }),
+      input({ itemKey: "drawings_1_500", title: "Bản vẽ 1/500" }),
+      input({ itemKey: "explanation_1_500", title: "Thuyết minh 1/500" }),
+    ],
+    now,
+    eventIdFactory: (() => {
+      let index = 0;
+      return () => `evt_batch_${++index}`;
+    })(),
+  });
+
+  assert.equal(transactionCount, 1);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.items.map(item => item.stateRevision), [1, 1, 1]);
+  assert.equal(result.items.length, 3);
+  assert.equal(db.docs.get("dlegal_project_work_items/D2608__s2__drawings_1_500")?.assigneeUid, "editor-1");
+  assert.equal(db.docs.get("dlegal_project_work_items/D2608__s2__explanation_1_500")?.assigneeUid, "editor-1");
+});
+
+test("bulk phân công chặn payload vượt ngân sách transaction Firestore", async () => {
+  await assert.rejects(
+    assignWorkItems({ db: new Db(seed()), actor, inputs: Array.from({ length: 81 }, (_, index) => input({
+      itemKey: `submission_${index}`,
+    })) }),
+    error => error.code === "invalid-argument" && /Danh sách đầu việc phân công không hợp lệ/.test(error.message),
+  );
+});
+
 test("không giao đầu việc cho tài khoản đã bị khóa", async () => {
   const data = seed();
   data["dlegal_workspace_members/editor-2"] = member("editor-2", "Nguyễn Lê Linh Giang", "editor", "suspended");
@@ -251,7 +291,7 @@ test("không cho phân công trực tiếp đầu việc kế thừa tự độn
     assignWorkItem({
       db: new Db(seed()),
       actor,
-      input: input({ stepId: 8, itemKey: "project_approval", title: "Quyết định phê duyệt dự án" }),
+      input: input({ stepId: 8, itemKey: "project_approval__amendment_1", title: "Quyết định phê duyệt dự án" }),
       now,
     }),
     error => error.code === "failed-precondition" && /liên kết tự động/.test(error.message),

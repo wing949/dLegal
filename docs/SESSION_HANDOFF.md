@@ -3,6 +3,11 @@
 - Cập nhật: 16/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Tối ưu lưu phân công hàng loạt và đồng bộ đầu việc liên kết (16/09/2026)** (`assets/js/tracker.js`, `assets/js/firebase-sync.js`, `api/auth-rpc.js`, `functions/src/work-item-assignments.js`, `functions/src/work-item-checkins.js`, `functions/src/work-item-links.js`, `functions/src/work-item-catalog.js`):
+  - Hộp thoại phân công dùng RPC `assignWorkItems` nhận tối đa 80 đầu việc mỗi transaction, xác thực thành viên một lần theo UID/vai trò và ghi toàn bộ đầu việc, event, projection Schema v2 trong một transaction; giới hạn này chừa ngân sách cho đồng bộ liên kết trong mức 500 write của Firestore. RPC đơn lẻ vẫn được giữ làm fallback tương thích.
+  - UI không còn gọi tuần tự từng đầu việc khi bulk RPC sẵn sàng, chỉ refresh một lần sau khi transaction commit; nút Lưu và hộp thoại công bố trạng thái `Đang lưu…`/`aria-busy` và chỉ báo thành công sau khi backend trả đủ revision.
+  - `syncLinkedWorkItems` xác định lại các đầu việc kế thừa từ Bước 1/Bước 6, đọc toàn bộ nguồn/đích trước khi ghi, cập nhật trạng thái, revision, source IDs, fingerprint và event `linked_sync` nguyên tử; được gọi trong cùng transaction khi phân công nguồn, bắt đầu, check-in hoặc mở lại.
+  - Đồng bộ hai chiều legacy/Schema v2 giữ dữ liệu nhất quán sau khi lưu; guard nhận diện cả item key của lần điều chỉnh (`__amendment_N`), không cho phân công/check-in trực tiếp đầu việc tự liên kết và không làm thay đổi luồng nghiệp vụ khác. Bump cache-buster `firebase-sync.js?v=20260916-02`, `tracker.js?v=20260916-03`.
 - **Chuẩn hóa định dạng ngày và tương thích dữ liệu lịch cũ (16/09/2026)** (`functions/src/projects.js`, `assets/js/tracker.js`, `assets/js/i18n.js`, `assets/js/schedule-manager.js`, `assets/js/library.js`, `assets/js/admin-governance.js`):
   - Mọi ngày hiển thị cho người dùng dùng dạng zero-padded `dd/MM/yyyy`; ngày kỹ thuật/API vẫn giữ ISO `yyyy-MM-dd`.
   - Dữ liệu lịch cũ dạng `dd/MM/yyyy` được đổi về ISO trước khi gọi API lưu lịch và khi tạo snapshot Baseline/Revision, nên không còn lỗi "Ngày bắt đầu kế hoạch phải theo định dạng YYYY-MM-DD" khi mở và lưu lại dự án cũ.

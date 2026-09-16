@@ -1607,6 +1607,38 @@
         });
     }
 
+    async function assignWorkItems(inputs = []) {
+        if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > 80) {
+            throw new Error('Danh sách đầu việc phân công không hợp lệ.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ phân công chưa sẵn sàng.');
+        }
+        const items = inputs.map(input => {
+            const projectId = storageProjectPathSegment(input.projectId);
+            const stepId = Number(input.stepId);
+            const itemKey = boundedText(input.itemKey, 120, { required: true });
+            const title = boundedText(input.title, 500, { required: true });
+            if (!Number.isInteger(stepId) || stepId < 1 || stepId > 1000) {
+                throw new Error('Mã thủ tục không hợp lệ.');
+            }
+            const selection = normalizeAssigneeSelection(input);
+            return {
+                projectId,
+                stepId,
+                itemKey,
+                title,
+                assigneeUids: selection.assigneeUids,
+                expectedStateRevision: Number.isInteger(input.expectedStateRevision)
+                    ? input.expectedStateRevision
+                    : 0,
+                legacyAssigneeLabel: boundedText(input.legacyAssigneeLabel, 120),
+                legacyComment: boundedText(input.legacyComment, 2000)
+            };
+        });
+        return window.DLegalAuthClient.call('assignWorkItems', { items });
+    }
+
     async function startWorkItem(input = {}) {
         await requireAccessPermission(
             ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
@@ -2964,6 +2996,7 @@
         subscribeProjectWorkItems,
         subscribeAllProjectWorkItems,
         assignWorkItem,
+        assignWorkItems,
         uploadWorkItemFile,
         discardWorkItemDraftFiles,
         uploadSharedResource,
