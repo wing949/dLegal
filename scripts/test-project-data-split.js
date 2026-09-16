@@ -80,6 +80,16 @@ function run() {
   assert.equal(split.schedule.projectId, "2503");
   assert.equal(split.workItems[0].projectId, "2503");
   assert.equal(split.workItems[0].id, "2503:1:a");
+  assert.equal(split.workItems[0].key, "a");
+  assert.equal(split.workItems[0].isAutoFromStep1, false);
+  const linkedRows = splitProjectAggregate({
+    id: "D2506",
+    workflowWorkItems: { 2: [{ key: "cdt_legal", text: "Hồ sơ pháp lý CĐT" }] },
+  }).workItems;
+  assert.equal(linkedRows[0].isAutoFromStep1, true,
+    "Work-item snapshot phải giữ nhận diện đầu việc liên kết từ catalog máy chủ.");
+  assert.equal(linkedRows[0].linkedSourceStepId, 1,
+    "Work-item snapshot phải lưu bước nguồn để client dựng projection nhất quán.");
   const merged = mergeProjectWorkItems(project, [{
     id: "2503__s1__a",
     projectId: "2503",

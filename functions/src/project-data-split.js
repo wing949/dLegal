@@ -6,6 +6,7 @@ const {
   normalizeProjectId,
   projectMarkerIdForProject,
 } = require("./deleted-projects");
+const { getWorkItemCatalogEntry } = require("./work-item-catalog");
 
 // Schema v2 is deliberately additive.  The legacy aggregate remains readable
 // until the dual-read/verification gate is completed.
@@ -331,11 +332,13 @@ function itemRows(project) {
       if (!raw || typeof raw !== "object") return;
       const key = String(raw.key || `item_${index + 1}`).trim();
       if (!key) return;
+      const catalogEntry = getWorkItemCatalogEntry(stepId, key);
       rows.push({
         id: `${projectId}:${stepId}:${key}`,
         projectId,
         projectLifecycleStatus: canonicalLifecycleStatus(project),
         stepId: Number(stepId) || stepId,
+        key,
         itemKey: key,
         title: String(raw.title || raw.text || "").trim(),
         text: String(raw.text || raw.title || "").trim(),
@@ -349,6 +352,9 @@ function itemRows(project) {
         startDate: starts[stepId] || null,
         deadline: deadlines[stepId] || null,
         assignee: assignees[stepId] || null,
+        isAutoFromStep1: raw.isAutoFromStep1 === true || catalogEntry?.isAutoFromStep1 === true,
+        isAutoFromStep6: raw.isAutoFromStep6 === true || catalogEntry?.isAutoFromStep6 === true,
+        linkedSourceStepId: Number(raw.linkedSourceStepId || (catalogEntry?.isAutoFromStep1 ? 1 : catalogEntry?.isAutoFromStep6 ? 6 : 0)) || 0,
       });
     });
   });

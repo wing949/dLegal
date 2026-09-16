@@ -29,6 +29,7 @@
     "test:firebase-sync": "node scripts/test-firebase-project-sync.js",
     "test:project-create-fast-path": "node scripts/test-project-create-fast-path.js",
     "test:project-data-split": "node scripts/test-project-data-split.js",
+    "test:project-workflow-hydration": "node scripts/test-project-workflow-hydration.js",
     "test:project-workflow-adjustments": "node scripts/test-project-workflow-adjustments.js",
     "migrate:project-data-split": "node scripts/migrate-project-data-split.js --dry-run",
     "verify:project-data-split": "node scripts/verify-project-data-split.js",

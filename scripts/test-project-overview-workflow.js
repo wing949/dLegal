@@ -21,6 +21,7 @@ const featureFiles = [
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
     'assets/js/project-work-item-checkin-ui.js',
+    'assets/js/project-workflow-hydration.js',
     'assets/js/tracker.js',
     'assets/js/project-create-fast-path.js',
     'assets/js/data/project-creation-modes.js',
@@ -103,7 +104,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-5])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-6])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
@@ -126,6 +127,12 @@ function testContracts() {
     const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
+    const hydration = sources['assets/js/project-workflow-hydration.js'];
+    includes(hydration, 'DLegalProjectWorkflowHydration', 'Hydration split project phải dùng façade riêng để không render dữ liệu index cũ.');
+    includes(tracker, 'renderProjectDetailsHydrationPending', 'Tracker phải hiển thị trạng thái đồng bộ trước khi dựng roadmap.');
+    includes(tracker, 'shouldWaitForProjectDetails', 'Tracker phải chờ chi tiết dự án trước khi hiển thị trạng thái deadline.');
+    includes(tracker, 'workItemsReady', 'Roadmap phải được dựng ngay khi snapshot đầu việc realtime đã sẵn sàng.');
+    includes(workflowCss, '.project-detail-hydration-state', 'Trạng thái chờ đồng bộ chi tiết phải có giao diện riêng.');
     for (const retiredSource of [
         'isManagerView',
         'toggleViewMode',
