@@ -104,7 +104,7 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-7])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-8])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
@@ -3325,6 +3325,8 @@ function testLinkedWorkItemPresentationContract() {
         return JSON.stringify({ assigneeHtml, actionHtml });
     })()`, context));
     assert.match(result.assigneeHtml, /pwi-assignee--linked/, 'Đầu việc liên kết phải có nhận diện UI riêng');
+    assert.match(result.assigneeHtml, /pwi-assignee--avatar-only/, 'Ô người phụ trách của đầu việc liên kết phải dùng cùng kiểu avatar-only với đầu việc thường');
+    assert.equal(result.assigneeHtml.includes('pwi-assignee-linked-label'), false, 'Đầu việc liên kết không được render nhãn dạng pill trong ô người phụ trách');
     assert.match(result.assigneeHtml, /Nguyễn An/, 'Đầu việc liên kết phải hiển thị người phụ trách được kế thừa');
     assert.match(result.assigneeHtml, /Nguyễn Thế Phúc/, 'Đầu việc liên kết phải hiển thị đủ người phụ trách được kế thừa');
     assert.equal(result.actionHtml, '', 'Đầu việc liên kết không được hiện form Checklist hoặc Check-in riêng');
