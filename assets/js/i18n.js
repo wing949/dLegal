@@ -761,8 +761,9 @@
         const formatOptions = Object.keys(options || {}).length
             ? options
             : { day: '2-digit', month: '2-digit', year: 'numeric' };
-        const hasCalendarDate = ['day', 'month', 'year'].some(key => Object.prototype.hasOwnProperty.call(formatOptions, key));
-        return new Intl.DateTimeFormat(hasCalendarDate ? 'vi-VN' : locale, formatOptions).format(date);
+        const hasNumericCalendarDate = ['day', 'year'].some(key => Object.prototype.hasOwnProperty.call(formatOptions, key))
+            || ['numeric', '2-digit'].includes(formatOptions.month);
+        return new Intl.DateTimeFormat(hasNumericCalendarDate ? 'vi-VN' : locale, formatOptions).format(date);
     }
 
     function formatNumber(value, options = {}) {
