@@ -1046,6 +1046,20 @@
         return normalized;
     }
 
+    function normalizeDateOnly(value, label = 'Ngày hoàn thành thực tế') {
+        const normalized = boundedText(value, 10);
+        if (!normalized) return '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+            throw new Error(`${label} không hợp lệ.`);
+        }
+        const [year, month, day] = normalized.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+            throw new Error(`${label} không hợp lệ.`);
+        }
+        return normalized;
+    }
+
     function normalizeAssigneeSelection(input = {}) {
         const rawUids = Array.isArray(input.assigneeUids)
             ? input.assigneeUids
@@ -2053,6 +2067,7 @@
         const note = mode === 'quick_no_change'
             ? QUICK_CHECK_IN_NOTE
             : boundedText(input.note, 2000, { required: true });
+        const actualCompletionDate = normalizeDateOnly(input.actualCompletionDate);
         if (!Number.isInteger(input.expectedStateRevision) || input.expectedStateRevision < 1) {
             throw new Error('Revision trạng thái đầu việc không hợp lệ.');
         }
@@ -2063,6 +2078,7 @@
             note,
             files,
             sharePointUrls,
+            actualCompletionDate,
             expectedStateRevision: input.expectedStateRevision
         });
     }

@@ -22,7 +22,7 @@ const MAX_CHECK_IN_FILES = 10;
 const MAX_CHECK_IN_TOTAL_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_CHECK_IN_SHAREPOINT_URLS = 10;
 const INPUT_FIELDS = new Set([
-  "workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "expectedStateRevision",
+  "workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "actualCompletionDate", "expectedStateRevision",
 ]);
 const FILE_FIELDS = new Set([
   "id", "name", "storagePath", "contentType", "size", "uploadedAt", "uploaderUid",
@@ -33,6 +33,20 @@ function text(value, maximum, { required = false } = {}) {
   const normalized = String(value ?? "").trim().replace(/\s+/g, " ").normalize("NFC");
   if ((required && !normalized) || normalized.length > maximum || /[\u0000-\u001F\u007F]/.test(normalized)) {
     fail("invalid-argument", "Thông tin check-in không hợp lệ.");
+  }
+  return normalized;
+}
+
+function dateOnly(value, label = "Ngày hoàn thành thực tế") {
+  const normalized = text(value, 10);
+  if (!normalized) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+    fail("invalid-argument", `${label} không hợp lệ.`);
+  }
+  const [year, month, day] = normalized.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    fail("invalid-argument", `${label} không hợp lệ.`);
   }
   return normalized;
 }
@@ -131,6 +145,7 @@ function normalizeCheckInInput(input, revisionIdFactory) {
       : text(input.note, 2000, { required: true }),
     files,
     sharePointUrls,
+    actualCompletionDate: dateOnly(input.actualCompletionDate),
     expectedStateRevision: input.expectedStateRevision,
   };
 }
@@ -302,6 +317,7 @@ async function checkInWorkItem({
         note: normalized.note,
         files: verifiedFiles,
         sharePointUrls: normalized.sharePointUrls,
+        actualCompletionDate: normalized.actualCompletionDate,
         createdAt: now,
         createdBy: currentActor.uid,
       };
@@ -311,6 +327,7 @@ async function checkInWorkItem({
         latestRevision: revisionNo,
         latestRevisionId: normalized.revisionId,
         stateRevision: nextStateRevision,
+        actualCompletionDate: normalized.actualCompletionDate,
         completedAt: status === "completed" ? now : null,
         completedBy: status === "completed" ? currentActor.uid : "",
         updatedAt: now,
@@ -350,6 +367,7 @@ async function checkInWorkItem({
         ok: true,
         workItemId: current.id,
         revision: { ...savedRevision, createdAt: serializeTimestamp(now) },
+        actualCompletionDate: normalized.actualCompletionDate,
         status,
         stateRevision: nextStateRevision,
       };
@@ -424,6 +442,7 @@ async function mutateWorkItemLifecycle({ db, actor, input, now = new Date(), eve
         : `Bắt đầu thực hiện R${activeRevisionNo}.`;
     const update = reopen ? {
       status: "revision_required", stateRevision: nextStateRevision,
+      actualCompletionDate: "",
       completedAt: null, completedBy: "", reopenedAt: now, reopenedBy: currentActor.uid,
       reopenReason: normalized.reason, updatedAt: now, updatedBy: currentActor.uid, lastEventId: eventId,
     } : {

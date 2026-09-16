@@ -484,7 +484,7 @@ function createWorkItemTransitionStore(initialWorkItem) {
                     if (!['awaiting_result', 'completed'].includes(current.status)) throw new Error('Không thể mở lại đầu việc.');
                     const stateRevision = Number(current.stateRevision || 0) + 1;
                     docs.set(documentPath, {
-                        ...current, status: 'revision_required', stateRevision, completedAt: null, completedBy: '',
+                        ...current, status: 'revision_required', stateRevision, actualCompletionDate: '', completedAt: null, completedBy: '',
                         reopenReason: data.reason, updatedAt: 'SERVER_TIME', updatedBy: user.uid
                     });
                     docs.set(`${documentPath}/events/evt_reopen_rpc`, { type: 'reopen', toStatus: 'revision_required' });
@@ -517,6 +517,7 @@ function createWorkItemTransitionStore(initialWorkItem) {
                         ? 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.'
                         : data.note,
                     files: clone(data.files || []),
+                    actualCompletionDate: data.actualCompletionDate || '',
                     createdAt: 'SERVER_TIME',
                     createdBy: user.uid
                 };
@@ -527,6 +528,7 @@ function createWorkItemTransitionStore(initialWorkItem) {
                     latestRevision: revisionNo,
                     latestRevisionId: data.revisionId,
                     stateRevision,
+                    actualCompletionDate: data.actualCompletionDate || '',
                     completedAt: status === 'completed' ? 'SERVER_TIME' : null,
                     completedBy: status === 'completed' ? user.uid : '',
                     updatedAt: 'SERVER_TIME',
@@ -544,6 +546,7 @@ function createWorkItemTransitionStore(initialWorkItem) {
                     ok: true,
                     workItemId: current.id,
                     revision: { ...revision, createdAt: '2026-07-22T00:00:00.000Z' },
+                    actualCompletionDate: data.actualCompletionDate || '',
                     status,
                     stateRevision
                 };
@@ -1037,10 +1040,17 @@ async function run() {
     const regularQuickResult = await regularQuickStore.store.checkInWorkItem({
         workItemId: 'work-quick-regular',
         expectedStateRevision: 1,
-        mode: 'quick_no_change'
+        mode: 'quick_no_change',
+        actualCompletionDate: '2026-06-15'
     });
     assert.equal(regularQuickResult.status, 'completed');
     assert.equal(regularQuickStore.getDocument().status, 'completed', 'Đầu việc có dòng kết quả riêng hoàn thành ngay sau check-in');
+    const regularQuickRpc = regularQuickStore.getRpcCalls().find(call => call.action === 'checkInWorkItem');
+    assert.equal(
+        regularQuickRpc?.data?.actualCompletionDate,
+        '2026-06-15',
+        'Cloud adapter phải truyền ngày hoàn thành thực tế tới Auth RPC'
+    );
 
     const excessiveRevisionFilesStore = createWorkItemTransitionStore({
         ...initialWorkItem,

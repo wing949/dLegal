@@ -8877,7 +8877,7 @@ function shiftProjectWorkItemWorkingDate(project, value, workingDayDelta) {
 
 function getProjectWorkItemActualFinish(record, item) {
     if (!isProjectWorkItemCompletionConfirmed(record, item)) return '';
-    const value = record.latestResultAt || record.completedAt || (record.isLegacyFallback ? record.updatedAt : '') || '';
+    const value = record.actualCompletionDate || record.latestResultAt || record.completedAt || (record.isLegacyFallback ? record.updatedAt : '') || '';
     const date = projectWorkflowTimestampToDate(value);
     return date ? formatDateInputValue(date) : value;
 }
@@ -15171,6 +15171,7 @@ async function confirmProjectWorkItemQuickCheckIn(button) {
             status: nextStatus,
             latestRevision: revisionNo,
             latestRevisionId: result?.revision?.id || '',
+            actualCompletionDate: result?.actualCompletionDate || '',
             stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : record.stateRevision
         });
         projectWorkflowState.drawer.notice = {
@@ -15348,6 +15349,7 @@ async function submitProjectWorkItemCheckIn(event) {
             status: nextStatus,
             latestRevision: revisionNo,
             latestRevisionId: result?.revision?.id || uploadResult.recordId || '',
+            actualCompletionDate: result?.actualCompletionDate || actualCompletionDate,
             stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : record.stateRevision
         });
         projectWorkflowState.drawer.notice = {
@@ -15413,6 +15415,7 @@ async function submitProjectWorkItemReopen(event) {
         updateCachedProjectWorkItem(target, {
             status: PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED,
             reopenReason: reason,
+            actualCompletionDate: '',
             stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : record.stateRevision
         });
         projectWorkflowState.drawer.notice = { type: 'success', text: 'Đã mở lại đầu việc để cập nhật revision mới.' };

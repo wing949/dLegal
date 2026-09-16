@@ -495,6 +495,7 @@ async function saveWorkItemDocument({
     });
     if (reopenForRevision) Object.assign(update, {
       status: nextStatus,
+      actualCompletionDate: "",
       completedAt: null,
       completedBy: "",
       reopenedAt: now,
