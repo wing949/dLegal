@@ -2172,18 +2172,35 @@
             const workItems = snapshotRows(await projectWorkItemsQuery(normalizedProjectId).get());
             const sourceSignature = workItems.map(item => [
                 String(item?.id || ''),
-                String(item?.revision || item?.updatedAt || item?.status || ''),
+                String(item?.stateRevision || item?.revision || item?.updatedAt || item?.status || ''),
+                String(item?.latestRevisionId || ''),
+                String(item?.latestResultDocumentId || ''),
             ]).sort((left, right) => left[0].localeCompare(right[0])).map(item => item.join(':')).join('|');
             const cached = projectResultCache.get(normalizedProjectId);
             if (cached?.sourceSignature === sourceSignature) return cloneProjects(cached.documents);
             const documentSets = await Promise.all(workItems.map(async workItem => {
                 const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
-                const snapshot = await projectWorkItemReference(normalizedProjectId, workItemId).collection('documents').get();
-                return snapshotRows(snapshot).filter(documentItem => (
+                const workItemRef = projectWorkItemReference(normalizedProjectId, workItemId);
+                const documentSnapshot = await workItemRef.collection('documents').get();
+                const finalDocuments = snapshotRows(documentSnapshot).filter(documentItem => (
                     documentItem?.projectId === normalizedProjectId &&
                     documentItem?.workItemId === workItemId &&
                     documentItem?.purpose === 'final_result'
                 ));
+                if (finalDocuments.length || String(workItem?.status || '') !== 'completed') return finalDocuments;
+
+                const revisionSnapshot = await workItemRef.collection('revisions').get();
+                const revisions = snapshotRows(revisionSnapshot).filter(revisionItem => (
+                    revisionItem?.projectId === normalizedProjectId &&
+                    revisionItem?.workItemId === workItemId
+                ));
+                const revision = window.DLegalProjectResultLinking?.pickLatestArtifactRevision?.(revisions);
+                const fallback = window.DLegalProjectResultLinking?.buildCheckInResultDocument?.({
+                    projectId: normalizedProjectId,
+                    workItem,
+                    revision
+                });
+                return fallback ? [fallback] : [];
             }));
             const documents = documentSets.flat();
             projectResultCache.set(normalizedProjectId, { sourceSignature, documents: cloneProjects(documents) });

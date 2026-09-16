@@ -4,6 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const syncSource = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'firebase-sync.js'), 'utf8');
+const resultLinkingSource = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'project-result-linking.js'), 'utf8');
 
 function markerId(projectId) {
     return `active_${Buffer.from(String(projectId).normalize('NFC'), 'utf8').toString('base64url')}`;
@@ -40,6 +41,7 @@ function createStore({
     projectSchedule = null,
     resultWorkItems = [],
     resultDocuments = [],
+    resultRevisions = [],
     activityEvents = [],
     storageUrlHandler = null,
     projectDataSplit = ''
@@ -166,6 +168,12 @@ function createStore({
                             return toSnapshot(resultDocuments.filter(documentItem => (
                                 collectionName === 'dlegal_project_work_items' &&
                                 documentItem.workItemId === uid
+                            )));
+                        }
+                        if (childCollectionName === 'revisions') {
+                            return toSnapshot(resultRevisions.filter(revision => (
+                                collectionName === 'dlegal_project_work_items' &&
+                                revision.workItemId === uid
                             )));
                         }
                         if (childCollectionName === 'events') {
@@ -311,6 +319,7 @@ function createStore({
         setTimeout: window.setTimeout,
         clearTimeout
     });
+    vm.runInContext(resultLinkingSource, context, { filename: 'project-result-linking.js' });
     vm.runInContext(syncSource, context, { filename: 'firebase-sync.js' });
     return {
         store: window.dLegalCloudStore,
@@ -884,6 +893,36 @@ async function run() {
         workItemId: 'project-1__s2__submission',
         childCollectionName: 'documents'
     }], 'Kết quả dự án phải dùng cache khi source signature không đổi');
+
+    const checkInResultReader = createStore({
+        user: resultsReaderUser,
+        member: workspaceMember(resultsReaderUser, 'viewer'),
+        resultWorkItems: [{
+            id: 'project-1__s1__irc',
+            projectId: 'project-1',
+            projectMarkerId: markerId('project-1'),
+            status: 'completed',
+            latestRevisionId: 'rev-2',
+            stateRevision: 2,
+            title: 'IRC'
+        }],
+        resultRevisions: [{
+            id: 'rev-2',
+            workItemId: 'project-1__s1__irc',
+            projectId: 'project-1',
+            revisionNo: 2,
+            note: 'Đã cập nhật hồ sơ IRC',
+            sharePointUrls: ['https://dacvn.sharepoint.com/sites/DLegal/irc.pdf'],
+            files: [],
+            createdAt: '2026-09-16T02:00:00.000Z'
+        }]
+    });
+    const checkInResults = await checkInResultReader.store.loadProjectResultDocuments('project-1');
+    assert.equal(checkInResults.length, 1, 'Đầu việc đã hoàn thành phải được tổng hợp từ revision Check-in khi chưa có hồ sơ final_result');
+    assert.equal(checkInResults[0].sourceType, 'checkin_revision');
+    assert.equal(checkInResults[0].sourceRecordType, 'revision');
+    assert.equal(checkInResults[0].sourceRecordId, 'rev-2');
+    assert.deepEqual(checkInResults[0].sharePointUrls, ['https://dacvn.sharepoint.com/sites/DLegal/irc.pdf']);
 
     const activityReader = createStore({
         user: makeUser({ email: 'owner@dacvn.com.vn' }),

@@ -3,6 +3,10 @@
 - Cập nhật: 16/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Liên kết Kết quả thủ tục từ revision Check-in (16/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/firebase-sync.js`, `assets/js/tracker.js`, `assets/js/i18n-project-workflow-catalog.js`, `scripts/test-firebase-project-sync.js`, `app.html`):
+  - Tab **Kết quả thủ tục** vẫn ưu tiên hồ sơ `final_result`; nếu đầu việc đã `completed` nhưng chưa có hồ sơ Kết quả riêng, hệ thống lấy revision Check-in gần nhất có tệp hoặc Link SharePoint để hiển thị liên kết kết quả.
+  - Projection này chỉ đọc và không tạo bản ghi giả trong Firestore; tệp tải bằng đúng `recordType: revision`, Link SharePoint mở trực tiếp, và nút **Mở đầu việc** đưa tới đúng revision Check-in trong drawer.
+  - Cache-buster: `project-result-linking.js?v=20260916-01`, `firebase-sync.js?v=20260916-03`, `tracker.js?v=20260916-09`, `i18n-project-workflow-catalog.js?v=20260916-03`.
 - **Đồng nhất style ô người phụ trách của đầu việc liên kết (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `scripts/test-project-overview-workflow.js`, `app.html`):
   - Đầu việc liên kết vẫn giữ nhận diện bằng class/tooltip và nhãn liên kết ở các cột liên quan, nhưng ô người phụ trách dùng chung chế độ `avatar-only` với đầu việc thường.
   - Bỏ nhãn tên dạng pill trong ô người phụ trách để không còn nền/viền và cách căn khác biệt; tên người kế thừa vẫn có trong tooltip để tra cứu.

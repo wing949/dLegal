@@ -18,6 +18,7 @@ const featureFiles = [
     'assets/js/app-intelligence.js',
     'assets/js/chatbot.js',
     'assets/js/firebase-sync.js',
+    'assets/js/project-result-linking.js',
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
     'assets/js/project-work-item-checkin-ui.js',
@@ -104,8 +105,9 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-8])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-02/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung RPC phân công hàng loạt.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-03/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung liên kết kết quả từ revision Check-in.');
+    assert.match(app, /project-result-linking\.js\?v=20260916-01[\s\S]*firebase-sync\.js\?v=20260916-03/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -4314,9 +4316,43 @@ function testProjectResultPortfolioBehavior() {
                 files: []
             }]
         });
+        const checkInHtml = renderProjectResultPortfolio(project, {
+            status: 'ready',
+            documents: [{
+                id: 'checkin-result-base-rev-2',
+                projectId: String(project.id),
+                workItemId: baseRecord.id,
+                purpose: 'final_result',
+                sourceType: 'checkin_revision',
+                sourceRecordType: 'revision',
+                sourceRecordId: 'rev-2',
+                sourceRevisionId: 'rev-2',
+                relatedRevisionId: 'rev-2',
+                number: 'R2',
+                subject: 'Đã cập nhật hồ sơ IRC',
+                sharePointUrls: [],
+                files: [{ id: 'irc-pdf', name: 'irc.pdf', size: 1024 }]
+            }]
+        });
+        const checkInCell = renderProjectResultCell({
+            isCurrent: false,
+            document: {
+                id: 'checkin-result-base-rev-2',
+                projectId: String(project.id),
+                workItemId: baseRecord.id,
+                sourceType: 'checkin_revision',
+                sourceRecordType: 'revision',
+                sourceRecordId: 'rev-2',
+                number: 'R2',
+                subject: 'Đã cập nhật hồ sơ IRC',
+                files: [{ id: 'irc-pdf', name: 'irc.pdf', size: 1024 }]
+            }
+        }, { record: baseRecord });
         return JSON.stringify({
             html,
             acceptanceHtml,
+            checkInHtml,
+            checkInCell,
             openedSource,
             missingSource,
             opened,
@@ -4364,6 +4400,9 @@ function testProjectResultPortfolioBehavior() {
     assert.equal(rendered.activeIteration, 'amendment_1', 'Mở nguồn phải chuyển đúng đợt điều chỉnh');
     assert.equal(rendered.missingSource, false, 'Đầu việc đã xóa không được điều hướng tới chỉ số sai');
     includes(rendered.warning, 'không còn trong quy trình', 'Đầu việc đã xóa phải báo rõ lý do không mở được');
+    includes(rendered.checkInCell, 'Kết quả từ Check-in', 'Kết quả thủ tục phải hiển thị kết quả lấy từ revision Check-in.');
+    includes(rendered.checkInCell, 'data-record-type="revision"', 'Tệp lấy từ revision Check-in phải giữ đúng loại bản ghi để tải an toàn.');
+    includes(rendered.checkInCell, 'data-record-id="rev-2"', 'Tệp lấy từ revision Check-in phải giữ đúng mã revision.');
 
     const dialogOpened = JSON.parse(vm.runInContext(`(() => {
         const project = projects[0];
