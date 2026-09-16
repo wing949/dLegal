@@ -49,6 +49,7 @@
             sourceRecordId: String(revision.id),
             sourceRevisionId: String(revision.id),
             relatedRevisionId: String(revision.id),
+            workItemTitle: String(workItem.title || workItem.name || '').trim(),
             revisionNo,
             number: revisionLabel,
             subject: String(revision.note || workItem.title || 'Kết quả check-in').trim(),

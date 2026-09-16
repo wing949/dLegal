@@ -2225,18 +2225,34 @@ function getProjectResultPortfolioGroups(project, documents) {
         iterationOrder(left.iterationId) - iterationOrder(right.iterationId) ||
         left.iterationLabel.localeCompare(right.iterationLabel, 'vi')
     ));
+    const compareResultEntries = (left, right) => {
+        if (left.isCurrent !== right.isCurrent) return left.isCurrent ? -1 : 1;
+        const rightTime = normalizeProjectWorkflowTimestamp(right.document?.createdAt)?.getTime() || 0;
+        const leftTime = normalizeProjectWorkflowTimestamp(left.document?.createdAt)?.getTime() || 0;
+        return rightTime - leftTime || String(left.document?.subject || '').localeCompare(String(right.document?.subject || ''), 'vi');
+    };
     groups.forEach(group => {
-        group.entries.sort((left, right) => {
-            if (left.isCurrent !== right.isCurrent) return left.isCurrent ? -1 : 1;
-            const rightTime = normalizeProjectWorkflowTimestamp(right.document?.createdAt)?.getTime() || 0;
-            const leftTime = normalizeProjectWorkflowTimestamp(left.document?.createdAt)?.getTime() || 0;
-            return rightTime - leftTime || String(left.document?.subject || '').localeCompare(String(right.document?.subject || ''), 'vi');
+        const latestEntryByWorkItem = new Map();
+        group.entries.forEach(entry => {
+            const workItemKey = String(entry?.source?.record?.id || entry?.document?.workItemId || entry?.document?.id || '');
+            if (!workItemKey) return;
+            const previous = latestEntryByWorkItem.get(workItemKey);
+            if (!previous) {
+                latestEntryByWorkItem.set(workItemKey, entry);
+                return;
+            }
+            if (compareResultEntries(entry, previous) < 0) latestEntryByWorkItem.set(workItemKey, entry);
         });
-        // Một thủ tục chỉ có một kết quả chốt trên bảng tổng hợp. Chi tiết các
-        // revision vẫn được bảo toàn và xem trong drawer của đầu việc nguồn.
+        group.entries = [...latestEntryByWorkItem.values()];
+        group.entries.sort(compareResultEntries);
         group.result = group.entries[0] || null;
     });
     return groups;
+}
+
+function getProjectResultGroupEntries(group) {
+    const entries = Array.isArray(group?.entries) ? group.entries.filter(Boolean) : [];
+    return entries.length ? entries : (group?.result ? [group.result] : []);
 }
 
 const PROJECT_ACCEPTANCE_RESULT_ITEMS = Object.freeze([
@@ -2446,7 +2462,7 @@ function renderProjectAcceptanceResultFiles(files, projectId, itemId) {
     return `<div class="pwi-file-list">${files.map(file => `<button type="button" class="pwi-file-download" data-project-id="${escapeHtml(projectId)}" data-acceptance-item-id="${escapeHtml(itemId)}" data-file-id="${escapeHtml(file.id)}" onclick="downloadProjectAcceptanceResultFile(this)"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span>${escapeHtml(file.name || projectWorkflowText('projectWorkflow.result.attachment', 'Tệp đính kèm'))}</span></button>`).join('')}</div>`;
 }
 
-function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, iterationId = '', isArchivedIteration = false, iterationLabel = '') {
+function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, iterationId = '', isArchivedIteration = false, iterationLabel = '', resultLabel = '') {
     const label = (() => {
         let baseLabel = '';
         if (iterationId) {
@@ -2458,6 +2474,8 @@ function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, 
         if (isArchivedIteration) {
             baseLabel += ` · ${projectWorkflowText('projectWorkflow.result.archivedIteration', 'Đã xóa khỏi quy trình')}`;
         }
+        const workItemLabel = String(resultLabel || doc.workItemTitle || doc.workItemName || '').trim();
+        if (workItemLabel) baseLabel += ` · ${workItemLabel}`;
         return baseLabel;
     })();
     const sharePointUrls = Array.isArray(doc.sharePointUrls) && doc.sharePointUrls.length
@@ -2497,7 +2515,8 @@ function renderTrackerCompletedEmbedDetail() {
 
 function renderProjectResultPortfolioRow(row, index) {
     const group = row.group || { entries: [] };
-    const entry = group.result || null;
+    const entries = getProjectResultGroupEntries(group);
+    const entry = entries[0] || null;
     const source = row.source;
     const procedure = row.type === 'acceptance'
         ? `<strong>${escapeHtml(projectWorkflowText(`projectWorkflow.result.${row.item.id}`, row.item.title))}</strong>`
@@ -2511,7 +2530,10 @@ function renderProjectResultPortfolioRow(row, index) {
     const action = directAction || sourceAction
         ? `<div class="project-result-row-actions">${directAction}${sourceAction}</div>`
         : '—';
-    return `<tr class="${entry ? '' : 'is-empty'}"><td>${index + 1}</td><th scope="row">${procedure}</th><td>${renderProjectResultCell(entry, source)}</td><td>${action}</td></tr>`;
+    const resultCell = entries.length
+        ? entries.map(resultEntry => renderProjectResultCell(resultEntry, resultEntry.source || source)).join('')
+        : renderProjectResultCell(null, source);
+    return `<tr class="${entry ? '' : 'is-empty'}"><td>${index + 1}</td><th scope="row">${procedure}</th><td>${resultCell}</td><td>${action}</td></tr>`;
 }
 
 function renderProjectResultPortfolio(project, state = {}) {
@@ -2529,22 +2551,27 @@ function renderProjectResultPortfolio(project, state = {}) {
         let sourceAction = '';
         if (col.type === 'procedure') {
             const stepRows = rows.filter(r => r.type === 'procedure' && Number(r.group?.stepId) === col.stepId);
-            const entriesWithResult = stepRows.filter(r => Boolean(r.group?.result));
+            const entriesWithResult = stepRows.flatMap(row => getProjectResultGroupEntries(row.group).map(entry => ({
+                row,
+                entry,
+                source: entry?.source || row.source
+            })));
             if (entriesWithResult.length > 0) {
                 hasResult = true;
                 resultCount += entriesWithResult.length;
-                resultHtml = entriesWithResult.map(r => {
-                    const doc = r.group.result?.document || {};
-                    const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project?.id, r.source, r.group?.iterationId, Boolean(r.group?.isArchivedIteration), r.group?.iterationLabel);
+                resultHtml = entriesWithResult.map(({ row, entry, source }) => {
+                    const doc = entry.document || {};
+                    const resultLabel = doc.workItemTitle || doc.workItemName || source?.record?.title || '';
+                    const firstLink = renderTrackerCompletedEmbedLink(doc, row.resultItemId, project?.id, source, row.group?.iterationId, Boolean(row.group?.isArchivedIteration), row.group?.iterationLabel, resultLabel);
                     return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
                 }).join('');
-                const lastItemId = entriesWithResult[entriesWithResult.length - 1].resultItemId;
+                const lastItemId = entriesWithResult[entriesWithResult.length - 1].row.resultItemId;
                 directAction = canManageProjectResults(project?.id)
                     ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project?.id)}, ${getInlineJavaScriptLiteral(lastItemId)})"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.updateAcceptance', 'Cập nhật kết quả'))}</button>`
                     : '';
-                const availableSourceEntry = entriesWithResult.find(r => r.source?.isAvailable);
+                const availableSourceEntry = entriesWithResult.find(candidate => candidate.source?.isAvailable);
                 if (availableSourceEntry) {
-                    sourceAction = `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(availableSourceEntry.source.record.projectId)}, ${getInlineJavaScriptLiteral(availableSourceEntry.source.record.id)}, ${getInlineJavaScriptLiteral(availableSourceEntry.group.result?.document?.id || '')}, ${getInlineJavaScriptLiteral(availableSourceEntry.group.result?.document?.sourceRevisionId || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
+                    sourceAction = `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(availableSourceEntry.source.record.projectId)}, ${getInlineJavaScriptLiteral(availableSourceEntry.source.record.id)}, ${getInlineJavaScriptLiteral(availableSourceEntry.entry?.document?.id || '')}, ${getInlineJavaScriptLiteral(availableSourceEntry.entry?.document?.sourceRevisionId || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
                 }
             } else {
                 const activeIter = getStepActiveIteration(project, col.stepId) || 'initial';
@@ -5852,12 +5879,17 @@ function renderTrackerCompletedResultCell(project, column) {
     }
 
     const procedureRows = rows.filter(r => r.type === 'procedure' && Number(r.group?.stepId) === column.stepId && !r.group?.isArchivedIteration);
-    const entriesWithResult = procedureRows.filter(r => Boolean(r.group?.result));
+    const entriesWithResult = procedureRows.flatMap(row => getProjectResultGroupEntries(row.group).map(entry => ({
+        row,
+        entry,
+        source: entry?.source || row.source
+    })));
 
     if (entriesWithResult.length > 0) {
-        const resultContent = entriesWithResult.map(r => {
-            const doc = r.group.result?.document || {};
-            const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project.id, null, r.group?.iterationId, Boolean(r.group?.isArchivedIteration), r.group?.iterationLabel);
+        const resultContent = entriesWithResult.map(({ row, entry, source }) => {
+            const doc = entry.document || {};
+            const resultLabel = doc.workItemTitle || doc.workItemName || source?.record?.title || '';
+            const firstLink = renderTrackerCompletedEmbedLink(doc, row.resultItemId, project.id, source, row.group?.iterationId, Boolean(row.group?.isArchivedIteration), row.group?.iterationLabel, resultLabel);
             return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
         }).join('');
         const activeItemId = getProjectProcedureResultItemId(

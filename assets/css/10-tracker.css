@@ -8761,7 +8761,7 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    gap: 0;
+    gap: var(--space-1);
     padding: 0;
 }
 
@@ -8785,6 +8785,11 @@
     cursor: default;
     box-sizing: border-box;
     text-align: center;
+}
+
+.tracker-completed-embed-label > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .tracker-completed-embed-label.is-link {
