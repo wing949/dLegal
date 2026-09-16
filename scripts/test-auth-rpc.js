@@ -2365,6 +2365,53 @@ test("assignWorkItem lưu phân công dự án mới qua Auth RPC thay vì ghi t
   assert.equal(JSON.stringify(audit[0][4]).includes(input.projectId), false);
 });
 
+test("assignWorkItems lưu phân công hàng loạt qua một Auth RPC", async () => {
+  const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
+    displayName: "Chủ workspace",
+  });
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": ownerRecord },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: ownerRecord.email, emailVerified: true },
+  });
+  const input = {
+    items: [{
+      projectId: "D2608",
+      stepId: 2,
+      itemKey: "submission",
+      title: "Tờ trình thẩm định quy hoạch",
+      assigneeUids: ["editor-1"],
+      expectedStateRevision: 0,
+    }],
+  };
+  let backendCall;
+  const audit = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "owner-1", email: ownerRecord.email }),
+    assignWorkItems: async call => {
+      backendCall = call;
+      return { ok: true, items: [{ workItemId: "D2608__s2__submission", stateRevision: 1 }] };
+    },
+    writeAudit: async (...args) => audit.push(args),
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "assignWorkItems", data: input },
+    tokenUid: "owner-1",
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(backendCall.actor.uid, "owner-1");
+  assert.deepEqual(backendCall.inputs, input.items);
+  assert.equal(backendCall.now instanceof Timestamp, true);
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0][2], "project_work_item.assignment_batch_save");
+  assert.equal(JSON.stringify(audit[0][4]).includes(input.items[0].projectId), false);
+});
+
 test("saveWorkItemSchedulePlan chỉ cho quản trị và giữ đúng contract canonical", async () => {
   const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
     displayName: "Chủ workspace",

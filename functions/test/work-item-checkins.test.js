@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { checkInWorkItem, startWorkItem, reopenWorkItem, QUICK_CHECK_IN_NOTE } = require("../src/work-item-checkins");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
+const { workItemIdFor } = require("../src/work-item-links");
 
 class Ref {
   constructor(db, path) {
@@ -256,6 +257,56 @@ test("backend check-in nhanh tạo revision bất biến và chờ kết quả",
   assert.deepEqual(result.revision.files, []);
   assert.equal(db.docs.get(workItemPath).completedAt, null);
   assert.equal(db.docs.get(`${workItemPath}/events/evt_quick`).toStatus, "awaiting_result");
+});
+
+test("check-in đầu việc nguồn đồng bộ trạng thái đầu việc liên kết trước khi transaction hoàn tất", async () => {
+  const sourceIrcId = workItemIdFor("project-1", 1, "irc");
+  const sourceErcId = workItemIdFor("project-1", 1, "erc");
+  const sourceLandId = workItemIdFor("project-1", 1, "land_contract");
+  const linkedId = workItemIdFor("project-1", 2, "cdt_legal");
+  const source = (id, itemKey, status) => ({
+    ...workItem({ id, stepId: 1, itemKey, status, stateRevision: status === "in_progress" ? 1 : 2 }),
+    assigneeUid: actor.uid,
+    assigneeName: actor.displayName,
+    assignees: { [actor.uid]: actor.displayName },
+  });
+  const data = seed();
+  delete data[workItemPath];
+  data[`dlegal_project_work_items/${sourceIrcId}`] = source(sourceIrcId, "irc", "in_progress");
+  data[`dlegal_project_work_items/${sourceErcId}`] = source(sourceErcId, "erc", "completed");
+  data[`dlegal_project_work_items/${sourceLandId}`] = source(sourceLandId, "land_contract", "completed");
+  data[`dlegal_project_work_items/${linkedId}`] = {
+    id: linkedId,
+    projectId: "project-1",
+    projectMarkerId: markerId,
+    stepId: 2,
+    itemKey: "cdt_legal",
+    title: "Hồ sơ pháp lý CĐT",
+    status: "not_started",
+    stateRevision: 1,
+    isAutoLinked: true,
+    sourceWorkItemIds: [],
+  };
+
+  const db = new Db(data);
+  const result = await checkInWorkItem({
+    db,
+    actor,
+    input: {
+      workItemId: sourceIrcId,
+      revisionId: "rev_source_irc",
+      mode: "quick_no_change",
+      note: "Bỏ qua",
+      files: [],
+      expectedStateRevision: 1,
+    },
+    now,
+    eventIdFactory: () => "evt_source_irc",
+  });
+
+  assert.equal(result.status, "completed");
+  assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}`).status, "completed");
+  assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}/events/evt_source_irc`).type, "linked_sync");
 });
 
 test("dual-write check-in ghi đầu việc, revision và event sang schema v2", async () => {
@@ -730,11 +781,11 @@ test("schema check-in chặn field thừa", async () => {
 });
 
 test("backend chặn check-in trực tiếp đầu việc kế thừa tự động", async () => {
-  const inheritedId = "project-1__s8__project_approval";
+  const inheritedId = "project-1__s8__project_approval__amendment_1";
   const inherited = workItem({
     id: inheritedId,
     stepId: 8,
-    itemKey: "project_approval",
+    itemKey: "project_approval__amendment_1",
     status: "in_progress",
   });
   const db = new Db({

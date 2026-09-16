@@ -14,6 +14,7 @@ const {
 const { hasProjectRolePermission } = require("./governance");
 const { mirrorWorkItemMutation } = require("./project-data-split");
 const { getWorkItemCatalogEntry } = require("./work-item-catalog");
+const { prepareLinkedWorkItemSync, syncLinkedWorkItems } = require("./work-item-links");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -303,6 +304,13 @@ async function checkInWorkItem({
         projectMarkerId: current.projectMarkerId,
         transaction,
       });
+      const linkedSyncPrepared = [1, 6].includes(Number(current.stepId))
+        ? await prepareLinkedWorkItemSync({
+          db,
+          transaction,
+          projectId: current.projectId,
+        })
+        : null;
 
       const revisionNo = Number(current.latestRevision || 0) + 1;
       const nextStateRevision = Number(current.stateRevision || 0) + 1;
@@ -363,6 +371,18 @@ async function checkInWorkItem({
         event,
         now,
       });
+      if (linkedSyncPrepared) {
+        await syncLinkedWorkItems({
+          db,
+          transaction,
+          projectId: current.projectId,
+          actorUid: currentActor.uid,
+          now,
+          eventIdFactory,
+          sourceOverrides: new Map([[current.id, { ...current, ...update }]]),
+          prepared: linkedSyncPrepared,
+        });
+      }
       return {
         ok: true,
         workItemId: current.id,
@@ -423,6 +443,13 @@ async function mutateWorkItemLifecycle({ db, actor, input, now = new Date(), eve
       fail("failed-precondition", "Marker hoạt động của đầu việc không khớp dự án.");
     }
     await assertProjectActive({ db, projectId: current.projectId, projectMarkerId: expectedMarkerId, transaction });
+    const linkedSyncPrepared = [1, 6].includes(Number(current.stepId))
+      ? await prepareLinkedWorkItemSync({
+        db,
+        transaction,
+        projectId: current.projectId,
+      })
+      : null;
     if (Number(current.stateRevision || 0) !== normalized.expectedStateRevision) {
       fail("failed-precondition", "Đầu việc đã thay đổi trên thiết bị khác.");
     }
@@ -459,6 +486,18 @@ async function mutateWorkItemLifecycle({ db, actor, input, now = new Date(), eve
     transaction.update(workItemRef, update);
     transaction.create(workItemRef.collection("events").doc(eventId), event);
     mirrorWorkItemMutation({ db, transaction, projectId: current.projectId, workItem: { ...current, ...update }, event, now });
+    if (linkedSyncPrepared) {
+      await syncLinkedWorkItems({
+        db,
+        transaction,
+        projectId: current.projectId,
+        actorUid: currentActor.uid,
+        now,
+        eventIdFactory,
+        sourceOverrides: new Map([[current.id, { ...current, ...update }]]),
+        prepared: linkedSyncPrepared,
+      });
+    }
     return { ok: true, workItemId: current.id, revisionNo: activeRevisionNo, stateRevision: nextStateRevision };
   });
 }

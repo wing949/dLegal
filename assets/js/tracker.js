@@ -12725,10 +12725,20 @@ async function assignBatchProjectWorkItems(projectId, stepId, pickerElement) {
         return;
     }
 
+    if (typeof window.dLegalCloudStore?.assignWorkItems === 'function') {
+        return assignBatchProjectWorkItemsBulk(projectId, stepId, pickerElement, selectedItemInputs);
+    }
+
     const saveButton = pickerElement?.querySelector?.('.pwi-assignee-save');
     const cancelButton = pickerElement?.querySelector?.('.pwi-assignee-cancel');
+    const saveLabel = saveButton?.textContent;
     if (saveButton) saveButton.disabled = true;
     if (cancelButton) cancelButton.disabled = true;
+    if (saveButton) {
+        saveButton.setAttribute?.('aria-busy', 'true');
+        saveButton.textContent = 'Đang lưu…';
+    }
+    pickerElement?.setAttribute?.('aria-busy', 'true');
 
     try {
         const failures = [];
@@ -12762,8 +12772,13 @@ async function assignBatchProjectWorkItems(projectId, stepId, pickerElement) {
         showProjectWorkflowToast(err?.message || 'Có lỗi xảy ra khi phân công đầu việc.', 'error');
         return { ok: false, error: err, message: err?.message || 'Có lỗi xảy ra khi phân công đầu việc.' };
     } finally {
-        if (saveButton) saveButton.disabled = false;
+        if (saveButton) {
+            saveButton.disabled = false;
+            saveButton.removeAttribute?.('aria-busy');
+            if (saveLabel !== undefined) saveButton.textContent = saveLabel;
+        }
         if (cancelButton) cancelButton.disabled = false;
+        pickerElement?.removeAttribute?.('aria-busy');
     }
 }
 
@@ -14363,6 +14378,140 @@ function applyProjectWorkItemCheckInNoteTemplate(button) {
     textarea.dispatchEvent?.(createFormEvent('input'));
     textarea.dispatchEvent?.(createFormEvent('change'));
     textarea.focus?.();
+}
+
+async function assignBatchProjectWorkItemsBulk(projectId, stepId, pickerElement, selectedItemInputs) {
+    const saveButton = pickerElement?.querySelector?.('.pwi-assignee-save');
+    const cancelButton = pickerElement?.querySelector?.('.pwi-assignee-cancel');
+    const saveWasDisabled = Boolean(saveButton?.disabled);
+    const cancelWasDisabled = Boolean(cancelButton?.disabled);
+    const saveLabel = saveButton?.textContent;
+    if (saveButton) saveButton.disabled = true;
+    if (cancelButton) cancelButton.disabled = true;
+    if (saveButton) {
+        saveButton.setAttribute?.('aria-busy', 'true');
+        saveButton.textContent = 'Đang lưu…';
+    }
+    pickerElement?.setAttribute?.('aria-busy', 'true');
+
+    let ownsDrawerLock = false;
+    try {
+        const selectedInputs = [...(pickerElement?.querySelectorAll?.('input[name="assigneeUid"]:checked') || [])];
+        const selectedMembers = selectedInputs.map(input => ({
+            uid: String(input.value || '').trim(),
+            displayName: String(input.dataset.name || '').trim()
+        })).filter(member => member.uid && member.displayName);
+        const assigneeUids = [...new Set(selectedMembers.map(member => member.uid))];
+        const assigneeNames = assigneeUids.map(uid =>
+            selectedMembers.find(member => member.uid === uid)?.displayName || 'Người phụ trách'
+        );
+        const payloads = [];
+        const targets = [];
+        for (const input of selectedItemInputs) {
+            const itemIndex = Number(input.value);
+            const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
+            if (!target || isProjectWorkItemInherited(target.item)) {
+                throw new Error('Đầu việc không hợp lệ để phân công.');
+            }
+            const previousAssigneeUids = getProjectWorkItemAssigneeUids(target.record);
+            if (JSON.stringify(assigneeUids) === JSON.stringify(previousAssigneeUids)) continue;
+            if (target.record.isLegacyFallback && target.record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED) {
+                throw new Error('Đầu việc cũ đã hoàn thành phải được migration trước khi giao người phụ trách.');
+            }
+            const assignmentTargetsOpenDrawer = projectWorkflowState.drawer.open
+                && projectWorkflowState.drawer.projectId === String(projectId)
+                && projectWorkflowState.drawer.stepId === Number(stepId)
+                && projectWorkflowState.drawer.itemIndex === itemIndex;
+            if (assignmentTargetsOpenDrawer && projectWorkflowState.drawer.busy) {
+                throw new Error('Đầu việc đang được cập nhật. Vui lòng chờ thao tác hiện tại hoàn tất.');
+            }
+            if (assignmentTargetsOpenDrawer && projectWorkflowState.drawer.draftDirty
+                && !window.confirm('Bạn có thay đổi chưa lưu. Giao lại đầu việc và bỏ các thay đổi này?')) {
+                return { ok: false, reason: 'cancelled', message: 'Người dùng đã hủy phân công.' };
+            }
+            const payload = {
+                projectId: String(target.project.id),
+                stepId: target.stepId,
+                itemKey: getProjectWorkItemScopedKey(
+                    target.item.key,
+                    getStepActiveIteration(target.project, target.stepId)
+                ),
+                title: target.item.text,
+                assigneeUids,
+                assigneeNames,
+                assigneeUid: assigneeUids[0] || '',
+                assigneeName: assigneeNames[0] || ''
+            };
+            if (target.record.legacyAssigneeLabel) payload.legacyAssigneeLabel = target.record.legacyAssigneeLabel;
+            if (target.record.isLegacyFallback) payload.legacyComment = target.record.legacyComment || '';
+            if (!target.record.isLegacyFallback && Number.isInteger(target.record.stateRevision)) {
+                payload.expectedStateRevision = target.record.stateRevision;
+            }
+            payloads.push(payload);
+            targets.push({ target, payload, assignmentTargetsOpenDrawer });
+        }
+
+        if (!payloads.length) {
+            closeProjectWorkItemAssigneeDialog();
+            showProjectWorkflowToast('Phân công không có thay đổi.', 'info');
+            return { ok: true, skipped: true };
+        }
+        if (payloads.length > 80) {
+            throw new Error('Mỗi lần chỉ được lưu tối đa 80 đầu việc để bảo đảm transaction không vượt giới hạn dữ liệu.');
+        }
+
+        if (targets.some(entry => entry.assignmentTargetsOpenDrawer)) {
+            setProjectWorkItemAssignmentBusy(true);
+            ownsDrawerLock = true;
+        }
+        const result = await window.dLegalCloudStore.assignWorkItems(payloads);
+        const resultItems = Array.isArray(result?.items) ? result.items : [];
+        const resultById = new Map(resultItems.map(item => [String(item.workItemId || ''), item]));
+        targets.forEach(({ target, payload }) => {
+            const targetId = String(target.record.id || getProjectWorkItemId(target.project.id, target.stepId, payload.itemKey));
+            const saved = resultById.get(targetId);
+            if (!saved) throw new Error('Dịch vụ phân công trả về dữ liệu không đầy đủ.');
+            const record = {
+                ...target.record,
+                itemKey: payload.itemKey,
+                assigneeUid: payload.assigneeUid,
+                assigneeName: payload.assigneeName,
+                assignees: Object.fromEntries(payload.assigneeUids.map((uid, index) => [uid, payload.assigneeNames[index]])),
+                assigneeUids: [...payload.assigneeUids],
+                assigneeNames: [...payload.assigneeNames],
+                stateRevision: Number.isInteger(saved.stateRevision) ? saved.stateRevision : target.record.stateRevision,
+                isLegacyFallback: false
+            };
+            getProjectWorkItemMap(target.project.id).set(record.id, record);
+        });
+        if (projectWorkflowState.drawer.draftDirty && targets.some(entry => entry.assignmentTargetsOpenDrawer)) {
+            projectWorkflowState.drawer.draftDirty = false;
+        }
+        if (ownsDrawerLock) {
+            setProjectWorkItemAssignmentBusy(false);
+            ownsDrawerLock = false;
+        }
+        showProjectWorkflowToast(`Đã lưu phân công cho ${payloads.length} đầu việc.`, 'success');
+        closeProjectWorkItemAssigneeDialog();
+        refreshProjectWorkflowView(String(projectId));
+        return { ok: true, items: resultItems };
+    } catch (error) {
+        if (ownsDrawerLock) {
+            setProjectWorkItemAssignmentBusy(false);
+            ownsDrawerLock = false;
+        }
+        await refreshProjectAssignmentAccessAfterError(error);
+        showProjectWorkflowToast(error?.message || 'Không thể lưu phân công.', 'error');
+        return { ok: false, reason: 'write-error', error, message: error?.message || 'Không thể lưu phân công.' };
+    } finally {
+        if (saveButton?.isConnected) {
+            saveButton.disabled = saveWasDisabled;
+            saveButton.removeAttribute?.('aria-busy');
+            if (saveLabel !== undefined) saveButton.textContent = saveLabel;
+        }
+        if (cancelButton?.isConnected) cancelButton.disabled = cancelWasDisabled;
+        pickerElement?.removeAttribute?.('aria-busy');
+    }
 }
 
 function applyProjectWorkItemReopenReasonTemplate(button) {

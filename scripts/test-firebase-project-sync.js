@@ -645,7 +645,7 @@ async function run() {
     assert.equal(splitClient.store.isProjectDataSplitEnabled(), true);
     for (const method of [
         'makeWorkItemId', 'subscribeProjectWorkItems', 'subscribeAllProjectWorkItems',
-        'assignWorkItem', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',
+        'assignWorkItem', 'assignWorkItems', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',
         'startWorkItem', 'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
         'loadProjectResultDocuments', 'loadProjectWorkItemActivityEvents',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',

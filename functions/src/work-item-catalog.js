@@ -109,8 +109,9 @@ function getWorkItemCatalogEntry(stepId, itemKey) {
   const normalizedStepId = Number(stepId);
   if (!Number.isInteger(normalizedStepId)) return null;
   const normalizedItemKey = String(itemKey ?? "").normalize("NFC");
+  const baseItemKey = normalizedItemKey.replace(/__(?:amendment)_([1-9]\d*)$/, "");
   return WORK_ITEM_CATALOG[String(normalizedStepId)]
-    ?.find(item => item.itemKey === normalizedItemKey) || null;
+    ?.find(item => item.itemKey === normalizedItemKey || item.itemKey === baseItemKey) || null;
 }
 
 function numberSet(value) {
