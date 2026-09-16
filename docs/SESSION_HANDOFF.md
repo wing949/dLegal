@@ -21,7 +21,11 @@
 - **Ngăn nhấp nháy trạng thái khi mở chi tiết dự án (16/09/2026)** (`assets/js/project-workflow-hydration.js`, `assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `functions/src/project-data-split.js`, `app.html`):
   - Khi Schema v2 đang được hydrate, chi tiết dự án hiển thị trạng thái đồng bộ rõ ràng và không dựng roadmap từ project index rút gọn; listener đầu việc khởi động song song và dựng roadmap ngay khi snapshot mới nhất sẵn sàng, sau đó hydrate bổ sung các trường tùy chỉnh.
   - Work-item snapshot giữ `key`, cờ liên kết và `linkedSourceStepId` theo catalog máy chủ; khi đọc Schema v2 cũng chuẩn hóa lại các trường này cho dữ liệu cũ, giúp chi tiết khớp đúng ID và kế thừa trạng thái/người phụ trách thay vì chờ một vòng render sau.
-  - Façade hydrate dùng chung một request đang chạy, xử lý ready/error và tự dựng lại chi tiết khi dữ liệu đã sẵn sàng; cache-buster `project-workflow-hydration.js?v=20260916-01`, `tracker.js?v=20260916-06`.
+  - Façade hydrate dùng chung một request đang chạy, xử lý ready/error và tự dựng lại chi tiết khi dữ liệu đã sẵn sàng; cache-buster `project-workflow-hydration.js?v=20260916-01`, `tracker.js?v=20260916-07`.
+- **Bỏ qua an toàn đầu việc liên kết khi lưu phân công (16/09/2026)** (`assets/js/tracker.js`, `app.html`):
+  - Snapshot dự án cũ thiếu cờ liên kết được bổ sung metadata từ catalog ngay khi dựng danh sách; vì vậy đầu việc liên kết không còn xuất hiện trong danh sách chọn phân công.
+  - Nếu payload cũ vẫn chứa đầu việc liên kết, client và backend cùng bỏ qua mục đó, vẫn lưu các đầu việc thường, đóng popup và thông báo kết quả thành công sau khi transaction hoàn tất.
+  - Bump cache-buster `tracker.js?v=20260916-07`.
 - **Chuẩn hóa định dạng ngày và tương thích dữ liệu lịch cũ (16/09/2026)** (`functions/src/projects.js`, `assets/js/tracker.js`, `assets/js/i18n.js`, `assets/js/schedule-manager.js`, `assets/js/library.js`, `assets/js/admin-governance.js`):
   - Mọi ngày hiển thị cho người dùng dùng dạng zero-padded `dd/MM/yyyy`; ngày kỹ thuật/API vẫn giữ ISO `yyyy-MM-dd`.
   - Dữ liệu lịch cũ dạng `dd/MM/yyyy` được đổi về ISO trước khi gọi API lưu lịch và khi tạo snapshot Baseline/Revision, nên không còn lỗi "Ngày bắt đầu kế hoạch phải theo định dạng YYYY-MM-DD" khi mở và lưu lại dự án cũ.
