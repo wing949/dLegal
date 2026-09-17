@@ -690,7 +690,9 @@ const projectWorkflowState = {
     refreshTimer: null,
     pendingRefreshProjectIds: new Set(),
     projectStatus: new Map(),
-    itemsByProject: new Map(),
+    itemsByProject: (typeof window !== 'undefined' && typeof window.DLegalWorkItemCache?.restore === 'function')
+        ? window.DLegalWorkItemCache.restore()
+        : new Map(),
     resultPortfoliosByProject: new Map(),
     activityLogsByProject: new Map(),
     detailTabByProject: new Map(),
@@ -6544,6 +6546,10 @@ function renderTracker() {
             : trackerLifecycleText('project.active.createAction', 'Thêm dự án');
     }
     renderTrackerProjectsSubNav();
+
+    if (projectWorkflowState.itemsByProject.size === 0 && typeof window.DLegalWorkItemCache?.restore === 'function') {
+        window.DLegalWorkItemCache.restore(projectWorkflowState.itemsByProject);
+    }
 
     const scopedProjects = getTrackerLifecycleProjects(projects);
     if (scopedProjects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
@@ -12527,10 +12533,16 @@ async function ensureProjectWorkItemsSubscription(projectId, {
             if (usePortfolioSubscription) {
                 projectWorkflowState.itemsByProject = groupedItems;
                 groupedItems.forEach((value, id) => projectWorkflowState.projectStatus.set(id, { status: 'ready', message: '' }));
+                if (typeof window.DLegalWorkItemCache?.save === 'function') {
+                    window.DLegalWorkItemCache.save(groupedItems);
+                }
                 refreshProjectWorkflowView();
             } else {
                 projectWorkflowState.itemsByProject.set(normalizedProjectId, groupedItems.get(normalizedProjectId) || new Map());
                 projectWorkflowState.projectStatus.set(normalizedProjectId, { status: 'ready', message: '' });
+                if (typeof window.DLegalWorkItemCache?.save === 'function') {
+                    window.DLegalWorkItemCache.save(projectWorkflowState.itemsByProject);
+                }
                 refreshProjectWorkflowView(normalizedProjectId);
             }
         };
@@ -16093,6 +16105,9 @@ window.addEventListener('dlegal:project-access', event => {
         stopProjectWorkItemsSubscription();
         stopProjectWorkItemScheduleSubscription();
         projectWorkflowState.itemsByProject.clear();
+        if (typeof window.DLegalWorkItemCache?.clear === 'function') {
+            window.DLegalWorkItemCache.clear();
+        }
         projectWorkflowState.resultPortfoliosByProject.clear();
         projectWorkflowState.projectStatus.clear();
         projectWorkflowState.activeProjectId = '';
