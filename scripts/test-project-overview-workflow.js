@@ -4491,6 +4491,7 @@ function testProjectResultPortfolioBehavior() {
     includes(text, 'Điều chỉnh 9 · Đã xóa khỏi quy trình', 'Kết quả của đợt đã xóa vẫn phải giữ để tra cứu lịch sử');
     includes(rendered.html, 'Quyết định phê duyệt quy hoạch gốc', 'Section phải hiển thị kết quả thuộc CP lần đầu');
     includes(rendered.html, 'Quyết định phê duyệt điều chỉnh', 'Section phải hiển thị kết quả thuộc đợt điều chỉnh');
+    includes(rendered.html, 'Điều chỉnh 1 · Văn bản chấp thuận', 'Kết quả cuối cùng của đợt điều chỉnh cũng phải dùng nhãn nghiệp vụ tương ứng.');
     assert.equal(text.includes('Kết quả lịch sử không được lặp lại ở thủ tục'), false, 'Mỗi thủ tục chỉ hiển thị một kết quả cuối cùng, không lặp lịch sử đầu việc.');
     includes(rendered.html, 'quyet-dinh-goc.pdf', 'File kết quả phải hiển thị tên tệp');
     includes(rendered.html, 'data-work-item-id=', 'Nút tải phải dùng mã đầu việc, không lộ Storage path');
