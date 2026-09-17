@@ -107,7 +107,7 @@ function testContracts() {
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-01[\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
-    assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-02/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
+    assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
@@ -4719,7 +4719,7 @@ function testAuditRemainingIssueContracts() {
     const subscriptionEnd = tracker.indexOf('\nfunction refreshProjectWorkflowView', subscriptionStart);
     assert.ok(subscriptionStart >= 0 && subscriptionEnd > subscriptionStart, 'Phải tìm được luồng đăng ký realtime đầu việc.');
     const subscriptionFlow = tracker.slice(subscriptionStart, subscriptionEnd);
-    assert.match(subscriptionFlow, /async function ensureProjectWorkItemsSubscription\(projectId, \{ scope = 'project', assigneeUid = '' \} = \{\}\)/, 'Theo dõi đầu việc phải nhận scope rõ ràng thay vì mặc định toàn portfolio.');
+    assert.match(subscriptionFlow, /async function ensureProjectWorkItemsSubscription\(projectId, \{[\s\S]*?scope = 'project',[\s\S]*?assigneeUid = '',[\s\S]*?projectIds = \[\][\s\S]*?\} = \{\}\)/, 'Theo dõi đầu việc phải nhận scope rõ ràng thay vì mặc định toàn portfolio.');
     assert.match(subscriptionFlow, /const usePortfolioSubscription = scope === 'portfolio' && typeof subscribeAll === 'function';/, 'Chỉ scope portfolio mới được dùng collectionGroup toàn bộ đầu việc.');
     assert.match(tracker, /ensureProjectWorkItemsSubscription\(proj\.id, \{ scope: 'project' \}\);/, 'Mở chi tiết dự án chỉ được theo dõi đầu việc của chính dự án đó.');
     assert.match(tracker, /dashboardScope: trackerDashboardScope[\s\S]*assigneeUid: !isDetailActive && trackerDashboardScope === 'mine'[\s\S]*dashboardHydration\.sync/, 'Dashboard phải truyền đúng scope và assigneeUid cho module đồng bộ đầu việc.');
@@ -4769,7 +4769,10 @@ async function testScopedWorkItemSubscriptionAndInvalidDeepLinkBehavior() {
 
     await vm.runInContext(`ensureProjectWorkItemsSubscription(${JSON.stringify(String(project.id))}, { scope: 'portfolio', assigneeUid: 'user_123' })`, context);
     assert.deepEqual(calls.portfolio, 1, 'Scope Công việc của tôi mới được dùng listener toàn portfolio.');
-    assert.deepEqual(calls.lastOptions, { assigneeUid: 'user_123' }, 'Phải truyền assigneeUid vào subscribeAllProjectWorkItems.');
+    assert.deepEqual(calls.lastOptions, {
+        assigneeUid: 'user_123',
+        projectIds: [String(project.id)]
+    }, 'Phải truyền assigneeUid và projectIds vào subscribeAllProjectWorkItems.');
 
     let stoppedCalls = 0;
     context.stopProjectWorkItemsSubscription = () => { stoppedCalls += 1; };

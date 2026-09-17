@@ -12463,7 +12463,11 @@ async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false 
     }
 }
 
-async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project', assigneeUid = '' } = {}) {
+async function ensureProjectWorkItemsSubscription(projectId, {
+    scope = 'project',
+    assigneeUid = '',
+    projectIds = []
+} = {}) {
     const normalizedProjectId = String(projectId);
     projectWorkflowState.activeProjectId = normalizedProjectId;
     const targetProject = projects.find(candidate => String(candidate?.id || '') === normalizedProjectId);
@@ -12498,7 +12502,14 @@ async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project'
     projectWorkflowState.subscriptionProjectId = subscriptionKey;
     projectWorkflowState.subscriptionMode = usePortfolioSubscription ? 'portfolio' : 'project';
     projectWorkflowState.subscriptionPending = true;
-    const trackedProjectIds = usePortfolioSubscription ? projects.map(project => String(project.id)) : [normalizedProjectId];
+    const trackedProjectIds = usePortfolioSubscription
+        ? (Array.isArray(projectIds) && projectIds.length
+            ? [...new Set(projectIds.map(id => String(id || '').trim()).filter(Boolean))]
+            : projects
+                .filter(project => !isProjectArchived(project))
+                .map(project => String(project.id || '').trim())
+                .filter(Boolean))
+        : [normalizedProjectId];
     trackedProjectIds.forEach(id => projectWorkflowState.projectStatus.set(id, { status: 'loading', message: '' }));
     refreshProjectWorkflowView();
 
@@ -12533,7 +12544,10 @@ async function ensureProjectWorkItemsSubscription(projectId, { scope = 'project'
             refreshProjectWorkflowView();
         };
         const unsubscribe = usePortfolioSubscription
-            ? await subscribeAll(onItems, onError, { assigneeUid: normalizedAssigneeUid })
+            ? await subscribeAll(onItems, onError, {
+                assigneeUid: normalizedAssigneeUid,
+                projectIds: trackedProjectIds
+            })
             : await subscribeOne(normalizedProjectId, onItems, onError);
 
         if (token !== projectWorkflowState.subscriptionToken) {

@@ -26,7 +26,7 @@
     "test:roadmap-ui": "node scripts/test-roadmap-ui-contract.js",
     "test:roadmap-localization": "node scripts/test-roadmap-localization.js",
     "test:pdf-preview": "node scripts/test-pdf-inline-preview.js",
-    "test:firebase-sync": "node scripts/test-firebase-project-sync.js && node scripts/test-portfolio-work-item-subscription.js",
+    "test:firebase-sync": "node scripts/test-firebase-project-sync.js && node scripts/test-portfolio-work-item-subscription.js && node scripts/test-dashboard-work-item-forwarding.js",
     "test:project-create-fast-path": "node scripts/test-project-create-fast-path.js",
     "test:project-data-split": "node scripts/test-project-data-split.js",
     "test:project-workflow-hydration": "node scripts/test-project-workflow-hydration.js",

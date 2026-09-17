@@ -3,6 +3,10 @@
 - Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Hiển thị tiến độ Dashboard ngay khi tải trang, không chờ truy vấn collectionGroup (17/09/2026)** (`assets/js/tracker.js`, `app.html`, `scripts/test-dashboard-work-item-forwarding.js`, `package.json`):
+  - Luồng Dashboard truyền tiếp danh sách `projectIds` đã có từ project index vào bộ điều phối subscription, thay vì làm rơi tham số rồi rơi về truy vấn `collectionGroup` toàn cục có thể chậm 5–7 giây.
+  - Listener từng dự án được mở song song ngay sau khi danh sách dự án sẵn sàng; đường fallback vẫn giữ nguyên khi không có danh sách ID hợp lệ.
+  - Thêm regression bảo đảm `subscribeAllProjectWorkItems` nhận đúng các ID dự án và bump cache-buster `tracker.js?v=20260917-03`.
 - **Đổi nhãn embed Tờ trình thành Kết quả sau khi xác nhận kết quả cuối cùng (17/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`, `app.html`):
   - Khi đầu việc nghiệp vụ yêu cầu `final_result` (như Tờ trình quy hoạch) đã lưu hồ sơ Kết quả thành công, embed trong Tab Kết quả thủ tục hiển thị `CP lần đầu · Kết quả` thay vì lặp lại tên Tờ trình nguồn.
   - Embed sinh tạm từ revision Check-in chưa phải hồ sơ Kết quả riêng nên vẫn giữ tên đầu việc; các đầu việc thông thường vẫn giữ nhãn riêng để phân biệt nhiều kết quả trong cùng thủ tục.
