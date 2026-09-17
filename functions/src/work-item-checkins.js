@@ -315,6 +315,9 @@ async function checkInWorkItem({
       const revisionNo = Number(current.latestRevision || 0) + 1;
       const nextStateRevision = Number(current.stateRevision || 0) + 1;
       const status = workItemRequiresFinalResult(current) ? "awaiting_result" : "completed";
+      const plannedDeadlineDate = /^\d{4}-\d{2}-\d{2}$/.test(String(current.plannedDeadlineDate || "").trim())
+        ? String(current.plannedDeadlineDate).trim()
+        : "";
       const savedRevision = {
         schemaVersion: 1,
         id: normalized.revisionId,
@@ -326,6 +329,7 @@ async function checkInWorkItem({
         files: verifiedFiles,
         sharePointUrls: normalized.sharePointUrls,
         actualCompletionDate: normalized.actualCompletionDate,
+        plannedDeadlineDate,
         createdAt: now,
         createdBy: currentActor.uid,
       };

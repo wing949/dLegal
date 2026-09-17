@@ -14988,6 +14988,22 @@ function renderProjectWorkItemSharePointLink(value) {
     </a>`;
 }
 
+function renderProjectWorkItemRevisionTiming(target, record, revision) {
+    const revisionHistoryUi = window.DLegalProjectWorkItemRevisionHistory;
+    if (typeof revisionHistoryUi?.renderRevisionCompletionTiming !== 'function') return '';
+    const deadlineMeta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, false);
+    const deadlineDate = revision.plannedDeadlineDate || deadlineMeta.target?.plannedDeadlineDate || '';
+    return revisionHistoryUi.renderRevisionCompletionTiming(
+        { ...revision, plannedDeadlineDate: deadlineDate },
+        {
+            getWorkingDayDelta: (fromDate, toDate) => getWorkingDayDelta(target.project, fromDate, toDate),
+            formatDate: value => formatProjectWorkflowDate(value),
+            translate: projectWorkflowText,
+            escapeHtml
+        }
+    );
+}
+
 function renderProjectWorkItemRevisions(target, record, history) {
     const revisions = history.revisions || [];
     const cards = revisions.length ? `<div class="pwi-card-list">${revisions.map(revision => `
@@ -14995,6 +15011,7 @@ function renderProjectWorkItemRevisions(target, record, history) {
             <div class="pwi-record-card-heading"><div><span class="pwi-revision-label">R${Number(revision.revisionNo || 0) || '?'}</span><h3>${escapeHtml(revision.mode === 'quick_no_change' ? PROJECT_WORK_ITEM_QUICK_CHECK_IN_NOTE : revision.note || 'Check-in phiên bản')}</h3></div><time>${escapeHtml(formatProjectWorkflowDateTime(revision.checkedInAt || revision.createdAt))}</time></div>
             ${revision.mode === 'quick_no_change' ? '<span class="pwi-status-badge pwi-status-badge--info pwi-quick-revision-badge">Check-in nhanh · Không kèm file</span>' : ''}
             <p class="pwi-record-meta">${escapeHtml(getProjectWorkItemActorLabel(revision))}</p>
+            ${renderProjectWorkItemRevisionTiming(target, record, revision)}
             ${(() => {
                 const links = Array.isArray(revision.sharePointUrls)
                     ? revision.sharePointUrls
@@ -15597,6 +15614,7 @@ async function confirmProjectWorkItemQuickCheckIn(button) {
             mode: 'quick_no_change',
             note: PROJECT_WORK_ITEM_QUICK_CHECK_IN_NOTE,
             files: [],
+            actualCompletionDate: formatDateInputValue(getLocalToday()),
             ...(expectedStateRevision === undefined ? {} : { expectedStateRevision })
         });
         const revisionNo = Number(result?.revision?.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1);

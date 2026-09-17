@@ -2287,6 +2287,31 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-axis-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .pwi-record-meta,
 .pwi-record-note { margin: 0; color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
+.pwi-revision-timing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--bg-color) 28%, transparent);
+}
+.pwi-revision-timing-date,
+.pwi-revision-timing-deadline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
+}
+.pwi-revision-timing-date strong { color: var(--text-primary); font-weight: var(--font-weight-semibold); }
+.pwi-revision-timing-date time,
+.pwi-revision-timing-deadline time { color: var(--text-primary); font-weight: var(--font-weight-semibold); }
+.pwi-revision-timing-deadline { color: var(--text-muted); }
+.pwi-revision-timing .pwi-status-badge { margin-left: auto; }
 
 .pwi-file-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pwi-file-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 34px; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: color-mix(in srgb, var(--bg-color) 36%, transparent); }

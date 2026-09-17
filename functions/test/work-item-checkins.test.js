@@ -452,7 +452,8 @@ test("đầu việc thông thường hoàn thành ngay sau check-in backend", as
 
 test("backend lưu ngày hoàn thành thực tế riêng với thời điểm Check-in", async () => {
   const actualCompletionDate = "2026-06-15";
-  const db = new Db(seed({ workItem: { stepId: 3, itemKey: "quick_completion" } }));
+  const plannedDeadlineDate = "2026-06-16";
+  const db = new Db(seed({ workItem: { stepId: 3, itemKey: "quick_completion", plannedDeadlineDate } }));
   const result = await checkInWorkItem({
     db,
     actor,
@@ -464,6 +465,7 @@ test("backend lưu ngày hoàn thành thực tế riêng với thời điểm Ch
   assert.equal(result.status, "completed");
   assert.equal(parent.actualCompletionDate, actualCompletionDate);
   assert.equal(result.revision.actualCompletionDate, actualCompletionDate);
+  assert.equal(result.revision.plannedDeadlineDate, plannedDeadlineDate, "Revision phải giữ deadline tại thời điểm Check-in để lịch sử không đổi theo lịch mới");
   assert.equal(parent.completedAt, now, "completedAt vẫn phải giữ thời điểm server để audit");
 });
 

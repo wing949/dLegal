@@ -3,6 +3,11 @@
 - Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Hiển thị ngày hoàn thành thực tế và trạng thái tiến độ trong lịch sử Check-in (17/09/2026)** (`assets/js/project-work-item-revision-history.js`, `assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `functions/src/work-item-checkins.js`, `scripts/test-project-work-item-revision-history.js`, `scripts/test-project-overview-workflow.js`, `functions/test/work-item-checkins.test.js`, `app.html`):
+  - Mỗi revision Check-in có ngày hoàn thành thực tế dạng `dd/MM/yyyy`, deadline đối chiếu và nhãn `Xong sớm`, `Xong trễ` hoặc `Xong đúng hạn`; revision không có ngày cũ vẫn hiển thị lịch sử như trước.
+  - Deadline tại thời điểm Check-in được snapshot vào revision để việc điều chỉnh lịch sau đó không làm thay đổi kết quả so sánh lịch sử; Check-in nhanh cũng ghi nhận ngày hiện tại.
+  - Tách renderer thuần `project-work-item-revision-history.js`, dùng lại bộ định dạng ngày và cách tính ngày làm việc hiện có của Tracker; style mới thuộc `90-project-workflow.css`, không thay đổi bố cục Mobile riêng.
+  - Bổ sung regression cho helper, renderer, luồng Tracker và backend snapshot deadline; bump cache-buster `project-work-item-revision-history.js?v=20260917-01`, `90-project-workflow.css?v=20260917-01`, `tracker.js?v=20260917-04`.
 - **Hiển thị tiến độ Dashboard ngay khi tải trang, không chờ truy vấn collectionGroup (17/09/2026)** (`assets/js/tracker.js`, `app.html`, `scripts/test-dashboard-work-item-forwarding.js`, `package.json`):
   - Luồng Dashboard truyền tiếp danh sách `projectIds` đã có từ project index vào bộ điều phối subscription, thay vì làm rơi tham số rồi rơi về truy vấn `collectionGroup` toàn cục có thể chậm 5–7 giây.
   - Listener từng dự án được mở song song ngay sau khi danh sách dự án sẵn sàng; đường fallback vẫn giữ nguyên khi không có danh sách ID hợp lệ.

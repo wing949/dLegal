@@ -22,6 +22,7 @@ const featureFiles = [
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
     'assets/js/project-work-item-checkin-ui.js',
+    'assets/js/project-work-item-revision-history.js',
     'assets/js/project-workflow-hydration.js',
     'assets/js/tracker.js',
     'assets/js/project-create-fast-path.js',
@@ -110,6 +111,7 @@ function testContracts() {
     assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
+    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -133,7 +135,10 @@ function testContracts() {
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
     const hydration = sources['assets/js/project-workflow-hydration.js'];
+    const revisionHistory = sources['assets/js/project-work-item-revision-history.js'];
     includes(hydration, 'DLegalProjectWorkflowHydration', 'Hydration split project phải dùng façade riêng để không render dữ liệu index cũ.');
+    includes(revisionHistory, 'renderRevisionCompletionTiming', 'Lịch sử revision phải có renderer ngày hoàn thành thực tế dùng chung.');
+    includes(workflowCss, '.pwi-revision-timing', 'Ngày hoàn thành thực tế của revision phải có style thuộc stylesheet workflow.');
     includes(tracker, 'renderProjectDetailsHydrationPending', 'Tracker phải hiển thị trạng thái đồng bộ trước khi dựng roadmap.');
     includes(tracker, 'shouldWaitForProjectDetails', 'Tracker phải chờ chi tiết dự án trước khi hiển thị trạng thái deadline.');
     includes(tracker, 'shouldWaitForWorkItems', 'Tracker phải chờ snapshot đầu việc realtime trước khi hiển thị trạng thái deadline.');
@@ -681,6 +686,7 @@ function testContracts() {
     includes(sync, '{ maximum: 10 }', 'Revision phải cho phép tối đa mười tệp theo giới hạn Check-in');
     includes(sync, '100 * 1024 * 1024', 'Client phải giới hạn tổng dung lượng tệp của revision ở 100 MB');
     includes(tracker, "mode: 'quick_no_change'", 'UI check-in nhanh phải gửi đúng mode nghiệp vụ');
+    includes(tracker, 'actualCompletionDate: formatDateInputValue(getLocalToday())', 'Check-in nhanh phải lưu ngày hoàn thành thực tế để revision có đủ thông tin tiến độ.');
     includes(
         `${tracker}\n${sync}`,
         'Check-in nhanh, không có nội dung hoặc tệp thay đổi.',
@@ -1234,6 +1240,7 @@ function createTrackerContext() {
     vm.runInContext(readUtf8('assets/js/data/project-creation-modes.js'), context, { filename: 'project-creation-modes.js' });
     window.DLegalProjectCreationModes = context.DLegalProjectCreationModes;
     vm.runInContext(readUtf8('assets/js/project-work-item-checkin-ui.js'), context, { filename: 'project-work-item-checkin-ui.js' });
+    vm.runInContext(readUtf8('assets/js/project-work-item-revision-history.js'), context, { filename: 'project-work-item-revision-history.js' });
     vm.runInContext(readUtf8('assets/js/project-result-linking.js'), context, { filename: 'project-result-linking.js' });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
@@ -3165,6 +3172,34 @@ function testActualCompletionDateDrivesDeadlineVariance() {
     })()`, context));
     assert.equal(result.actualFinish, '2026-06-15', 'Ngày hoàn thành thực tế phải được ưu tiên hơn timestamp Check-in');
     assert.equal(result.meta.statusLabel, 'Xong sớm 1 ngày', 'Deadline phải so với ngày hoàn thành thực tế đã nhập');
+}
+
+function testProjectWorkItemRevisionHistoryShowsCompletionTiming() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        const item = STEP_DOCUMENTS[3][1];
+        const record = {
+            id: 'project-1__s3__technical_report',
+            projectId: project.id,
+            stepId: 3,
+            itemKey: item.key,
+            status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+            plannedDeadlineDate: '2026-06-16',
+            actualCompletionDate: '2026-06-15',
+            assigneeName: 'Nguyễn An',
+            assignees: { 'editor-1': 'Nguyễn An' }
+        };
+        const html = renderProjectWorkItemRevisions(
+            { project, stepId: 3, item, itemIndex: 1 },
+            record,
+            { revisions: [{ id: 'rev-1', revisionNo: 1, note: 'Đã hoàn thành', actualCompletionDate: '2026-06-15', plannedDeadlineDate: '2026-06-16', createdAt: '2026-06-15T08:00:00.000Z', createdBy: 'editor-1' }] }
+        );
+        return JSON.stringify({ html });
+    })()`, context));
+    assert.match(result.html, /Ngày hoàn thành thực tế/, 'Lịch sử revision phải hiển thị ngày hoàn thành thực tế.');
+    assert.match(result.html, /15\/06\/2026/, 'Ngày hoàn thành thực tế phải hiển thị theo dd/mm/yyyy.');
+    assert.match(result.html, /Xong sớm 1 ngày/, 'Lịch sử revision phải hiển thị chênh lệch so với deadline.');
 }
 
 function testCheckInNoteTemplateSelectionBehavior() {
@@ -6845,6 +6880,7 @@ async function run() {
     await testAmendmentAssignmentUsesScopedItemKey();
     await testStandardCheckInUploadsSelectedFile();
     testActualCompletionDateDrivesDeadlineVariance();
+    testProjectWorkItemRevisionHistoryShowsCompletionTiming();
     testCheckInNoteTemplateSelectionBehavior();
     testReopenReasonTemplateSelectionBehavior();
     testReopenReasonTemplatePresentationContract();
