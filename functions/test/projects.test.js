@@ -1262,6 +1262,58 @@ test("lưu Revision chuẩn hóa ngày hiển thị cũ dạng dd/MM/yyyy về I
   assert.equal(result.plan.tasks[1].plannedFinish, "2026-06-03");
 });
 
+test("lưu Kế hoạch gốc từ một thủ tục đã lập lịch khi các bước khác chưa có lịch", async () => {
+  const projectId = "partial-schedule";
+  const db = new Db({ [APP_STATE_PATH]: state([{
+    id: projectId,
+    workflowStepIds: [1, 2],
+    startDates: { 1: "01/06/2026" },
+    deadlines: { 1: "01/06/2026" },
+    stepDurations: { 1: 1 },
+    schedule: {
+      tasks: {
+        1: { plannedStart: "01/06/2026", plannedFinish: "01/06/2026", durationWorkingDays: 1, dependencies: [] },
+      },
+      planVersions: [],
+    },
+  }]) });
+
+  const result = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline",
+  });
+
+  assert.equal(result.plan.tasks.length, 1);
+  assert.equal(result.plan.tasks[0].id, "1");
+  assert.equal(result.plan.tasks[0].plannedStart, "2026-06-01");
+  assert.equal(result.plan.projectFinish, "2026-06-01");
+});
+
+test("chấp nhận đề xuất lịch cũ chuẩn hóa ngày hiển thị về ISO", async () => {
+  const proposal = draftScheduleProposal("legacy-display-proposal");
+  proposal.proposedSchedule.projectStart = "05/01/2026";
+  proposal.proposedSchedule.projectFinish = "07/01/2026";
+  proposal.proposedSchedule.tasks.forEach(task => {
+    const [year, month, day] = task.plannedStart.split("-");
+    task.plannedStart = `${day}/${month}/${year}`;
+    const [finishYear, finishMonth, finishDay] = task.plannedFinish.split("-");
+    task.plannedFinish = `${finishDay}/${finishMonth}/${finishYear}`;
+  });
+  const result = await acceptProjectScheduleProposal({
+    db: new Db({
+      [APP_STATE_PATH]: state([{ id: "legacy-proposal", schedule: { proposals: [proposal] } }]),
+      [templateRevisionPath]: templateRevision,
+    }),
+    actor: scheduleActor,
+    projectId: "legacy-proposal",
+    proposalId: proposal.id,
+    expectedRevision: 4,
+    reason: "Chấp nhận đề xuất lịch từ dữ liệu đã lưu trước đây.",
+  });
+
+  assert.equal(result.project.startDates["1"], "2026-01-05");
+  assert.equal(result.project.schedule.proposals[0].proposedSchedule.tasks[1].plannedFinish, "2026-01-07");
+});
+
 test("không thể tạo Revision trước Baseline hoặc xác lập Baseline lần hai", async () => {
   const project = {
     id: "baseline-guard", workflowStepIds: [1],

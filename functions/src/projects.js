@@ -530,8 +530,8 @@ function normalizeProposalSchedule(value, customWorkflowSteps = {}) {
     if (!Number.isInteger(durationWorkingDays) || durationWorkingDays < 1 || durationWorkingDays > 365) {
       fail("invalid-argument", "Thời lượng thủ tục trong đề xuất phải từ 1 đến 365 ngày làm việc.");
     }
-    const plannedStart = normalizeISODate(task?.plannedStart, "Ngày bắt đầu kế hoạch");
-    const plannedFinish = normalizeISODate(task?.plannedFinish, "Ngày hoàn thành kế hoạch");
+    const plannedStart = normalizeStoredScheduleDate(task?.plannedStart, "Ngày bắt đầu kế hoạch");
+    const plannedFinish = normalizeStoredScheduleDate(task?.plannedFinish, "Ngày hoàn thành kế hoạch");
     if (plannedFinish < plannedStart) {
       fail("invalid-argument", "Ngày hoàn thành của thủ tục không thể sớm hơn ngày bắt đầu.");
     }
@@ -564,10 +564,10 @@ function normalizeProposalSchedule(value, customWorkflowSteps = {}) {
     fail("invalid-argument", error?.message || "Liên kết trong đề xuất tiến độ không hợp lệ.");
   }
   const projectStart = value.projectStart
-    ? normalizeISODate(value.projectStart, "Ngày bắt đầu dự án")
+    ? normalizeStoredScheduleDate(value.projectStart, "Ngày bắt đầu dự án")
     : normalizedTasks.map(task => task.plannedStart).sort()[0];
   const projectFinish = value.projectFinish
-    ? normalizeISODate(value.projectFinish, "Ngày hoàn thành dự án")
+    ? normalizeStoredScheduleDate(value.projectFinish, "Ngày hoàn thành dự án")
     : normalizedTasks.map(task => task.plannedFinish).sort().at(-1);
   if (projectFinish < projectStart) {
     fail("invalid-argument", "Ngày hoàn thành dự án không thể sớm hơn ngày bắt đầu.");
@@ -663,44 +663,67 @@ function scheduleSnapshotFromProject(project, canonicalSchedule = null) {
   const tasks = workflowStepIds.map(stepId => {
     const stored = project.schedule?.tasks?.[stepId] || {};
     const canonicalStep = canonicalSchedule?.stepSchedules?.[stepId] || {};
+    const rawStart = canonicalStep.plannedStartDate || project.startDates?.[stepId] || stored.plannedStart;
+    const rawFinish = canonicalStep.plannedDeadlineDate || project.deadlines?.[stepId] || stored.plannedFinish;
+    const durationWorkingDays = Number(
+      canonicalStep.plannedDurationWorkingDays || project.stepDurations?.[stepId] || stored.durationWorkingDays,
+    ) || 0;
+    if (!rawStart && !rawFinish && !durationWorkingDays) return null;
     const customTitle = project.customWorkflowSteps?.[stepId]?.title;
+    const plannedStart = normalizeStoredScheduleDate(rawStart, "Ngày bắt đầu kế hoạch");
+    const plannedFinish = normalizeStoredScheduleDate(rawFinish, "Ngày hoàn thành kế hoạch");
+    if (!durationWorkingDays) {
+      fail("invalid-argument", `Lịch ${customTitle || stored.name || `Bước ${stepId}`} chưa có thời lượng.`);
+    }
+    if (plannedFinish < plannedStart) {
+      fail("invalid-argument", "Ngày hoàn thành của thủ tục không thể sớm hơn ngày bắt đầu.");
+    }
     return {
       id: stepId,
       name: String(customTitle || stored.name || `Bước ${stepId}`).trim(),
-      plannedStart: normalizeStoredScheduleDate(
-        canonicalStep.plannedStartDate || project.startDates?.[stepId] || stored.plannedStart,
-        "Ngày bắt đầu kế hoạch",
-      ),
-      plannedFinish: normalizeStoredScheduleDate(
-        canonicalStep.plannedDeadlineDate || project.deadlines?.[stepId] || stored.plannedFinish,
-        "Ngày hoàn thành kế hoạch",
-      ),
-      durationWorkingDays: canonicalStep.plannedDurationWorkingDays || project.stepDurations?.[stepId] || stored.durationWorkingDays,
+      plannedStart,
+      plannedFinish,
+      durationWorkingDays,
       dependencies: Array.isArray(stored.dependencies) ? stored.dependencies : [],
       assignee: String(project.stepAssignees?.[stepId] || ""),
     };
-  });
-  const normalized = normalizeProposalSchedule({
-    tasks,
-    projectStart: normalizeOptionalStoredScheduleDate(
-      canonicalSchedule?.projectStartDate || project.schedule?.projectStartDate,
-      "Ngày bắt đầu dự án",
-    ),
-    projectFinish: normalizeOptionalStoredScheduleDate(
-      canonicalSchedule?.projectEndDate || project.schedule?.projectEndDate,
-      "Ngày hoàn thành dự án",
-    ),
-  }, project.customWorkflowSteps);
+  }).filter(Boolean);
+  if (!tasks.length) {
+    fail("failed-precondition", "Cần lưu lịch cho ít nhất một thủ tục trước khi tạo Kế hoạch gốc hoặc Revision.");
+  }
+  const isComplete = tasks.length === workflowStepIds.length;
+  const normalized = isComplete
+    ? normalizeProposalSchedule({
+      tasks,
+      projectStart: normalizeOptionalStoredScheduleDate(
+        canonicalSchedule?.projectStartDate || project.schedule?.projectStartDate,
+        "Ngày bắt đầu dự án",
+      ),
+      projectFinish: normalizeOptionalStoredScheduleDate(
+        canonicalSchedule?.projectEndDate || project.schedule?.projectEndDate,
+        "Ngày hoàn thành dự án",
+      ),
+    }, project.customWorkflowSteps)
+    : {
+      projectStart: tasks.map(task => task.plannedStart).sort()[0],
+      projectFinish: tasks.map(task => task.plannedFinish).sort().at(-1),
+      projectDurationWorkingDays: 0,
+      tasks,
+    };
+  const scheduledStepIds = new Set(tasks.map(task => task.id));
   const assignees = new Map(tasks.map(task => [String(task.id), task.assignee]));
   return {
     ...normalized,
     tasks: normalized.tasks.map(task => ({
       ...task,
+      dependencies: isComplete
+        ? task.dependencies
+        : task.dependencies.filter(item => scheduledStepIds.has(String(item.predecessorId))),
       assignee: String(assignees.get(String(task.id)) || ""),
     })),
     workItemTargets: normalizeScheduleWorkItemTargets(
       canonicalSchedule?.workItemTargets || project.schedule?.workItemTargets,
-    ),
+    ).filter(target => scheduledStepIds.has(String(target.stepId))),
   };
 }
 
@@ -1698,6 +1721,7 @@ async function acceptProjectScheduleProposal({
     proposal.confirmedAt = isoTimestamp(now);
     proposal.confirmedBy = normalizedActor.uid;
     proposal.reason = normalizedReason;
+    proposal.proposedSchedule = proposedSchedule;
     proposal.acceptedSchedule = proposedSchedule;
 
     const canonicalSchedule = buildCanonicalScheduleFromProposal({

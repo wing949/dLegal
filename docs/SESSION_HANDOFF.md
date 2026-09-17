@@ -39,9 +39,14 @@
   - Snapshot dự án cũ thiếu cờ liên kết được bổ sung metadata từ catalog ngay khi dựng danh sách; vì vậy đầu việc liên kết không còn xuất hiện trong danh sách chọn phân công.
   - Nếu payload cũ vẫn chứa đầu việc liên kết, client và backend cùng bỏ qua mục đó, vẫn lưu các đầu việc thường, đóng popup và thông báo kết quả thành công sau khi transaction hoàn tất.
   - Bump cache-buster `tracker.js?v=20260916-07`.
+- **Hoàn chỉnh lưu lịch từng thủ tục và tương thích lịch cũ (16/09/2026)** (`functions/src/projects.js`, `functions/test/projects.test.js`):
+  - Khi chỉ một phần quy trình đã được lập lịch, Baseline/Revision chỉ snapshot các thủ tục có đủ ngày bắt đầu, thời lượng và deadline; không bịa lịch cho các bước chưa lập và vẫn cho phép lưu để so sánh dần.
+  - Dependency và deadline đầu việc trong snapshot partial chỉ giữ các phần thuộc thủ tục đã được lập lịch, tránh tạo tham chiếu đến bước chưa có lịch.
+  - Đề xuất tiến độ cũ còn ngày hiển thị `dd/MM/yyyy` được chấp nhận, chuẩn hóa và ghi lại ISO khi xác nhận; ngày kỹ thuật lưu bền vẫn là `yyyy-MM-dd`.
+  - Regression bao phủ cả snapshot partial và đề xuất legacy, khắc phục popup sai “Ngày bắt đầu kế hoạch phải theo định dạng YYYY-MM-DD.”
 - **Chuẩn hóa định dạng ngày và tương thích dữ liệu lịch cũ (16/09/2026)** (`functions/src/projects.js`, `assets/js/tracker.js`, `assets/js/i18n.js`, `assets/js/schedule-manager.js`, `assets/js/library.js`, `assets/js/admin-governance.js`):
   - Mọi ngày hiển thị cho người dùng dùng dạng zero-padded `dd/MM/yyyy`; ngày kỹ thuật/API vẫn giữ ISO `yyyy-MM-dd`.
-  - Dữ liệu lịch cũ dạng `dd/MM/yyyy` được đổi về ISO trước khi gọi API lưu lịch và khi tạo snapshot Baseline/Revision, nên không còn lỗi "Ngày bắt đầu kế hoạch phải theo định dạng YYYY-MM-DD" khi mở và lưu lại dự án cũ.
+  - Dữ liệu lịch cũ dạng `dd/MM/yyyy` được đổi về ISO trước khi gọi API lưu lịch và khi tạo snapshot Baseline/Revision; phần hoàn chỉnh bên trên bổ sung cả lịch partial và proposal legacy.
   - Mẫu tiến độ nhận ngày nhập theo `dd/MM/yyyy`, kiểm tra ngày hợp lệ rồi chuyển về ISO nội bộ; thay đổi cấu hình mẫu không ghi đè lịch đã lưu.
   - Bump cache-buster `i18n.js?v=20260916-01`, `schedule-manager.js?v=20260916-01`, `library.js?v=20260916-01`, `admin-governance.js?v=20260916-01`.
 - **Bổ sung lý do mẫu khi mở lại đầu việc (16/09/2026)** (`assets/js/tracker.js`, `assets/css/90-project-workflow.css`, `assets/js/i18n-project-workflow-catalog.js`):
