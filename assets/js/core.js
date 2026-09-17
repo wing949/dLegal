@@ -615,6 +615,13 @@
                 currentActiveProjectId = null;
             }
             isApplyingCloudProjects = false;
+            const activeProjectIds = projects
+                .filter(project => !window.dLegalCloudStore?.isProjectArchivedRecord?.(project))
+                .map(project => String(project?.id || '').trim())
+                .filter(Boolean);
+            window.dispatchEvent(new CustomEvent('dlegal:projects-updated', {
+                detail: { projectIds: activeProjectIds }
+            }));
         }
 
         function clearRenderedProjectWorkspace() {

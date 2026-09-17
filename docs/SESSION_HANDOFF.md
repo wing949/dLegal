@@ -3,6 +3,10 @@
 - Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Rút ngắn thời gian hydrate tiến độ Dashboard sau reload (17/09/2026)** (`assets/js/firebase-work-item-portfolio-subscription.js`, `assets/js/tracker-dashboard-work-item-hydration.js`, `assets/js/firebase-sync.js`, `assets/js/core.js`, `app.html`):
+  - Dashboard truyền danh sách dự án đã có sẵn từ project index để mở listener đầu việc theo từng dự án song song ngay lập tức; không chờ đọc lại state doc rồi mới fan-out.
+  - Module portfolio duy trì map listener theo project, gộp snapshot realtime và reconcile khi danh sách dự án thay đổi qua sự kiện `dlegal:projects-updated`; dự án lưu trữ không được mở listener.
+  - Cache-buster mới `firebase-work-item-portfolio-subscription.js?v=20260917-01`, `firebase-sync.js?v=20260917-01`, `core.js?v=20260917-01`; các module cũ vẫn giữ fallback tương thích nếu không có danh sách project IDs.
 - **Khắc phục lỗi Lưu lịch khi còn thủ tục thiếu ngày (17/09/2026)** (`functions/src/projects.js`, `functions/test/projects.test.js`):
   - `scheduleSnapshotFromProject` chỉ đưa một thủ tục vào Kế hoạch gốc/Revision khi có đủ ngày bắt đầu, ngày kết thúc và thời lượng; các bước chưa lập lịch được bỏ qua an toàn để hỗ trợ lưu từng bước.
   - Dữ liệu lịch cũ dạng ISO có phần thời gian (`yyyy-MM-ddTHH:mm:ss...`) được chuẩn hóa về ngày ISO trước khi tạo snapshot; ngày hiển thị `dd/MM/yyyy` tiếp tục được hỗ trợ.

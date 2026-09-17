@@ -1446,6 +1446,18 @@
     }
 
     async function subscribeAllProjectWorkItems(onItems, onError, options = {}) {
+        const requestedProjectIds = options && typeof options === 'object' && Array.isArray(options.projectIds)
+            ? options.projectIds
+            : [];
+        if (requestedProjectIds.length && typeof window.DLegalPortfolioWorkItemSubscription?.subscribe === 'function') {
+            return window.DLegalPortfolioWorkItemSubscription.subscribe({
+                projectIds: requestedProjectIds,
+                assigneeUid: options.assigneeUid,
+                onItems,
+                onError,
+                subscribeProjectWorkItems
+            });
+        }
         const profile = await ensureCloudAccess('read');
         if (!profile) return () => {};
         const { assigneeUid = '' } = options && typeof options === 'object' ? options : {};

@@ -25,11 +25,21 @@
         }
 
         const isPortfolioView = !isDetailActive && ['portfolio', 'mine'].includes(dashboardScope);
+        const projectIds = isPortfolioView && typeof global.getTrackedProjects === 'function'
+            ? global.getTrackedProjects()
+                .filter(project => {
+                    const lifecycleStatus = String(project?.lifecycleStatus || '').trim().toLowerCase();
+                    return lifecycleStatus !== 'archived' && project?.archived !== true;
+                })
+                .map(project => String(project?.id || '').trim())
+                .filter(Boolean)
+            : [];
         ensureSubscription?.(projectId, {
             scope: isPortfolioView ? 'portfolio' : 'project',
             assigneeUid: isPortfolioView && dashboardScope === 'mine'
                 ? String(assigneeUid || '').trim()
-                : ''
+                : '',
+            ...(projectIds.length ? { projectIds } : {})
         });
     }
 

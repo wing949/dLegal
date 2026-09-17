@@ -8,7 +8,15 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const helperPath = path.join(root, 'assets', 'js', 'tracker-dashboard-work-item-hydration.js');
 const source = fs.readFileSync(helperPath, 'utf8');
-const sandbox = { window: {} };
+const sandbox = {
+    window: {
+        getTrackedProjects: () => [
+            { id: 'D2503', lifecycleStatus: 'active' },
+            { id: 'D2507', lifecycleStatus: 'active' },
+            { id: 'D2401', lifecycleStatus: 'archived' }
+        ]
+    }
+};
 
 vm.runInNewContext(source, sandbox, { filename: helperPath });
 
@@ -30,7 +38,9 @@ const portfolio = capture({
     dashboardScope: 'portfolio',
     scopedActiveId: 'D2503'
 });
-assert.equal(JSON.stringify(portfolio.ensure), JSON.stringify([['D2503', { scope: 'portfolio', assigneeUid: '' }]]));
+assert.equal(JSON.stringify(portfolio.ensure), JSON.stringify([['D2503', {
+    scope: 'portfolio', assigneeUid: '', projectIds: ['D2503', 'D2507']
+}]]));
 assert.equal(portfolio.stop, 0, 'Portfolio Dashboard must not stop work-item synchronization.');
 
 const mine = capture({
@@ -39,7 +49,9 @@ const mine = capture({
     scopedActiveId: 'D2503',
     assigneeUid: 'user-1'
 });
-assert.equal(JSON.stringify(mine.ensure), JSON.stringify([['D2503', { scope: 'portfolio', assigneeUid: 'user-1' }]]));
+assert.equal(JSON.stringify(mine.ensure), JSON.stringify([['D2503', {
+    scope: 'portfolio', assigneeUid: 'user-1', projectIds: ['D2503', 'D2507']
+}]]));
 assert.equal(mine.stop, 0);
 
 const detail = capture({
@@ -48,7 +60,9 @@ const detail = capture({
     scopedActiveId: 'D2503',
     assigneeUid: 'user-1'
 });
-assert.equal(JSON.stringify(detail.ensure), JSON.stringify([['D2503', { scope: 'project', assigneeUid: '' }]]));
+assert.equal(JSON.stringify(detail.ensure), JSON.stringify([['D2503', {
+    scope: 'project', assigneeUid: ''
+}]]));
 assert.equal(detail.stop, 0);
 
 const empty = capture({

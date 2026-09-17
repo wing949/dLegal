@@ -681,6 +681,11 @@ async function run() {
     );
     assert.match(
         syncSource,
+        /DLegalPortfolioWorkItemSubscription\?\.subscribe[\s\S]*projectIds: requestedProjectIds/,
+        'Portfolio phải dùng danh sách dự án đã tải để mở listener ngay, không chờ đọc lại state doc.'
+    );
+    assert.match(
+        syncSource,
         /activeProjects\s*=\s*\(Array\.isArray\(snapshot\.data\(\)\?\.projects\)/,
         'Listener portfolio chỉ được đăng ký listener cho các dự án đang hoạt động'
     );
