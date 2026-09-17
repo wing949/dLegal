@@ -2,6 +2,7 @@
     'use strict';
 
     const CACHE_KEY = 'dlegal_portfolio_work_items_cache_v1';
+    const CACHE_KEY_PROJECTS = 'dlegal_projects_cache_v1';
     const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 ngày
 
     function isStorageAvailable() {
@@ -119,17 +120,60 @@
         }
     }
 
+    function saveProjectsCache(projectsList) {
+        if (!isStorageAvailable() || !Array.isArray(projectsList)) return false;
+        try {
+            const payload = {
+                timestamp: Date.now(),
+                version: 1,
+                projects: projectsList
+            };
+            global.localStorage.setItem(CACHE_KEY_PROJECTS, JSON.stringify(payload));
+            return true;
+        } catch (error) {
+            console.warn('Không thể lưu cache danh sách dự án.', error);
+            return false;
+        }
+    }
+
+    function restoreProjectsCache() {
+        if (!isStorageAvailable()) return [];
+        try {
+            const raw = global.localStorage.getItem(CACHE_KEY_PROJECTS);
+            if (!raw) return [];
+
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object' || !Array.isArray(data.projects)) {
+                return [];
+            }
+
+            if (Date.now() - (Number(data.timestamp) || 0) > CACHE_MAX_AGE_MS) {
+                global.localStorage.removeItem(CACHE_KEY_PROJECTS);
+                return [];
+            }
+
+            return data.projects;
+        } catch (error) {
+            console.warn('Không thể đọc cache danh sách dự án.', error);
+            return [];
+        }
+    }
+
     function clearWorkItemsCache() {
         if (!isStorageAvailable()) return;
         try {
             global.localStorage.removeItem(CACHE_KEY);
+            global.localStorage.removeItem(CACHE_KEY_PROJECTS);
         } catch (_) {}
     }
 
     global.DLegalWorkItemCache = Object.freeze({
         save: saveWorkItemsCache,
         restore: restoreWorkItemsCache,
+        saveProjects: saveProjectsCache,
+        restoreProjects: restoreProjectsCache,
         clear: clearWorkItemsCache,
-        CACHE_KEY
+        CACHE_KEY,
+        CACHE_KEY_PROJECTS
     });
 })(typeof window !== 'undefined' ? window : globalThis);

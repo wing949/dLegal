@@ -118,15 +118,49 @@ function createSandbox(initialStorage = {}) {
     assert.ok(!storage.has(cache.CACHE_KEY), 'Key hết hạn phải bị xóa khỏi storage.');
 })();
 
-// 4. Kiểm tra clear cache
+// 4. Kiểm tra lưu và khôi phục cache danh sách dự án
+(() => {
+    const { sandbox, storage } = createSandbox();
+    const cache = sandbox.window.DLegalWorkItemCache;
+
+    const sampleProjects = [
+        { id: 101, name: 'Dự án A', code: 'DA-0101' },
+        { id: 102, name: 'Dự án B', code: 'DA-0102' }
+    ];
+
+    const saved = cache.saveProjects(sampleProjects);
+    assert.equal(saved, true, 'Lưu projects cache thành công.');
+    assert.ok(storage.has(cache.CACHE_KEY_PROJECTS), 'localStorage phải có CACHE_KEY_PROJECTS.');
+
+    const restored = cache.restoreProjects();
+    assert.equal(restored.length, 2, 'Phải khôi phục đủ 2 dự án.');
+    assert.equal(restored[0].name, 'Dự án A');
+    assert.equal(restored[1].name, 'Dự án B');
+
+    // Hết hạn 8 ngày
+    const expiredProjectsPayload = {
+        timestamp: Date.now() - (8 * 24 * 60 * 60 * 1000),
+        version: 1,
+        projects: sampleProjects
+    };
+    storage.set(cache.CACHE_KEY_PROJECTS, JSON.stringify(expiredProjectsPayload));
+    const expiredResult = cache.restoreProjects();
+    assert.equal(expiredResult.length, 0, 'Projects cache hết hạn phải trả mảng rỗng.');
+    assert.ok(!storage.has(cache.CACHE_KEY_PROJECTS), 'Key projects hết hạn phải bị xóa.');
+})();
+
+// 5. Kiểm tra clear cache xóa cả hai keys
 (() => {
     const { sandbox, storage } = createSandbox();
     const cache = sandbox.window.DLegalWorkItemCache;
     const grouped = new Map([['P1', new Map([['i1', { id: 'i1', projectId: 'P1' }]])]]);
     cache.save(grouped);
+    cache.saveProjects([{ id: 1 }]);
     assert.ok(storage.has(cache.CACHE_KEY));
+    assert.ok(storage.has(cache.CACHE_KEY_PROJECTS));
     cache.clear();
-    assert.ok(!storage.has(cache.CACHE_KEY), 'clear() phải xóa key khỏi storage.');
+    assert.ok(!storage.has(cache.CACHE_KEY), 'clear() phải xóa CACHE_KEY.');
+    assert.ok(!storage.has(cache.CACHE_KEY_PROJECTS), 'clear() phải xóa CACHE_KEY_PROJECTS.');
 })();
 
 console.log('Tất cả các bài kiểm tra tracker-work-item-cache đã vượt qua thành công.');

@@ -12558,7 +12558,12 @@ async function ensureProjectWorkItemsSubscription(projectId, {
         const onItems = workItems => {
             if (token !== projectWorkflowState.subscriptionToken) return;
             projectWorkflowState.subscriptionPending = false;
-            const groupedItems = new Map(projects.map(project => [String(project.id), new Map()]));
+            const groupedItems = new Map();
+            for (const project of projects) {
+                const pid = String(project.id);
+                const existing = projectWorkflowState.itemsByProject.get(pid);
+                groupedItems.set(pid, existing instanceof Map ? new Map(existing) : new Map());
+            }
             (Array.isArray(workItems) ? workItems : []).forEach(record => {
                 if (!record?.id || !record.projectId) return;
                 const recordProjectId = String(record.projectId);
@@ -16129,46 +16134,49 @@ window.addEventListener('dlegal:project-access', event => {
     const access = event.detail || {};
     syncDeletedProjectsAccessUI(access);
     if (!access.canRead) {
-        window.DLegalProjectWorkflowHydration?.clear?.();
-        workspaceDeadlineNotificationsSubscription = null;
-        stopWorkspaceDeadlineNotifications?.();
-        stopWorkspaceDeadlineNotifications = null;
-        workspaceDeadlineNotifications = [];
-        workspaceDeadlineNotificationIds = new Set();
-        workspaceDeadlineNotificationsInitialized = false;
-        closeProjectDeleteConfirm();
         stopProjectWorkItemsSubscription();
         stopProjectWorkItemScheduleSubscription();
-        projectWorkflowState.itemsByProject.clear();
-        if (typeof window.DLegalWorkItemCache?.clear === 'function') {
-            window.DLegalWorkItemCache.clear();
-        }
-        projectWorkflowState.resultPortfoliosByProject.clear();
-        projectWorkflowState.projectStatus.clear();
-        projectWorkflowState.activeProjectId = '';
-        if (projectWorkflowState.drawer.open) {
-            const drawer = document.getElementById('projectWorkItemDrawer');
-            if (drawer) {
-                drawer.hidden = true;
-                drawer.setAttribute('aria-hidden', 'true');
-                drawer.setAttribute('inert', '');
-                const dialog = drawer.querySelector('.pwi-drawer');
-                dialog?.setAttribute('aria-hidden', 'true');
-                dialog?.setAttribute('aria-modal', 'false');
+        const isAccessRevoked = access.phase === 'signed-out' || access.phase === 'forbidden' || (access.phase === 'ready' && !access.canRead);
+        if (isAccessRevoked) {
+            window.DLegalProjectWorkflowHydration?.clear?.();
+            workspaceDeadlineNotificationsSubscription = null;
+            stopWorkspaceDeadlineNotifications?.();
+            stopWorkspaceDeadlineNotifications = null;
+            workspaceDeadlineNotifications = [];
+            workspaceDeadlineNotificationIds = new Set();
+            workspaceDeadlineNotificationsInitialized = false;
+            closeProjectDeleteConfirm();
+            projectWorkflowState.itemsByProject.clear();
+            if (typeof window.DLegalWorkItemCache?.clear === 'function') {
+                window.DLegalWorkItemCache.clear();
             }
-            document.body.classList.remove('pwi-drawer-open');
-            projectWorkflowState.drawer.history = null;
-            projectWorkflowState.drawer.notice = null;
-            projectWorkflowState.drawer.draftDirty = false;
-            if (projectWorkflowState.drawer.busy) projectWorkflowState.drawer.closeAfterBusy = true;
-            else {
+            projectWorkflowState.resultPortfoliosByProject.clear();
+            projectWorkflowState.projectStatus.clear();
+            projectWorkflowState.activeProjectId = '';
+            if (projectWorkflowState.drawer.open) {
+                const drawer = document.getElementById('projectWorkItemDrawer');
+                if (drawer) {
+                    drawer.hidden = true;
+                    drawer.setAttribute('aria-hidden', 'true');
+                    drawer.setAttribute('inert', '');
+                    const dialog = drawer.querySelector('.pwi-drawer');
+                    dialog?.setAttribute('aria-hidden', 'true');
+                    dialog?.setAttribute('aria-modal', 'false');
+                }
+                document.body.classList.remove('pwi-drawer-open');
+                projectWorkflowState.drawer.history = null;
+                projectWorkflowState.drawer.notice = null;
                 projectWorkflowState.drawer.draftDirty = false;
-                closeProjectWorkItemDrawer({ force: true, restoreFocus: false });
+                if (projectWorkflowState.drawer.busy) projectWorkflowState.drawer.closeAfterBusy = true;
+                else {
+                    projectWorkflowState.drawer.draftDirty = false;
+                    closeProjectWorkItemDrawer({ force: true, restoreFocus: false });
+                }
             }
+            projectWorkflowState.members = [];
+            projectWorkflowState.membersLoaded = false;
+            projectWorkflowState.membersLoadedAt = 0;
         }
-        projectWorkflowState.members = [];
-        projectWorkflowState.membersLoaded = false;
-        projectWorkflowState.membersLoadedAt = 0;
         return;
     }
     if (access.canRead) ensureWorkspaceDeadlineNotificationsSubscription();
@@ -17055,3 +17063,14 @@ function restoreTrackerStateFromUrl(requestedState = null) {
 }
 
 window.restoreTrackerStateFromUrl = restoreTrackerStateFromUrl;
+
+if (typeof renderTracker === 'function' && Array.isArray(projects) && projects.length > 0) {
+    try {
+        const initialUi = window.DLegalUiState?.readUiState?.();
+        if (initialUi?.project && typeof restoreTrackerStateFromUrl === 'function') {
+            restoreTrackerStateFromUrl(initialUi);
+        } else {
+            renderTracker();
+        }
+    } catch (_) {}
+}

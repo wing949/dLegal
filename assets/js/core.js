@@ -1,5 +1,7 @@
 // Datastores
-        let projects = [];
+        let projects = (typeof window !== 'undefined' && typeof window.DLegalWorkItemCache?.restoreProjects === 'function')
+            ? (window.DLegalWorkItemCache.restoreProjects() || [])
+            : [];
 
         // UI State
         const initialUiState = window.DLegalUiState?.readUiState?.() || {};
@@ -615,6 +617,9 @@
                 currentActiveProjectId = null;
             }
             isApplyingCloudProjects = false;
+            if (typeof window.DLegalWorkItemCache?.saveProjects === 'function') {
+                window.DLegalWorkItemCache.saveProjects(projects);
+            }
             const activeProjectIds = projects
                 .filter(project => !window.dLegalCloudStore?.isProjectArchivedRecord?.(project))
                 .map(project => String(project?.id || '').trim())

@@ -28,6 +28,18 @@
         const pendingIds = new Set();
         const subscriptions = new Map();
         const itemsByProject = new Map();
+        if (typeof global.DLegalWorkItemCache?.restore === 'function') {
+            try {
+                const cachedMap = global.DLegalWorkItemCache.restore();
+                if (cachedMap instanceof Map) {
+                    for (const [pid, pMap] of cachedMap.entries()) {
+                        if (pMap instanceof Map && pMap.size > 0) {
+                            itemsByProject.set(pid, Array.from(pMap.values()));
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
 
         const emit = () => {
             if (closed || typeof onItems !== 'function') return;
@@ -80,7 +92,9 @@
                 }
             });
             await Promise.all(additions);
-            emit();
+            if (itemsByProject.size > 0 || nextIds.size === 0) {
+                emit();
+            }
         };
 
         const reconcile = nextProjectIds => {
