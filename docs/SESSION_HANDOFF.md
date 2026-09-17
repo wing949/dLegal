@@ -3,6 +3,9 @@
 - Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Deadline đầu việc liên kết kế thừa lịch thủ tục nguồn (17/09/2026)** (`assets/js/tracker-linked-deadline.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`):
+  - Các đầu việc tự động liên kết từ thủ tục trước hiển thị deadline, trạng thái sớm/trễ và lịch sử đối chiếu theo ngày kết thúc của thủ tục nguồn; thay đổi lịch nguồn được phản ánh động mà không dùng deadline riêng của bước đích.
+  - Lịch liên kết vẫn ở chế độ chỉ đọc trên giao diện, giữ nguyên metadata phân công/trạng thái kế thừa và không làm thay đổi các đầu việc thông thường.
 - **Lưu bộ đệm Client Stale-While-Revalidate hiển thị ngay tiến trình Dashboard 0ms (17/09/2026)** (`assets/js/tracker-work-item-cache.js`, `assets/js/tracker.js`, `app.html`, `scripts/test-tracker-work-item-cache.js`, `scripts/test-project-overview-workflow.js`, `package.json`):
   - Khắc phục triệt để độ trễ mạng vật lý 2–3s của Cloud Firestore khi vừa tải trang Dashboard: nạp tức thì dữ liệu đầu việc từ `localStorage` (`dlegal_portfolio_work_items_cache_v1`) ngay tại thời điểm khởi tạo (`projectWorkflowState.itemsByProject`), giúp tỷ lệ % tiến trình hiển thị ngay lập tức (0ms).
   - Tách module độc lập `tracker-work-item-cache.js` (135 dòng, tuân thủ giới hạn < 2.000 dòng theo AGENTS.md), hỗ trợ lưu nén dữ liệu đầu việc (`save`), phục hồi với bộ lọc dự án và kiểm tra hạn sử dụng 7 ngày (`restore`), xóa an toàn (`clear`).

@@ -24,6 +24,7 @@ const featureFiles = [
     'assets/js/project-work-item-checkin-ui.js',
     'assets/js/project-work-item-revision-history.js',
     'assets/js/project-workflow-hydration.js',
+    'assets/js/tracker-linked-deadline.js',
     'assets/js/tracker.js',
     'assets/js/project-create-fast-path.js',
     'assets/js/data/project-creation-modes.js',
@@ -113,6 +114,7 @@ function testContracts() {
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
+    assert.match(app, /tracker-linked-deadline\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module deadline liên kết phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -221,6 +223,7 @@ function testContracts() {
         'assets/js/schedule-template.js',
         'assets/js/schedule-manager.js',
         'assets/js/core.js',
+        'assets/js/tracker-linked-deadline.js',
         'assets/js/tracker.js',
         'assets/js/project-create-fast-path.js',
         'assets/js/roadmap.js',
@@ -1243,6 +1246,7 @@ function createTrackerContext() {
     vm.runInContext(readUtf8('assets/js/project-work-item-checkin-ui.js'), context, { filename: 'project-work-item-checkin-ui.js' });
     vm.runInContext(readUtf8('assets/js/project-work-item-revision-history.js'), context, { filename: 'project-work-item-revision-history.js' });
     vm.runInContext(readUtf8('assets/js/project-result-linking.js'), context, { filename: 'project-result-linking.js' });
+    vm.runInContext(readUtf8('assets/js/tracker-linked-deadline.js'), context, { filename: 'tracker-linked-deadline.js' });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
@@ -3380,6 +3384,45 @@ function testLinkedWorkItemPresentationContract() {
     assert.match(result.assigneeHtml, /Nguyễn An/, 'Đầu việc liên kết phải hiển thị người phụ trách được kế thừa');
     assert.match(result.assigneeHtml, /Nguyễn Thế Phúc/, 'Đầu việc liên kết phải hiển thị đủ người phụ trách được kế thừa');
     assert.equal(result.actionHtml, '', 'Đầu việc liên kết không được hiện form Checklist hoặc Check-in riêng');
+}
+
+function testLinkedWorkItemDeadlineFollowsSourceProcedure() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.startDates = { 1: '2026-06-01', 2: '2026-07-01' };
+        project.deadlines = { 1: '2026-06-19', 2: '2026-07-31' };
+        project.stepDurations = { 1: 15, 2: 45 };
+        const itemIndex = STEP_DOCUMENTS[2].findIndex(item => item.key === 'cdt_legal');
+        const item = STEP_DOCUMENTS[2][itemIndex];
+        const record = {
+            id: getProjectWorkItemId(project.id, 2, item.key),
+            projectId: project.id,
+            stepId: 2,
+            itemKey: item.key,
+            status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+            isAutoLinked: true,
+            linkedSourceStepId: 1,
+            scheduleMode: PROJECT_WORK_ITEM_SCHEDULE_MODE.FIXED,
+            plannedStartDate: '2026-06-01',
+            plannedDurationWorkingDays: 45,
+            plannedDeadlineDate: '2026-07-31',
+            actualCompletionDate: '2026-06-15'
+        };
+        const meta = getProjectWorkItemDeadlineMeta(project, 2, item, record, false);
+        return JSON.stringify({
+            deadline: meta.target.plannedDeadlineDate,
+            dateLabel: meta.dateLabel,
+            statusLabel: meta.statusLabel,
+            modeLabel: meta.modeLabel,
+            conflict: meta.conflict
+        });
+    })()`, context));
+    assert.equal(result.deadline, '2026-06-19', 'Deadline đầu việc liên kết phải lấy theo thủ tục nguồn');
+    assert.equal(result.dateLabel, '19/06/2026', 'Deadline liên kết phải hiển thị theo lịch thủ tục nguồn');
+    assert.equal(result.statusLabel, 'Xong sớm 4 ngày', 'Trạng thái phải đối chiếu với deadline của thủ tục nguồn');
+    assert.equal(result.modeLabel, 'Theo đầu việc nguồn', 'Đầu việc liên kết phải nhận diện nguồn lịch kế thừa');
+    assert.equal(result.conflict, false, 'Deadline liên kết không được bị đánh dấu lệch khung của bước đích');
 }
 
 function testLinkedWorkItemSelectionUsesCatalogMetadata() {
@@ -6886,6 +6929,7 @@ async function run() {
     testReopenReasonTemplateSelectionBehavior();
     testReopenReasonTemplatePresentationContract();
     testLinkedWorkItemPresentationContract();
+    testLinkedWorkItemDeadlineFollowsSourceProcedure();
     testLinkedWorkItemSelectionUsesCatalogMetadata();
     testUnifiedDateFormatting();
     testLegacySchedulePayloadDatesNormalizeToIso();

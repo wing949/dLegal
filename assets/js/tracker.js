@@ -8964,14 +8964,22 @@ function getProjectWorkItemStoredScheduleTarget(project, stepId, record, include
     };
 }
 
+function getProjectWorkItemProcedureScheduleTarget(project, stepId, includeDraft = true) {
+    return window.DLegalLinkedDeadline?.getProcedureScheduleTarget?.(project, stepId, includeDraft) || {
+        mode: PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT,
+        plannedStartDate: '',
+        plannedDurationWorkingDays: 0,
+        plannedDeadlineDate: '',
+        predecessorWorkItemId: '',
+        lagWorkingDays: 0,
+        isInherited: true
+    };
+}
+
 function getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, includeDraft = true) {
     const isCompleted = isProjectWorkItemCompletionConfirmed(record, null);
     const target = getProjectWorkItemStoredScheduleTarget(project, stepId, record, isCompleted ? false : includeDraft);
-    const planningProject = includeDraft ? getPlanningView(project) : project;
-    const procedureStart = String(planningProject.startDates?.[stepId] || '');
-    const procedureDeadline = String(planningProject.deadlines?.[stepId] || '');
-    const procedureDuration = Number(planningProject.stepDurations?.[stepId])
-        || countProjectWorkingDaysInclusive(project, parseDateInput(procedureStart), parseDateInput(procedureDeadline));
+    const procedureTarget = getProjectWorkItemProcedureScheduleTarget(project, stepId, includeDraft);
     const hasCanonicalSnapshot = Boolean(
         target.scheduleRevision > 0
         && target.plannedStartDate
@@ -8982,9 +8990,7 @@ function getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, incl
     if (target.mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT && !(isCompleted && hasCanonicalSnapshot)) {
         return {
             ...target,
-            plannedStartDate: procedureStart,
-            plannedDurationWorkingDays: Math.max(0, Number(procedureDuration) || 0),
-            plannedDeadlineDate: procedureDeadline,
+            ...procedureTarget,
             isInherited: true
         };
     }
@@ -9040,12 +9046,22 @@ function getProjectWorkItemActualFinish(record, item) {
 }
 
 function getProjectWorkItemDeadlineMeta(project, stepId, item, record, includeDraft = true) {
-    const target = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, includeDraft);
+    let target = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, includeDraft);
+    const linkedSourceStepId = getProjectWorkItemInheritedStepId(item) || getProjectWorkItemInheritedStepId(record);
+    if (linkedSourceStepId) {
+        target = {
+            ...target,
+            ...getProjectWorkItemProcedureScheduleTarget(project, linkedSourceStepId, includeDraft),
+            isLinkedSource: true,
+            linkedSourceStepId
+        };
+    }
     const start = parseDateInput(target.plannedStartDate);
     const deadline = parseDateInput(target.plannedDeadlineDate);
     const planningProject = includeDraft ? getPlanningView(project) : project;
-    const procedureStart = parseDateInput(planningProject.startDates?.[stepId]);
-    const procedureDeadline = parseDateInput(planningProject.deadlines?.[stepId]);
+    const scheduleStepId = linkedSourceStepId || stepId;
+    const procedureStart = parseDateInput(planningProject.startDates?.[scheduleStepId]);
+    const procedureDeadline = parseDateInput(planningProject.deadlines?.[scheduleStepId]);
     const modeLabel = isProjectWorkItemInherited(item)
         ? projectWorkflowText('schedule.fromSourceWorkItem', 'Theo đầu việc nguồn')
         : projectWorkflowText('schedule.withinProcedureWindow', 'Trong khung thủ tục');
