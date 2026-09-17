@@ -59,6 +59,18 @@
         };
     }
 
+    function resolveEmbedResultLabel(documentItem, fallbackLabel = '', options = {}) {
+        const fallback = String(fallbackLabel || '').trim();
+        const purpose = String(documentItem?.purpose || '').trim();
+        const sourceType = String(documentItem?.sourceType || '').trim();
+        if (
+            purpose === 'final_result' &&
+            sourceType !== 'checkin_revision' &&
+            options?.isFinalResultWorkItem === true
+        ) return 'Kết quả';
+        return fallback;
+    }
+
     function resolvePortfolioHost(host) {
         if (host?.isConnected) return host;
         const documentRef = root.document;
@@ -71,6 +83,7 @@
         hasArtifacts,
         pickLatestArtifactRevision,
         buildCheckInResultDocument,
+        resolveEmbedResultLabel,
         resolvePortfolioHost
     });
 })(typeof window !== 'undefined' ? window : globalThis);

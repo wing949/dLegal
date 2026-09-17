@@ -107,9 +107,9 @@ function testContracts() {
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-01[\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
-    assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-01/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
+    assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-02/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
-    assert.match(app, /project-result-linking\.js\?v=20260916-03[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
+    assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -1234,6 +1234,7 @@ function createTrackerContext() {
     vm.runInContext(readUtf8('assets/js/data/project-creation-modes.js'), context, { filename: 'project-creation-modes.js' });
     window.DLegalProjectCreationModes = context.DLegalProjectCreationModes;
     vm.runInContext(readUtf8('assets/js/project-work-item-checkin-ui.js'), context, { filename: 'project-work-item-checkin-ui.js' });
+    vm.runInContext(readUtf8('assets/js/project-result-linking.js'), context, { filename: 'project-result-linking.js' });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
@@ -4370,11 +4371,24 @@ function testProjectResultPortfolioBehavior() {
                 files: [{ id: 'irc-pdf', name: 'irc.pdf', size: 1024 }]
             }
         }, { record: baseRecord });
+        const explicitResultHtml = renderProjectResultPortfolio(project, {
+            status: 'ready',
+            documents: [{
+                id: 'result-explicit-submission',
+                projectId: String(project.id),
+                workItemId: baseRecord.id,
+                purpose: 'final_result',
+                number: 'QĐ-01',
+                subject: 'Quyết định phê duyệt quy hoạch gốc',
+                files: [{ id: 'explicit-result-pdf', name: 'quyet-dinh.pdf', size: 1024 }]
+            }]
+        });
         return JSON.stringify({
             html,
             acceptanceHtml,
             checkInHtml,
             checkInCell,
+            explicitResultHtml,
             openedSource,
             missingSource,
             opened,
@@ -4427,6 +4441,8 @@ function testProjectResultPortfolioBehavior() {
     includes(rendered.checkInCell, 'Kết quả từ Check-in', 'Kết quả thủ tục phải hiển thị kết quả lấy từ revision Check-in.');
     includes(rendered.checkInCell, 'data-record-type="revision"', 'Tệp lấy từ revision Check-in phải giữ đúng loại bản ghi để tải an toàn.');
     includes(rendered.checkInCell, 'data-record-id="rev-2"', 'Tệp lấy từ revision Check-in phải giữ đúng mã revision.');
+    includes(rendered.explicitResultHtml, 'CP lần đầu · Kết quả', 'Embed phải đổi nhãn thành Kết quả sau khi Tờ trình đã ghi kết quả.');
+    assert.equal(rendered.explicitResultHtml.includes('CP lần đầu · Tờ trình quy hoạch gốc'), false, 'Embed kết quả đã xác nhận không được giữ nhãn Tờ trình nguồn.');
 
     const dialogOpened = JSON.parse(vm.runInContext(`(() => {
         const project = projects[0];

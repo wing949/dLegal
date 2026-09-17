@@ -3,6 +3,11 @@
 - Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Đổi nhãn embed Tờ trình thành Kết quả sau khi xác nhận kết quả cuối cùng (17/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`, `app.html`):
+  - Khi đầu việc nghiệp vụ yêu cầu `final_result` (như Tờ trình quy hoạch) đã lưu hồ sơ Kết quả thành công, embed trong Tab Kết quả thủ tục hiển thị `CP lần đầu · Kết quả` thay vì lặp lại tên Tờ trình nguồn.
+  - Embed sinh tạm từ revision Check-in chưa phải hồ sơ Kết quả riêng nên vẫn giữ tên đầu việc; các đầu việc thông thường vẫn giữ nhãn riêng để phân biệt nhiều kết quả trong cùng thủ tục.
+  - Logic nhãn dùng module liên kết kết quả với cờ yêu cầu nghiệp vụ, không suy đoán từ nội dung tiêu đề; bump cache-buster `project-result-linking.js?v=20260917-02`, `tracker.js?v=20260917-02`.
+  - Regression bao phủ kết quả cuối cùng của Tờ trình và bảo đảm embed Check-in chưa ghi Kết quả không đổi nhãn.
 - **Rút ngắn thời gian hydrate tiến độ Dashboard sau reload (17/09/2026)** (`assets/js/firebase-work-item-portfolio-subscription.js`, `assets/js/tracker-dashboard-work-item-hydration.js`, `assets/js/firebase-sync.js`, `assets/js/core.js`, `app.html`):
   - Dashboard truyền danh sách dự án đã có sẵn từ project index để mở listener đầu việc theo từng dự án song song ngay lập tức; không chờ đọc lại state doc rồi mới fan-out.
   - Module portfolio duy trì map listener theo project, gộp snapshot realtime và reconcile khi danh sách dự án thay đổi qua sự kiện `dlegal:projects-updated`; dự án lưu trữ không được mở listener.

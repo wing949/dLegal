@@ -2474,7 +2474,11 @@ function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, 
         if (isArchivedIteration) {
             baseLabel += ` · ${projectWorkflowText('projectWorkflow.result.archivedIteration', 'Đã xóa khỏi quy trình')}`;
         }
-        const workItemLabel = String(resultLabel || doc.workItemTitle || doc.workItemName || '').trim();
+        const fallbackWorkItemLabel = String(resultLabel || doc.workItemTitle || doc.workItemName || '').trim();
+        const workItemLabel = window.DLegalProjectResultLinking?.resolveEmbedResultLabel?.(doc, fallbackWorkItemLabel, {
+            isFinalResultWorkItem: getProjectWorkItemCompletionRequirement(null, source?.record) === 'final_result'
+        })
+            || fallbackWorkItemLabel;
         if (workItemLabel) baseLabel += ` · ${workItemLabel}`;
         return baseLabel;
     })();
