@@ -66,3 +66,17 @@ test('revision history distinguishes on-time and late completion', () => {
   assert.equal(late.status, 'late');
   assert.equal(late.varianceDays, 1);
 });
+
+test('legacy revision history renders an explicit missing-date state', () => {
+  const html = revisionHistory.renderRevisionCompletionTiming({
+    plannedDeadlineDate: '2026-06-16'
+  }, {
+    formatDate: value => value === '2026-06-16' ? '16/06/2026' : value,
+    escapeHtml
+  });
+  assert.match(html, /Ngày hoàn thành thực tế/);
+  assert.match(html, /Chưa ghi nhận/);
+  assert.match(html, /Deadline đối chiếu/);
+  assert.match(html, /16\/06\/2026/);
+  assert.match(html, /Chưa đủ dữ liệu đối chiếu/);
+});

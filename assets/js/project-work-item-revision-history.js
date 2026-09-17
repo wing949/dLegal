@@ -50,7 +50,6 @@
 
     function renderRevisionCompletionTiming(revision, options = {}) {
         const timing = getRevisionCompletionTiming(revision, options);
-        if (!timing) return '';
         const formatDate = typeof options.formatDate === 'function'
             ? options.formatDate
             : value => value;
@@ -64,6 +63,24 @@
             'projectWorkflow.checkin.actualCompletionDate',
             'Ngày hoàn thành thực tế'
         );
+        const deadlineDate = normalizeDateKey(revision?.plannedDeadlineDate)
+            || normalizeDateKey(options.deadlineDate);
+        if (!timing) {
+            const missingActualLabel = translate(
+                'projectWorkflow.checkin.actualCompletionDateMissing',
+                'Chưa ghi nhận'
+            );
+            const missingStatusLabel = translate(
+                'schedule.completionTimingUnavailable',
+                'Chưa đủ dữ liệu đối chiếu'
+            );
+            const deadlineLabel = translate('schedule.deadlineReference', 'Deadline đối chiếu');
+            return `<div class="pwi-revision-timing pwi-revision-timing--muted" aria-label="${escapeHtml(actualLabel)}">
+                <span class="pwi-revision-timing-date"><strong>${escapeHtml(actualLabel)}</strong><span>${escapeHtml(missingActualLabel)}</span></span>
+                ${deadlineDate ? `<span class="pwi-revision-timing-deadline"><span>${escapeHtml(deadlineLabel)}</span><time datetime="${escapeHtml(deadlineDate)}">${escapeHtml(formatDate(deadlineDate))}</time></span>` : ''}
+                <span class="pwi-status-badge pwi-status-badge--muted">${escapeHtml(missingStatusLabel)}</span>
+            </div>`;
+        }
         const statusLabel = timing.status === 'late'
             ? translate('schedule.finishedLate', `Xong trễ ${timing.varianceDays} ngày`, { days: timing.varianceDays })
             : timing.status === 'early'

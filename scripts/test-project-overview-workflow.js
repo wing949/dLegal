@@ -111,7 +111,7 @@ function testContracts() {
     assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
-    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
+    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
