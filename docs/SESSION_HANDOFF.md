@@ -3,6 +3,10 @@
 - Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Khắc phục lỗi Lưu lịch khi còn thủ tục thiếu ngày (17/09/2026)** (`functions/src/projects.js`, `functions/test/projects.test.js`):
+  - `scheduleSnapshotFromProject` chỉ đưa một thủ tục vào Kế hoạch gốc/Revision khi có đủ ngày bắt đầu, ngày kết thúc và thời lượng; các bước chưa lập lịch được bỏ qua an toàn để hỗ trợ lưu từng bước.
+  - Dữ liệu lịch cũ dạng ISO có phần thời gian (`yyyy-MM-ddTHH:mm:ss...`) được chuẩn hóa về ngày ISO trước khi tạo snapshot; ngày hiển thị `dd/MM/yyyy` tiếp tục được hỗ trợ.
+  - Khi dữ liệu ngày thực sự sai, thông báo nêu rõ tên thủ tục bị lỗi thay vì dùng nhãn chung; bổ sung regression cho lịch từng bước thiếu ngày và dữ liệu ISO có thời gian.
 - **Hydrate tiến độ thực tế trên Dashboard ngay sau reload (17/09/2026)** (`assets/js/tracker-dashboard-work-item-hydration.js`, `assets/js/tracker.js`, `app.html`, `scripts/test-dashboard-work-item-hydration.js`, `scripts/test-project-overview-workflow.js`):
   - Dashboard Tổng quan không còn dừng listener đầu việc khi ở scope `portfolio`; module điều phối mới đăng ký `subscribeAllProjectWorkItems` để nạp work item của toàn bộ dự án ngay khi tải lại trang.
   - Khi snapshot Firestore trả về, luồng `refreshProjectWorkflowView()` hiện có dựng lại ma trận tiến độ, KPI và danh sách bước, nên các phần trăm phản ánh dữ liệu thực tế mà không cần mở Chi tiết rồi quay lại hoặc reload thủ công.

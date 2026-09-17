@@ -1288,6 +1288,95 @@ test("lưu Kế hoạch gốc từ một thủ tục đã lập lịch khi các 
   assert.equal(result.plan.projectFinish, "2026-06-01");
 });
 
+test("lưu Kế hoạch gốc chuẩn hóa dữ liệu lịch cũ dạng ISO có thời gian", async () => {
+  const projectId = "legacy-iso-timestamps";
+  const db = new Db({ [APP_STATE_PATH]: state([{
+    id: projectId,
+    workflowStepIds: [1],
+    startDates: { 1: "2026-06-01T00:00:00.000Z" },
+    deadlines: { 1: "2026-06-22T00:00:00.000Z" },
+    stepDurations: { 1: 16 },
+    schedule: {
+      projectStartDate: "2026-06-01T00:00:00.000Z",
+      projectEndDate: "2026-06-22T00:00:00.000Z",
+      tasks: {
+        1: {
+          plannedStart: "2026-06-01T00:00:00.000Z",
+          plannedFinish: "2026-06-22T00:00:00.000Z",
+          durationWorkingDays: 16,
+          dependencies: [],
+        },
+      },
+      planVersions: [],
+    },
+  }]) });
+
+  const result = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline",
+  });
+
+  assert.equal(result.plan.tasks[0].plannedStart, "2026-06-01");
+  assert.equal(result.plan.tasks[0].plannedFinish, "2026-06-22");
+  assert.equal(result.plan.projectStart, "2026-06-01");
+  assert.equal(result.plan.projectFinish, "2026-06-22");
+});
+
+test("bỏ qua thủ tục còn thiếu ngày khi tạo Kế hoạch gốc từ lịch từng bước", async () => {
+  const projectId = "partial-missing-date";
+  const db = new Db({ [APP_STATE_PATH]: state([{
+    id: projectId,
+    workflowStepIds: [1, 2],
+    startDates: { 1: "01/06/2026" },
+    deadlines: { 1: "22/06/2026" },
+    stepDurations: { 1: 16, 2: 45 },
+    schedule: {
+      tasks: {
+        1: { plannedStart: "01/06/2026", plannedFinish: "22/06/2026", durationWorkingDays: 16, dependencies: [] },
+      },
+      planVersions: [],
+    },
+  }]) });
+
+  const result = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline",
+  });
+
+  assert.deepEqual(result.plan.tasks.map(task => task.id), ["1"]);
+  assert.equal(result.plan.tasks[0].plannedStart, "2026-06-01");
+  assert.equal(result.plan.tasks[0].plannedFinish, "2026-06-22");
+});
+
+test("báo rõ thủ tục khi ngày lịch đã lập bị sai định dạng", async () => {
+  const projectId = "invalid-schedule-date";
+  const db = new Db({ [APP_STATE_PATH]: state([{
+    id: projectId,
+    workflowStepIds: [1],
+    startDates: { 1: "sai-ngay" },
+    deadlines: { 1: "22/06/2026" },
+    stepDurations: { 1: 16 },
+    schedule: {
+      tasks: {
+        1: {
+          name: "Giấy tờ pháp lý của Chủ đầu tư",
+          plannedStart: "sai-ngay",
+          plannedFinish: "22/06/2026",
+          durationWorkingDays: 16,
+          dependencies: [],
+        },
+      },
+      planVersions: [],
+    },
+  }]) });
+
+  await assert.rejects(
+    saveProjectScheduleVersion({
+      db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline",
+    }),
+    error => error.code === "invalid-argument"
+      && error.message.includes("Ngày bắt đầu của Giấy tờ pháp lý của Chủ đầu tư"),
+  );
+});
+
 test("chấp nhận đề xuất lịch cũ chuẩn hóa ngày hiển thị về ISO", async () => {
   const proposal = draftScheduleProposal("legacy-display-proposal");
   proposal.proposedSchedule.projectStart = "05/01/2026";

@@ -504,6 +504,8 @@ function normalizeStoredScheduleDate(value, label) {
       label,
     );
   }
+  const isoTimestampMatch = raw.match(/^(\d{4}-\d{2}-\d{2})(?:T|\s)/);
+  if (isoTimestampMatch) return normalizeISODate(isoTimestampMatch[1], label);
   return normalizeISODate(raw, label);
 }
 
@@ -668,19 +670,19 @@ function scheduleSnapshotFromProject(project, canonicalSchedule = null) {
     const durationWorkingDays = Number(
       canonicalStep.plannedDurationWorkingDays || project.stepDurations?.[stepId] || stored.durationWorkingDays,
     ) || 0;
-    if (!rawStart && !rawFinish && !durationWorkingDays) return null;
     const customTitle = project.customWorkflowSteps?.[stepId]?.title;
-    const plannedStart = normalizeStoredScheduleDate(rawStart, "Ngày bắt đầu kế hoạch");
-    const plannedFinish = normalizeStoredScheduleDate(rawFinish, "Ngày hoàn thành kế hoạch");
-    if (!durationWorkingDays) {
-      fail("invalid-argument", `Lịch ${customTitle || stored.name || `Bước ${stepId}`} chưa có thời lượng.`);
-    }
+    const stepLabel = String(customTitle || stored.name || `Bước ${stepId}`).trim() || `Bước ${stepId}`;
+    // A procedure is scheduled only when its complete window is available.
+    // Other procedures may still be waiting for their individual schedule.
+    if (!rawStart || !rawFinish || !durationWorkingDays) return null;
+    const plannedStart = normalizeStoredScheduleDate(rawStart, `Ngày bắt đầu của ${stepLabel}`);
+    const plannedFinish = normalizeStoredScheduleDate(rawFinish, `Ngày hoàn thành của ${stepLabel}`);
     if (plannedFinish < plannedStart) {
-      fail("invalid-argument", "Ngày hoàn thành của thủ tục không thể sớm hơn ngày bắt đầu.");
+      fail("invalid-argument", `Ngày hoàn thành của ${stepLabel} không thể sớm hơn ngày bắt đầu.`);
     }
     return {
       id: stepId,
-      name: String(customTitle || stored.name || `Bước ${stepId}`).trim(),
+      name: stepLabel,
       plannedStart,
       plannedFinish,
       durationWorkingDays,
