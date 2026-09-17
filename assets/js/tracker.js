@@ -2183,6 +2183,7 @@ function getProjectResultSource(project, workItemId) {
         stepId,
         iterationId,
         itemIndex,
+        item: items[itemIndex] || null,
         isAvailable: itemIndex >= 0 && iterations.includes(iterationId)
     };
 }
@@ -2209,12 +2210,14 @@ function getProjectResultPortfolioGroups(project, documents) {
                 iterationId: source.iterationId,
                 iterationLabel: getProjectProcedureIterationLabel(project, source.stepId, source.iterationId),
                 isArchivedIteration,
+                requiresFinalResult: false,
                 entries: []
             });
         }
         groupsByKey.get(groupKey).entries.push({
             document: documentItem,
             source,
+            isFinalResultWorkItem: getProjectWorkItemCompletionRequirement(source.item, source.record) === 'final_result',
             isCurrent: String(source.record.latestResultDocumentId || '') === String(documentItem.id || '')
         });
     });
@@ -2234,6 +2237,14 @@ function getProjectResultPortfolioGroups(project, documents) {
         return rightTime - leftTime || String(left.document?.subject || '').localeCompare(String(right.document?.subject || ''), 'vi');
     };
     groups.forEach(group => {
+        const groupRecords = [...getProjectWorkItemMap(projectId).values()].filter(record => (
+            Number(record?.stepId) === Number(group.stepId)
+            && getProjectResultSourceIteration(record?.itemKey).iterationId === group.iterationId
+        ));
+        group.requiresFinalResult = groupRecords.some(record => {
+            const recordSource = getProjectResultSource(project, record.id);
+            return getProjectWorkItemCompletionRequirement(recordSource?.item, record) === 'final_result';
+        });
         const latestEntryByWorkItem = new Map();
         group.entries.forEach(entry => {
             const workItemKey = String(entry?.source?.record?.id || entry?.document?.workItemId || entry?.document?.id || '');
@@ -2246,6 +2257,12 @@ function getProjectResultPortfolioGroups(project, documents) {
             if (compareResultEntries(entry, previous) < 0) latestEntryByWorkItem.set(workItemKey, entry);
         });
         group.entries = [...latestEntryByWorkItem.values()];
+        group.entries = window.DLegalProjectResultLinking?.selectProcedureFinalResultEntries?.(
+            group.entries,
+            group.requiresFinalResult
+        ) || (group.requiresFinalResult
+            ? group.entries.filter(entry => entry?.isFinalResultWorkItem === true)
+            : group.entries);
         group.entries.sort(compareResultEntries);
         group.result = group.entries[0] || null;
     });
@@ -2478,7 +2495,9 @@ function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, 
         }
         const fallbackWorkItemLabel = String(resultLabel || doc.workItemTitle || doc.workItemName || '').trim();
         const workItemLabel = window.DLegalProjectResultLinking?.resolveEmbedResultLabel?.(doc, fallbackWorkItemLabel, {
-            isFinalResultWorkItem: getProjectWorkItemCompletionRequirement(null, source?.record) === 'final_result'
+            isFinalResultWorkItem: getProjectWorkItemCompletionRequirement(source?.item, source?.record) === 'final_result',
+            stepId: source?.record?.stepId,
+            itemKey: source?.record?.itemKey
         })
             || fallbackWorkItemLabel;
         if (workItemLabel) baseLabel += ` · ${workItemLabel}`;

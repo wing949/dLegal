@@ -108,11 +108,11 @@ function testContracts() {
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
-    assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-01[\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
-    assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
-    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
+    assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-0[1-9][\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
+    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*core\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Core.');
+    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
-    assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
+    assert.match(app, /project-result-linking\.js\?v=20260917-03[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
     assert.match(app, /tracker-linked-deadline\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module deadline liên kết phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
@@ -4485,8 +4485,8 @@ function testProjectResultPortfolioBehavior() {
     includes(rendered.html, 'project-result-portfolio-summary', 'Disclosure Kết quả phải có summary riêng để mở bằng chuột và bàn phím.');
     includes(text, 'Bước 2', 'Kết quả phải được nhóm theo thủ tục');
     includes(text, 'CP lần đầu', 'Kết quả gốc phải nằm trong đợt CP lần đầu');
-    includes(text, 'Bản vẽ quy hoạch gốc', 'Một thủ tục phải hiển thị đầy đủ kết quả của các đầu việc đã hoàn thành.');
-    includes(text, '4 kết quả', 'Bộ đếm Kết quả phải tính từng kết quả của các đầu việc, không chỉ số thủ tục.');
+    assert.equal(text.includes('Bản vẽ quy hoạch gốc'), false, 'Tab Kết quả thủ tục không được hiển thị hồ sơ trung gian của Quy hoạch.');
+    includes(text, '3 kết quả', 'Bộ đếm Kết quả phải tính các kết quả cuối cùng của thủ tục và các đợt điều chỉnh.');
     includes(text, 'Điều chỉnh 1', 'Kết quả phải phân biệt Điều chỉnh 1');
     includes(text, 'Điều chỉnh 9 · Đã xóa khỏi quy trình', 'Kết quả của đợt đã xóa vẫn phải giữ để tra cứu lịch sử');
     includes(rendered.html, 'Quyết định phê duyệt quy hoạch gốc', 'Section phải hiển thị kết quả thuộc CP lần đầu');
@@ -4520,7 +4520,7 @@ function testProjectResultPortfolioBehavior() {
     includes(rendered.checkInCell, 'Kết quả từ Check-in', 'Kết quả thủ tục phải hiển thị kết quả lấy từ revision Check-in.');
     includes(rendered.checkInCell, 'data-record-type="revision"', 'Tệp lấy từ revision Check-in phải giữ đúng loại bản ghi để tải an toàn.');
     includes(rendered.checkInCell, 'data-record-id="rev-2"', 'Tệp lấy từ revision Check-in phải giữ đúng mã revision.');
-    includes(rendered.explicitResultHtml, 'CP lần đầu · Kết quả', 'Embed phải đổi nhãn thành Kết quả sau khi Tờ trình đã ghi kết quả.');
+    includes(rendered.explicitResultHtml, 'CP lần đầu · Văn bản chấp thuận', 'Kết quả của Tờ trình Quy hoạch phải hiển thị nhãn Văn bản chấp thuận.');
     assert.equal(rendered.explicitResultHtml.includes('CP lần đầu · Tờ trình quy hoạch gốc'), false, 'Embed kết quả đã xác nhận không được giữ nhãn Tờ trình nguồn.');
 
     const dialogOpened = JSON.parse(vm.runInContext(`(() => {

@@ -34,6 +34,25 @@
             ))[0] || null;
     }
 
+    function getBaseWorkItemKey(itemKey) {
+        return String(itemKey || '').trim().replace(/__(amendment_[1-9]\d*)$/, '');
+    }
+
+    function resolveProcedureFinalResultLabel({ stepId, itemKey, fallback = 'Kết quả' } = {}) {
+        const policyKey = `${Number(stepId || 0)}:${getBaseWorkItemKey(itemKey)}`;
+        const labels = {
+            '2:submission': 'Văn bản chấp thuận',
+            '3:infra_submission': 'Văn bản chấp thuận đấu nối hạ tầng kỹ thuật'
+        };
+        return labels[policyKey] || String(fallback || 'Kết quả').trim() || 'Kết quả';
+    }
+
+    function selectProcedureFinalResultEntries(entries, requiresFinalResult = false) {
+        const normalizedEntries = (Array.isArray(entries) ? entries : []).filter(Boolean);
+        if (!requiresFinalResult) return normalizedEntries;
+        return normalizedEntries.filter(entry => entry?.isFinalResultWorkItem === true);
+    }
+
     function buildCheckInResultDocument({ projectId, workItem, revision }) {
         if (!projectId || !workItem?.id || !revision?.id || !hasArtifacts(revision)) return null;
         const revisionNo = Number(revision.revisionNo || 0);
@@ -67,7 +86,7 @@
             purpose === 'final_result' &&
             sourceType !== 'checkin_revision' &&
             options?.isFinalResultWorkItem === true
-        ) return 'Kết quả';
+        ) return options.finalResultLabel || resolveProcedureFinalResultLabel(options);
         return fallback;
     }
 
@@ -82,6 +101,9 @@
         getSharePointUrls,
         hasArtifacts,
         pickLatestArtifactRevision,
+        getBaseWorkItemKey,
+        resolveProcedureFinalResultLabel,
+        selectProcedureFinalResultEntries,
         buildCheckInResultDocument,
         resolveEmbedResultLabel,
         resolvePortfolioHost
