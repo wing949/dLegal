@@ -105,7 +105,8 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2]))/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-01/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260916-03/, 'Firebase Sync phải đổi phiên bản sau khi bổ sung liên kết kết quả từ revision Check-in.');
     assert.match(app, /project-result-linking\.js\?v=20260916-03[\s\S]*firebase-sync\.js\?v=20260916-03/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
@@ -115,6 +116,7 @@ function testContracts() {
     assert.match(app, /\/assets\/css\/50-workflow-theme\.css\?v=20260903-01/, 'CSS workflow phải đổi phiên bản khi sửa focus ring để Production không giữ bản cũ.');
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
+    includes(tracker, 'window.DLegalDashboardWorkItemHydration', 'Dashboard phải điều phối subscription đầu việc qua module hydration riêng.');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
     const ganttLinksRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-links');
     const ganttLinkRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-link');
@@ -4703,7 +4705,7 @@ function testAuditRemainingIssueContracts() {
     assert.match(subscriptionFlow, /async function ensureProjectWorkItemsSubscription\(projectId, \{ scope = 'project', assigneeUid = '' \} = \{\}\)/, 'Theo dõi đầu việc phải nhận scope rõ ràng thay vì mặc định toàn portfolio.');
     assert.match(subscriptionFlow, /const usePortfolioSubscription = scope === 'portfolio' && typeof subscribeAll === 'function';/, 'Chỉ scope portfolio mới được dùng collectionGroup toàn bộ đầu việc.');
     assert.match(tracker, /ensureProjectWorkItemsSubscription\(proj\.id, \{ scope: 'project' \}\);/, 'Mở chi tiết dự án chỉ được theo dõi đầu việc của chính dự án đó.');
-    assert.match(tracker, /ensureProjectWorkItemsSubscription\(scopedActiveId, \{\s*scope: !isDetailActive && trackerDashboardScope === 'mine' \? 'portfolio' : 'project',\s*assigneeUid: !isDetailActive && trackerDashboardScope === 'mine' \? getProjectWorkflowCurrentUserId\(\) : ''\s*\}\);/, 'Chỉ Dashboard Công việc của tôi mới được theo dõi toàn portfolio kèm assigneeUid.');
+    assert.match(tracker, /dashboardScope: trackerDashboardScope[\s\S]*assigneeUid: !isDetailActive && trackerDashboardScope === 'mine'[\s\S]*dashboardHydration\.sync/, 'Dashboard phải truyền đúng scope và assigneeUid cho module đồng bộ đầu việc.');
 
     assert.match(tracker, /renderProjectDetailToolbar\(project\)[\s\S]*?canDeleteTrackedProject\(project\.id\)/, 'Nút xóa trong toolbar phải kiểm tra đúng projectId đích.');
     assert.match(tracker, /function openProjectActions\(projId\) \{\s*if \(!canDeleteTrackedProject\(projId\)\)/, 'Mở xác nhận xóa phải kiểm tra đúng projectId đích.');

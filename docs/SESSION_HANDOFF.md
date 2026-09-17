@@ -1,8 +1,13 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 16/09/2026
+- Cập nhật: 17/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Hydrate tiến độ thực tế trên Dashboard ngay sau reload (17/09/2026)** (`assets/js/tracker-dashboard-work-item-hydration.js`, `assets/js/tracker.js`, `app.html`, `scripts/test-dashboard-work-item-hydration.js`, `scripts/test-project-overview-workflow.js`):
+  - Dashboard Tổng quan không còn dừng listener đầu việc khi ở scope `portfolio`; module điều phối mới đăng ký `subscribeAllProjectWorkItems` để nạp work item của toàn bộ dự án ngay khi tải lại trang.
+  - Khi snapshot Firestore trả về, luồng `refreshProjectWorkflowView()` hiện có dựng lại ma trận tiến độ, KPI và danh sách bước, nên các phần trăm phản ánh dữ liệu thực tế mà không cần mở Chi tiết rồi quay lại hoặc reload thủ công.
+  - Trang Chi tiết vẫn chỉ theo dõi dự án đang mở; scope **Công việc của tôi** vẫn truyền `assigneeUid` và lọc trên portfolio. Khi không còn dự án hợp lệ, listener cũ được dừng an toàn.
+  - Bổ sung regression test cho ba scope và trường hợp rỗng; bump cache-buster `tracker-dashboard-work-item-hydration.js?v=20260917-01`, `tracker.js?v=20260917-01`.
 - **Liên kết Kết quả thủ tục từ revision Check-in (16/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/firebase-sync.js`, `assets/js/tracker.js`, `assets/js/i18n-project-workflow-catalog.js`, `scripts/test-firebase-project-sync.js`, `app.html`):
   - Tab **Kết quả thủ tục** vẫn ưu tiên hồ sơ `final_result`; nếu đầu việc đã `completed` nhưng chưa có hồ sơ Kết quả riêng, hệ thống lấy revision Check-in gần nhất có tệp hoặc Link SharePoint để hiển thị liên kết kết quả.
   - Projection này chỉ đọc và không tạo bản ghi giả trong Firestore; tệp tải bằng đúng `recordType: revision`, Link SharePoint mở trực tiếp, và nút **Mở đầu việc** đưa tới đúng revision Check-in trong drawer.

@@ -6550,13 +6550,32 @@ function renderTracker() {
         if (isCompletedScope) {
             stopProjectWorkItemsSubscription();
             stopProjectWorkItemScheduleSubscription();
-        } else if (!isDetailActive && trackerDashboardScope === 'portfolio') {
-            stopProjectWorkItemsSubscription();
-        } else if (scopedActiveId) {
-            ensureProjectWorkItemsSubscription(scopedActiveId, {
-                scope: !isDetailActive && trackerDashboardScope === 'mine' ? 'portfolio' : 'project',
-                assigneeUid: !isDetailActive && trackerDashboardScope === 'mine' ? getProjectWorkflowCurrentUserId() : ''
-            });
+        } else {
+            const dashboardHydration = window.DLegalDashboardWorkItemHydration;
+            const hydrationOptions = {
+                isDetailActive,
+                dashboardScope: trackerDashboardScope,
+                scopedActiveId,
+                assigneeUid: !isDetailActive && trackerDashboardScope === 'mine'
+                    ? getProjectWorkflowCurrentUserId()
+                    : '',
+                ensure: ensureProjectWorkItemsSubscription,
+                stop: stopProjectWorkItemsSubscription
+            };
+            if (typeof dashboardHydration?.sync === 'function') {
+                dashboardHydration.sync(hydrationOptions);
+            } else if (scopedActiveId) {
+                ensureProjectWorkItemsSubscription(scopedActiveId, {
+                    scope: !isDetailActive && ['portfolio', 'mine'].includes(trackerDashboardScope)
+                        ? 'portfolio'
+                        : 'project',
+                    assigneeUid: !isDetailActive && trackerDashboardScope === 'mine'
+                        ? getProjectWorkflowCurrentUserId()
+                        : ''
+                });
+            } else {
+                stopProjectWorkItemsSubscription();
+            }
         }
     } else {
         stopProjectWorkItemsSubscription();
