@@ -109,6 +109,7 @@ function testContracts() {
     assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-01[\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
     assert.match(app, /tracker-dashboard-work-item-hydration\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module nạp tiến độ Dashboard phải được tải trước Tracker.');
+    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-02[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
