@@ -11,6 +11,10 @@
 - **Deadline đầu việc liên kết kế thừa lịch thủ tục nguồn (17/09/2026)** (`assets/js/tracker-linked-deadline.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`):
   - Các đầu việc tự động liên kết từ thủ tục trước hiển thị deadline, trạng thái sớm/trễ và lịch sử đối chiếu theo ngày kết thúc của thủ tục nguồn; thay đổi lịch nguồn được phản ánh động mà không dùng deadline riêng của bước đích.
   - Lịch liên kết vẫn ở chế độ chỉ đọc trên giao diện, giữ nguyên metadata phân công/trạng thái kế thừa và không làm thay đổi các đầu việc thông thường.
+- **Sửa lỗi Lưu lịch với đầu việc liên kết (18/09/2026)** (`assets/js/tracker-linked-deadline.js`, `app.html`, `scripts/test-project-overview-workflow.js`):
+  - Resolver deadline liên kết trước đây trả về alias client-only `inherit`, khiến toàn bộ payload Lưu lịch bị backend từ chối với lỗi “Kiểu deadline đầu việc không hợp lệ”.
+  - Chuẩn hóa về wire value `follow_procedure` mà RPC lịch chấp nhận; đầu việc liên kết tiếp tục kế thừa lịch thủ tục nguồn và không cần cho phép deadline riêng.
+  - Bổ sung regression kiểm tra cả resolver và payload lưu lịch; bump cache-buster module để Production nhận mã sửa.
 - **Chỉ hiển thị kết quả cuối cùng của thủ tục (17/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`):
   - Tab Kết quả thủ tục lọc các hồ sơ trung gian khi thủ tục có đầu việc yêu cầu `final_result`; Quy hoạch chỉ còn kết quả của Tờ trình thay vì liệt kê bản vẽ, báo cáo và công văn hỗ trợ.
   - Nhãn kết quả của Tờ trình Quy hoạch được hiển thị là “Văn bản chấp thuận”, vẫn giữ liên kết/file và thao tác mở đầu việc nguồn.

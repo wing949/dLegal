@@ -114,7 +114,7 @@ function testContracts() {
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-03[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
     assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
-    assert.match(app, /tracker-linked-deadline\.js\?v=20260917-01[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module deadline liên kết phải được tải trước Tracker.');
+    assert.match(app, /tracker-linked-deadline\.js\?v=202609(?:17-0[1-9]|18-0[1-9])[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module deadline liên kết phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -3423,6 +3423,29 @@ function testLinkedWorkItemDeadlineFollowsSourceProcedure() {
     assert.equal(result.statusLabel, 'Xong sớm 4 ngày', 'Trạng thái phải đối chiếu với deadline của thủ tục nguồn');
     assert.equal(result.modeLabel, 'Theo đầu việc nguồn', 'Đầu việc liên kết phải nhận diện nguồn lịch kế thừa');
     assert.equal(result.conflict, false, 'Deadline liên kết không được bị đánh dấu lệch khung của bước đích');
+}
+
+function testLinkedWorkItemScheduleModeUsesBackendContract() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.startDates = { 1: '2026-06-01' };
+        project.deadlines = { 1: '2026-06-19' };
+        project.stepDurations = { 1: 15 };
+        const target = window.DLegalLinkedDeadline.getProcedureScheduleTarget(project, 1, false);
+        const payload = buildProjectWorkItemSchedulePayload(project, 1, '');
+        return JSON.stringify({ target, payloadModes: payload.workItems.map(item => item.scheduleMode) });
+    })()`, context));
+    assert.equal(
+        result.target.mode,
+        'follow_procedure',
+        'Deadline đầu việc liên kết phải gửi đúng scheduleMode mà backend chấp nhận'
+    );
+    assert.equal(
+        result.payloadModes.every(mode => mode === 'follow_procedure'),
+        true,
+        'Payload lưu lịch không được gửi mode inherit không tồn tại trong backend'
+    );
 }
 
 function testLinkedWorkItemDeadlineUsesSourceActualCompletionDate() {
@@ -6977,6 +7000,7 @@ async function run() {
     testReopenReasonTemplatePresentationContract();
     testLinkedWorkItemPresentationContract();
     testLinkedWorkItemDeadlineFollowsSourceProcedure();
+    testLinkedWorkItemScheduleModeUsesBackendContract();
     testLinkedWorkItemDeadlineUsesSourceActualCompletionDate();
     testLinkedWorkItemSelectionUsesCatalogMetadata();
     testUnifiedDateFormatting();
