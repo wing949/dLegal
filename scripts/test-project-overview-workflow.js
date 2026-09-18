@@ -107,14 +107,14 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9]|18-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-0[1-9][\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
     assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*core\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Core.');
-    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
+    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-03[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
-    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
-    assert.match(app, /tracker-linked-deadline\.js\?v=20260917-01[\s\S]*tracker\.js\?v=20260917-0[1-9]/, 'Module deadline liên kết phải được tải trước Tracker.');
+    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
+    assert.match(app, /tracker-linked-deadline\.js\?v=20260917-01[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module deadline liên kết phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -3423,6 +3423,52 @@ function testLinkedWorkItemDeadlineFollowsSourceProcedure() {
     assert.equal(result.statusLabel, 'Xong sớm 4 ngày', 'Trạng thái phải đối chiếu với deadline của thủ tục nguồn');
     assert.equal(result.modeLabel, 'Theo đầu việc nguồn', 'Đầu việc liên kết phải nhận diện nguồn lịch kế thừa');
     assert.equal(result.conflict, false, 'Deadline liên kết không được bị đánh dấu lệch khung của bước đích');
+}
+
+function testLinkedWorkItemDeadlineUsesSourceActualCompletionDate() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.startDates = { 1: '2026-06-01', 2: '2026-07-01' };
+        project.deadlines = { 1: '2026-06-19', 2: '2026-07-31' };
+        project.stepDurations = { 1: 15, 2: 45 };
+        const sourceItems = STEP_DOCUMENTS[1].map((item, index) => ({
+            id: getProjectWorkItemId(project.id, 1, item.key),
+            projectId: project.id,
+            stepId: 1,
+            itemKey: item.key,
+            status: 'completed',
+            stateRevision: 2,
+            latestRevision: 1,
+            actualCompletionDate: '2026-06-15',
+            completedAt: '2026-09-17T08:00:00.000Z',
+            assigneeUid: 'editor-' + index,
+            assigneeName: 'Người phụ trách ' + index
+        }));
+        sourceItems.push({
+            id: getProjectWorkItemId(project.id, 2, 'cdt_legal'),
+            projectId: project.id,
+            stepId: 2,
+            itemKey: 'cdt_legal',
+            status: 'completed',
+            stateRevision: 1,
+            actualCompletionDate: '',
+            completedAt: '2026-09-17T08:00:00.000Z'
+        });
+        projectWorkflowState.itemsByProject.set(String(project.id), new Map(sourceItems.map(item => [item.id, item])));
+        const itemIndex = STEP_DOCUMENTS[2].findIndex(item => item.key === 'cdt_legal');
+        const item = STEP_DOCUMENTS[2][itemIndex];
+        const record = getProjectWorkItemRecord(project, 2, itemIndex, item);
+        const meta = getProjectWorkItemDeadlineMeta(project, 2, item, record, false);
+        return JSON.stringify({
+            actualCompletionDate: record.actualCompletionDate,
+            sourceStepActualFinish: getDerivedProjectStepActual(project, 1).actualFinish,
+            statusLabel: meta.statusLabel
+        });
+    })()`, context));
+    assert.equal(result.actualCompletionDate, '2026-06-15', 'Đầu việc liên kết phải hiển thị ngày hoàn thành thực tế kế thừa từ Bước 1');
+    assert.equal(result.sourceStepActualFinish, '2026-06-15', 'Ngày thực tế của Bước 1 phải ưu tiên ngày hoàn thành thực tế thay vì thời điểm đồng bộ');
+    assert.equal(result.statusLabel, 'Xong sớm 4 ngày', 'Deadline liên kết phải đối chiếu với ngày hoàn thành thực tế của Bước 1');
 }
 
 function testLinkedWorkItemSelectionUsesCatalogMetadata() {
@@ -6931,6 +6977,7 @@ async function run() {
     testReopenReasonTemplatePresentationContract();
     testLinkedWorkItemPresentationContract();
     testLinkedWorkItemDeadlineFollowsSourceProcedure();
+    testLinkedWorkItemDeadlineUsesSourceActualCompletionDate();
     testLinkedWorkItemSelectionUsesCatalogMetadata();
     testUnifiedDateFormatting();
     testLegacySchedulePayloadDatesNormalizeToIso();

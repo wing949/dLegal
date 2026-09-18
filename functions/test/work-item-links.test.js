@@ -121,6 +121,30 @@ test("đồng bộ đầu việc liên kết trong cùng transaction khi toàn b
   assert.equal(db.docs.get(`dlegal_project_work_items/${linkedId}/events/evt_link_sync`).type, "linked_sync");
 });
 
+test("đồng bộ ngày hoàn thành thực tế mới nhất từ các đầu việc nguồn", async () => {
+  const data = seed();
+  data[`dlegal_project_work_items/${workItemIdFor(projectId, 1, "irc")}`].actualCompletionDate = "2026-06-15";
+  data[`dlegal_project_work_items/${workItemIdFor(projectId, 1, "erc")}`].actualCompletionDate = "2026-06-16";
+  data[`dlegal_project_work_items/${workItemIdFor(projectId, 1, "land_contract")}`].actualCompletionDate = "2026-06-14";
+  const db = new Db(data);
+
+  await db.runTransaction(transaction => syncLinkedWorkItems({
+    db,
+    transaction,
+    projectId,
+    actorUid: "owner-1",
+    now,
+    eventIdFactory: () => "evt_link_actual_date",
+  }));
+
+  const linkedId = workItemIdFor(projectId, 2, "cdt_legal");
+  assert.equal(
+    db.docs.get(`dlegal_project_work_items/${linkedId}`).actualCompletionDate,
+    "2026-06-16",
+    "Đầu việc liên kết phải kế thừa ngày hoàn thành thực tế mới nhất của Bước 1",
+  );
+});
+
 test("materialize đầu việc liên kết còn thiếu và kế thừa người phụ trách từ toàn bộ nguồn", async () => {
   const data = seed();
   const linkedId = workItemIdFor(projectId, 2, "cdt_legal");

@@ -3934,6 +3934,13 @@ function getProjectWorkItemLinkedProjection(project, inheritedStepId) {
             assignees[uid] = name;
         });
     });
+    const sourceActualCompletionDates = sourceRecords
+        .map((record, index) => getProjectWorkItemActualFinish(record, sourceItems[index]))
+        .map(value => parseDateInput(value))
+        .filter(Boolean);
+    const actualCompletionDate = sourceActualCompletionDates.length
+        ? formatDateInputValue(new Date(Math.max(...sourceActualCompletionDates.map(date => date.getTime()))))
+        : '';
     return {
         status,
         isAutoLinked: true,
@@ -3944,6 +3951,7 @@ function getProjectWorkItemLinkedProjection(project, inheritedStepId) {
         assignees,
         assigneeUids,
         assigneeNames,
+        actualCompletionDate,
         legacyAssigneeLabel: ''
     };
 }
@@ -4004,6 +4012,7 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         assignees: linkedProjection?.assignees || {},
         assigneeUids: linkedProjection?.assigneeUids || [],
         assigneeNames: linkedProjection?.assigneeNames || [],
+        actualCompletionDate: linkedProjection?.actualCompletionDate || '',
         legacyAssigneeLabel: linkedProjection ? '' : (legacyAssigneeLabel && legacyAssigneeLabel !== 'Chưa phân công' ? legacyAssigneeLabel : ''),
         legacyComment: String(getChecklistComment(project, stepId, itemIndex)?.text || ''),
         status: isExempt
@@ -4195,7 +4204,7 @@ function getDerivedProjectStepActual(projectOrId, stepId) {
             ? normalizeProjectWorkflowTimestamp(
                 getProjectWorkItemCompletionRequirement(item, record) === 'final_result'
                     ? record.latestResultAt
-                    : record.completedAt || record.updatedAt
+                    : record.actualCompletionDate || record.completedAt || record.updatedAt
             )
             : null;
         if (recordDate) completionDates.push(recordDate);
@@ -4205,7 +4214,7 @@ function getDerivedProjectStepActual(projectOrId, stepId) {
                 const sourceRecord = getProjectWorkItemRecord(project, inheritedStepId, sourceIndex, sourceItem);
                 const sourceRevisionNo = Number(sourceRecord.latestRevision?.revisionNo ?? sourceRecord.latestRevision ?? 0);
                 const sourceDate = sourceRevisionNo > 0
-                    ? normalizeProjectWorkflowTimestamp(sourceRecord.completedAt || sourceRecord.updatedAt)
+                    ? normalizeProjectWorkflowTimestamp(sourceRecord.actualCompletionDate || sourceRecord.completedAt || sourceRecord.updatedAt)
                     : null;
                 if (sourceDate) completionDates.push(sourceDate);
             });

@@ -1,8 +1,13 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 17/09/2026
+- Cập nhật: 18/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Kế thừa ngày hoàn thành thực tế cho đầu việc liên kết (18/09/2026)** (`functions/src/work-item-links.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`, `functions/test/work-item-links.test.js`):
+  - Khi Bước 1/Bước 6 hoàn thành, đầu việc liên kết kế thừa ngày hoàn thành thực tế mới nhất của các đầu việc nguồn; không còn lấy thời điểm đồng bộ làm ngày hoàn thành khiến deadline cũ bị báo “Xong trễ”.
+  - Backend ghi ngày thực tế và thời điểm hoàn thành kế thừa vào bản ghi liên kết trong cùng transaction; fingerprint nguồn bao gồm ngày thực tế để tự sửa các bản ghi liên kết cũ khi có lần đồng bộ kế tiếp.
+  - Projection phía client cũng lấy ngày thực tế từ nguồn để dữ liệu cũ hiển thị đúng ngay trước khi backend reconcile; ngày thực tế của bước trong Gantt ưu tiên `actualCompletionDate` rồi mới fallback về timestamp audit.
+  - Cache-buster `tracker.js?v=20260918-01`; regression liên kết, Check-in, phân công và workflow overview đều đạt.
 - **Deadline đầu việc liên kết kế thừa lịch thủ tục nguồn (17/09/2026)** (`assets/js/tracker-linked-deadline.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`):
   - Các đầu việc tự động liên kết từ thủ tục trước hiển thị deadline, trạng thái sớm/trễ và lịch sử đối chiếu theo ngày kết thúc của thủ tục nguồn; thay đổi lịch nguồn được phản ánh động mà không dùng deadline riêng của bước đích.
   - Lịch liên kết vẫn ở chế độ chỉ đọc trên giao diện, giữ nguyên metadata phân công/trạng thái kế thừa và không làm thay đổi các đầu việc thông thường.

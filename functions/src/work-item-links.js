@@ -103,6 +103,7 @@ function sourceFingerprint(sourceItems) {
       String(item.status || "not_started"),
       Number(item.stateRevision || 0),
       assigneeUids.join(","),
+      actualCompletionDate(item.actualCompletionDate),
     ].join(":");
   }).join("|");
 }
@@ -133,6 +134,45 @@ function sourceAssignees(sourceItems) {
     assignees,
     assigneeUids,
     assigneeNames,
+  };
+}
+
+function timestampMilliseconds(value) {
+  if (!value) return Number.NaN;
+  try {
+    const candidate = typeof value?.toDate === "function"
+      ? value.toDate()
+      : Number.isFinite(Number(value?.seconds))
+        ? new Date(Number(value.seconds) * 1000)
+        : new Date(value);
+    const milliseconds = candidate.getTime();
+    return Number.isFinite(milliseconds) ? milliseconds : Number.NaN;
+  } catch (error) {
+    return Number.NaN;
+  }
+}
+
+function actualCompletionDate(value) {
+  const normalized = String(value || "").trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(normalized) ? normalized : "";
+}
+
+function sourceCompletionSnapshot(sourceItems) {
+  const completedItems = sourceItems.filter(item => item?.status === "completed");
+  const actualDates = completedItems
+    .map(item => actualCompletionDate(item?.actualCompletionDate))
+    .filter(Boolean)
+    .sort();
+  const completionTimes = completedItems
+    .map(item => {
+      const value = item?.completedAt || item?.updatedAt || null;
+      return { value, milliseconds: timestampMilliseconds(value) };
+    })
+    .filter(item => Number.isFinite(item.milliseconds))
+    .sort((left, right) => left.milliseconds - right.milliseconds);
+  return {
+    actualCompletionDate: actualDates.at(-1) || "",
+    completedAt: completionTimes.at(-1)?.value || null,
   };
 }
 
@@ -211,12 +251,20 @@ async function syncLinkedWorkItems({
     const sourceIds = sourceItems.map(item => item.id);
     const fingerprint = sourceFingerprint(sourceItems);
     const inheritedAssignees = sourceAssignees(presentSourceItems);
+    const inheritedCompletion = sourceCompletionSnapshot(presentSourceItems);
+    const nextActualCompletionDate = nextStatus === "completed"
+      ? inheritedCompletion.actualCompletionDate || actualCompletionDate(current?.actualCompletionDate)
+      : "";
+    const nextCompletedAt = nextStatus === "completed"
+      ? inheritedCompletion.completedAt || current?.completedAt || now
+      : null;
     const unchanged = current && current.status === nextStatus
       && current.isAutoLinked === true
       && JSON.stringify(current.sourceWorkItemIds || []) === JSON.stringify(sourceIds)
       && String(current.linkedSourceFingerprint || "") === fingerprint
       && JSON.stringify(current.assigneeUids || []) === JSON.stringify(inheritedAssignees.assigneeUids)
-      && JSON.stringify(current.assigneeNames || []) === JSON.stringify(inheritedAssignees.assigneeNames);
+      && JSON.stringify(current.assigneeNames || []) === JSON.stringify(inheritedAssignees.assigneeNames)
+      && actualCompletionDate(current.actualCompletionDate) === nextActualCompletionDate;
     if (unchanged) continue;
 
     const eventId = pathId(eventIdFactory(), "Mã sự kiện liên kết");
@@ -230,9 +278,9 @@ async function syncLinkedWorkItems({
       ...inheritedAssignees,
       legacyAssigneeLabel: "",
       stateRevision,
-      completedAt: nextStatus === "completed" ? (current?.completedAt || now) : null,
+      completedAt: nextCompletedAt,
       completedBy: nextStatus === "completed" ? (current?.completedBy || String(actorUid || "").trim()) : "",
-      actualCompletionDate: nextStatus === "completed" ? String(current?.actualCompletionDate || "") : "",
+      actualCompletionDate: nextActualCompletionDate,
       updatedAt: now,
       updatedBy: String(actorUid || "").trim(),
       lastEventId: eventId,
