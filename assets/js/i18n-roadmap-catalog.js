@@ -2567,10 +2567,25 @@
         "en": "Verified explanation of construction design after project approval",
         "zh-CN": "项目批准后经审查的施工设计说明"
     },
-    "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)": {
-        "vi": "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)",
-        "en": "Construction drawing design dossier (architecture, structure, MEP, technical infrastructure, fire-safety electrical drawings and fire protection)",
-        "zh-CN": "施工图设计文件（建筑、结构、机电、技术基础设施、消防电气图及消防设计）"
+    "Hồ sơ và kết quả Thẩm định BCNCKT (nếu có)": {
+        "vi": "Hồ sơ và kết quả Thẩm định BCNCKT (nếu có)",
+        "en": "Feasibility study appraisal documents and result (if applicable)",
+        "zh-CN": "可行性研究报告审查资料及结果（如有）"
+    },
+    "Dự toán tổng mức đầu tư": {
+        "vi": "Dự toán tổng mức đầu tư",
+        "en": "Total investment estimate",
+        "zh-CN": "项目总投资估算"
+    },
+    "Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)": {
+        "vi": "Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)",
+        "en": "Construction drawing design dossier and explanation (architecture, structure, MEP, technical infrastructure, fire-safety electrical drawings and fire protection system)",
+        "zh-CN": "施工图设计文件及说明（建筑、结构、机电、技术基础设施、消防电气图及消防系统）"
+    },
+    "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)": {
+        "vi": "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)",
+        "en": "Other relevant legal documents (for example, earlier fire-protection documents, if any)",
+        "zh-CN": "其他相关法律文件（例如前期消防相关文件，如有）"
     },
     "Tờ trình chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)": {
         "vi": "Tờ trình chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)",

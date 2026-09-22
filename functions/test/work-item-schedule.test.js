@@ -198,8 +198,8 @@ function save(db, overrides = {}, options = {}) {
 test("chuẩn hóa quan hệ ngày bắt đầu, thời lượng và deadline theo ngày làm việc", () => {
   assert.equal(
     Object.values(WORK_ITEM_CATALOG).reduce((total, items) => total + items.length, 0),
-    55,
-    "Backend phải giữ đủ danh mục 55 đầu việc workflow đang được sử dụng",
+    58,
+    "Backend phải giữ đủ danh mục 58 đầu việc workflow đang được sử dụng",
   );
   const calendar = calendarForProject({ schedule: {} });
   assert.equal(countWorkingDays("2026-07-27", "2026-08-07", calendar), 10);

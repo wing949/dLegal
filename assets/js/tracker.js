@@ -539,7 +539,10 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
             legalRef: "Nghị định 105/2025/NĐ-CP"
         },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "land_docs", isAutoFromStep1: true },
-        { text: "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)", key: "fire_design" }
+        { text: "Hồ sơ và kết quả Thẩm định BCNCKT (nếu có)", key: "feasibility_appraisal" },
+        { text: "Dự toán tổng mức đầu tư", key: "total_investment_estimate" },
+        { text: "Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)", key: "fire_design" },
+        { text: "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)", key: "fire_related_legal_docs" }
     ],
     8: [
         {
@@ -8495,8 +8498,15 @@ function getStepDocuments(project, stepId, iterationId = null) {
     // A project snapshot may intentionally contain an empty configured list
     // (all items disabled). Only projects without a snapshot fall back to the
     // bundled catalog, preserving legacy projects and their existing records.
-    const rawBaseItems = Array.isArray(configuredItems)
-        ? configuredItems
+    const migratedConfiguredItems = Array.isArray(configuredItems)
+        ? window.DLegalProjectRequirements?.mergeLegacyWorkflowItems?.(
+            numStepId,
+            configuredItems,
+            window.DLEGAL_PROJECT_WORKFLOW_STEPS || STEP_DOCUMENTS
+        ) || configuredItems
+        : configuredItems;
+    const rawBaseItems = Array.isArray(migratedConfiguredItems)
+        ? migratedConfiguredItems
         : (STEP_DOCUMENTS[numStepId] || STEP_DOCUMENTS[stepId] || []);
     let baseItems = rawBaseItems.map((item, idx) => {
         const normalizedItem = {

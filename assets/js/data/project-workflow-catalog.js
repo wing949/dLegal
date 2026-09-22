@@ -166,7 +166,10 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
             legalRef: "Nghị định 105/2025/NĐ-CP"
         },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)", key: "land_docs", isAutoFromStep1: true },
-        { text: "Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)", key: "fire_design" }
+        { text: "Hồ sơ và kết quả Thẩm định BCNCKT (nếu có)", key: "feasibility_appraisal" },
+        { text: "Dự toán tổng mức đầu tư", key: "total_investment_estimate" },
+        { text: "Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)", key: "fire_design" },
+        { text: "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)", key: "fire_related_legal_docs" }
     ],
     8: [
         {

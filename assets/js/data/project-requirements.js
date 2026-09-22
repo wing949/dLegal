@@ -38,9 +38,24 @@
         OUTSIDE: 'outside',
         UNKNOWN: 'unknown'
     });
+    const LEGACY_WORKFLOW_ITEM_KEYS = Object.freeze({
+        7: Object.freeze(['fire_request', 'land_docs', 'fire_design'])
+    });
 
     function text(value) {
         return String(value == null ? '' : value).trim().normalize('NFC');
+    }
+
+    function mergeLegacyWorkflowItems(stepId, items, catalog) {
+        const normalizedStepId = Number(stepId);
+        const legacyKeys = LEGACY_WORKFLOW_ITEM_KEYS[normalizedStepId];
+        if (!legacyKeys || !Array.isArray(items) || !Array.isArray(catalog?.[normalizedStepId])) return items;
+        const currentKeys = items.map(item => text(item?.key));
+        const isLegacySnapshot = currentKeys.length === legacyKeys.length
+            && currentKeys.every((key, index) => key === legacyKeys[index]);
+        if (!isLegacySnapshot) return items;
+        const currentByKey = new Map(items.map(item => [text(item?.key), item]));
+        return catalog[normalizedStepId].map(item => currentByKey.get(text(item?.key)) || item);
     }
 
     function parseLocalizedNumber(value) {
@@ -332,7 +347,7 @@
                 textValue = 'Thuyết minh TKXD sau khi phê duyệt dự án đã được thẩm tra';
             }
             if (Number(stepId) === 7 && key === 'fire_design') {
-                textValue = 'Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)';
+                textValue = 'Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)';
             }
             if (Number(stepId) === 8 && key === 'start_notice') {
                 textValue = 'Thông báo khởi công gửi cơ quan thẩm quyền (gửi trước ngày khởi công tối thiểu 03 ngày làm việc)';
@@ -437,6 +452,7 @@
         deriveLocationType,
         normalizeConstructionLevel,
         isBimRequired,
-        resolveWorkflowItems
+        resolveWorkflowItems,
+        mergeLegacyWorkflowItems
     });
 }));

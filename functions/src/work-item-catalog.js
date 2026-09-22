@@ -56,7 +56,10 @@ const RAW_WORK_ITEM_CATALOG = Object.freeze({
   7: Object.freeze([
     "fire_request",
     "land_docs",
+    "feasibility_appraisal",
+    "total_investment_estimate",
     "fire_design",
+    "fire_related_legal_docs",
   ]),
   8: Object.freeze([
     "permit_request",

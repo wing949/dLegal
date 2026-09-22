@@ -107,14 +107,14 @@ function testContracts() {
     const agentRules = sources['AGENTS.md'];
     const uiRules = sources['.agents/rules/ui-consistency-rules.md'];
     assert.match(app, /\/assets\/css\/10-tracker\.css\?v=(?:202608(?:29-(?:0[5-9]|[12][0-9])|31-0[1-9])|20260903-01|20260904-0[2-5]|20260914-0[1-5]|20260916-0[6-9])/, 'CSS Tracker phải đổi phiên bản khi có sửa giao diện để Production không giữ bản cũ.');
-    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9]|18-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
+    assert.match(app, /\/assets\/js\/tracker\.js\?v=202609(?:03-0[1-9]|04-0[1-9]|05-0[1-9]|14-0[1-9]|16-(?:0[1-9]|1[0-2])|17-0[1-9]|18-0[1-9]|22-0[1-9])/, 'JavaScript Tracker phải đổi phiên bản khi có sửa luồng realtime/quyền để Production không giữ bản cũ.');
     assert.match(app, /firebase-work-item-portfolio-subscription\.js\?v=20260917-0[1-9][\s\S]*firebase-sync\.js/, 'Module fan-out đầu việc phải được tải trước Firebase Sync.');
     assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*core\.js\?v=20260917-0[1-9]/, 'Module cache đầu việc Dashboard phải được tải trước Core.');
-    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
+    assert.match(app, /tracker-work-item-cache\.js\?v=20260917-0[1-9][\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9]|22-0[1-9])/, 'Module cache đầu việc Dashboard phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/firebase-sync\.js\?v=20260917-01/, 'Firebase Sync phải đổi phiên bản sau khi tối ưu fan-out đầu việc Dashboard.');
     assert.match(app, /project-result-linking\.js\?v=20260917-03[\s\S]*firebase-sync\.js\?v=20260917-01/, 'Module liên kết kết quả phải được tải trước Firebase Sync.');
-    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
-    assert.match(app, /tracker-linked-deadline\.js\?v=202609(?:17-0[1-9]|18-0[1-9])[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9])/, 'Module deadline liên kết phải được tải trước Tracker.');
+    assert.match(app, /project-work-item-revision-history\.js\?v=20260917-02[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9]|22-0[1-9])/, 'Module trình bày lịch sử Check-in phải được tải trước Tracker.');
+    assert.match(app, /tracker-linked-deadline\.js\?v=202609(?:17-0[1-9]|18-0[1-9])[\s\S]*tracker\.js\?v=202609(?:17-0[1-9]|18-0[1-9]|22-0[1-9])/, 'Module deadline liên kết phải được tải trước Tracker.');
     assert.match(app, /\/assets\/js\/project-create-fast-path\.js\?v=\d{8}-\d{2}/, 'Fast-path tạo dự án phải có cache-buster riêng.');
     assert.match(app, /\/assets\/js\/i18n\.js\?v=20260916-01/, 'Bộ định dạng ngày dùng chung phải được làm mới cache.');
     assert.match(app, /\/assets\/js\/schedule-manager\.js\?v=20260916-01/, 'Schedule manager phải được làm mới cache sau khi đổi định dạng ngày.');
@@ -235,7 +235,7 @@ function testContracts() {
         assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
-    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260904-02/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
+    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260922-01/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(app, 'assets/js/data/project-creation-modes.js?v=20260905-01', 'Ứng dụng phải tải chế độ tạo dự án đã thực hiện trước Tracker');
     assert.match(app, /assets\/js\/project-work-item-checkin-ui\.js\?v=\d{8}-\d{2}/, 'Ứng dụng phải tải module giao diện Check-in trước Tracker.');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
@@ -3514,6 +3514,34 @@ function testLinkedWorkItemSelectionUsesCatalogMetadata() {
     assert.equal(result.linked.isAutoFromStep1, true, 'Snapshot thiếu cờ phải được bổ sung metadata liên kết từ catalog client');
     assert.equal(result.selectionHasLinked, false, 'Đầu việc liên kết không được đưa vào danh sách phân công');
     assert.equal(result.selectionHasRegular, true, 'Đầu việc thông thường vẫn phải được đưa vào danh sách phân công');
+}
+
+function testLegacyFireSafetySnapshotReceivesNewCanonicalItems() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.workflowWorkItems = {
+            7: [
+                { text: 'Văn bản đề nghị thẩm định thiết kế về phòng cháy và chữa cháy', key: 'fire_request' },
+                { text: 'Hồ sơ pháp lý CĐT (IRC, ERC, Giấy tờ hợp pháp về đất đai)', key: 'land_docs', isAutoFromStep1: true },
+                { text: 'Hồ sơ thiết kế bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, PCCC)', key: 'fire_design' }
+            ]
+        };
+        return JSON.stringify(getStepDocuments(project, 7).map(item => ({ key: item.key, text: item.text })));
+    })()`, context));
+    assert.deepEqual(result.map(item => item.key), [
+        'fire_request',
+        'land_docs',
+        'feasibility_appraisal',
+        'total_investment_estimate',
+        'fire_design',
+        'fire_related_legal_docs'
+    ], 'Snapshot bước 7 cũ phải nhận các đầu việc PCCC chuẩn mới mà không nhân đôi đầu việc hiện có');
+    assert.equal(
+        result.find(item => item.key === 'fire_design').text,
+        'Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)',
+        'Nhãn thiết kế PCCC trong snapshot cũ phải được chuẩn hóa theo key ổn định'
+    );
 }
 
 function testUnifiedDateFormatting() {
@@ -7003,6 +7031,7 @@ async function run() {
     testLinkedWorkItemScheduleModeUsesBackendContract();
     testLinkedWorkItemDeadlineUsesSourceActualCompletionDate();
     testLinkedWorkItemSelectionUsesCatalogMetadata();
+    testLegacyFireSafetySnapshotReceivesNewCanonicalItems();
     testUnifiedDateFormatting();
     testLegacySchedulePayloadDatesNormalizeToIso();
     testCheckInFileTotalLimitDoesNotAffectDocuments();

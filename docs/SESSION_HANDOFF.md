@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 18/09/2026
+- Cập nhật: 22/09/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
 - **Kế thừa ngày hoàn thành thực tế cho đầu việc liên kết (18/09/2026)** (`functions/src/work-item-links.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`, `functions/test/work-item-links.test.js`):
@@ -15,6 +15,11 @@
   - Resolver deadline liên kết trước đây trả về alias client-only `inherit`, khiến toàn bộ payload Lưu lịch bị backend từ chối với lỗi “Kiểu deadline đầu việc không hợp lệ”.
   - Chuẩn hóa về wire value `follow_procedure` mà RPC lịch chấp nhận; đầu việc liên kết tiếp tục kế thừa lịch thủ tục nguồn và không cần cho phép deadline riêng.
   - Bổ sung regression kiểm tra cả resolver và payload lưu lịch; bump cache-buster module để Production nhận mã sửa.
+- **Bổ sung danh mục đầu việc Thẩm định thiết kế hệ thống PCCC (22/09/2026)** (`assets/js/data/project-workflow-catalog.js`, `assets/js/data/project-requirements.js`, `assets/js/tracker.js`, `functions/src/work-item-catalog.js`, `assets/js/i18n-roadmap-catalog.js`, `scripts/test-project-workflow-adjustments.js`, `scripts/test-project-overview-workflow.js`, `scripts/test-project-work-item-migration.js`):
+  - Bước 7 có 6 đầu việc: giữ văn bản đề nghị, đầu việc pháp lý CĐT liên kết từ Bước 1, bổ sung hồ sơ/kết quả Thẩm định BCNCKT (nếu có), dự toán tổng mức đầu tư, đổi tên thành hồ sơ thiết kế + thuyết minh bản vẽ thi công và thêm nhóm giấy tờ pháp lý PCCC liên quan khác.
+  - Đồng bộ mã catalog frontend/backend để phân công, check-in, migration và đồng bộ liên kết chấp nhận đúng 58 đầu việc.
+  - Snapshot cũ đúng bộ 3 đầu việc PCCC trước đây được nâng cấp không phá tùy chỉnh: bổ sung 3 mục mới và chuẩn hóa nhãn `fire_design`; snapshot khác không bị ghi đè.
+  - Bump cache-buster catalog, requirements, roadmap i18n và Tracker lên `20260922-01`.
 - **Chỉ hiển thị kết quả cuối cùng của thủ tục (17/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`):
   - Tab Kết quả thủ tục lọc các hồ sơ trung gian khi thủ tục có đầu việc yêu cầu `final_result`; Quy hoạch chỉ còn kết quả của Tờ trình thay vì liệt kê bản vẽ, báo cáo và công văn hỗ trợ.
   - Nhãn kết quả của Tờ trình Quy hoạch được hiển thị là “Văn bản chấp thuận”, vẫn giữ liên kết/file và thao tác mở đầu việc nguồn.

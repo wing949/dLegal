@@ -101,6 +101,27 @@ function testCrossStepInheritanceMetadata() {
   assert.equal(item(7, "land_docs").isAutoFromStep1, true);
   assert.equal(item(8, "project_approval").isAutoFromStep6, true);
   assert.equal(item(2, "cdt_legal").isAutoFromStep1, true);
+  assert.deepEqual(catalog[7].map(entry => entry.key), [
+    "fire_request",
+    "land_docs",
+    "feasibility_appraisal",
+    "total_investment_estimate",
+    "fire_design",
+    "fire_related_legal_docs",
+  ]);
+  assert.equal(
+    item(7, "feasibility_appraisal").text,
+    "Hồ sơ và kết quả Thẩm định BCNCKT (nếu có)",
+  );
+  assert.equal(item(7, "total_investment_estimate").text, "Dự toán tổng mức đầu tư");
+  assert.equal(
+    item(7, "fire_design").text,
+    "Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)",
+  );
+  assert.equal(
+    item(7, "fire_related_legal_docs").text,
+    "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)",
+  );
   assert.deepEqual(catalog[6].map(entry => entry.key), [
     "project_approval",
     "construction_reviewed_drawings",
