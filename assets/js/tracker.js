@@ -542,7 +542,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         { text: "Hồ sơ và kết quả Thẩm định BCNCKT (nếu có)", key: "feasibility_appraisal" },
         { text: "Dự toán tổng mức đầu tư", key: "total_investment_estimate" },
         { text: "Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)", key: "fire_design" },
-        { text: "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)", key: "fire_related_legal_docs" }
+        { text: "Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).", key: "fire_related_legal_docs" }
     ],
     8: [
         {

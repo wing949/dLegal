@@ -2582,10 +2582,10 @@
         "en": "Construction drawing design dossier and explanation (architecture, structure, MEP, technical infrastructure, fire-safety electrical drawings and fire protection system)",
         "zh-CN": "施工图设计文件及说明（建筑、结构、机电、技术基础设施、消防电气图及消防系统）"
     },
-    "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)": {
-        "vi": "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)",
-        "en": "Other relevant legal documents (for example, earlier fire-protection documents, if any)",
-        "zh-CN": "其他相关法律文件（例如前期消防相关文件，如有）"
+    "Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).": {
+        "vi": "Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).",
+        "en": "Other relevant legal documents (including fire-protection appraisal, review or acceptance dossiers from earlier stages, if any)",
+        "zh-CN": "其他相关法律文件（包括前期消防审查、评审或验收资料，如有）"
     },
     "Tờ trình chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)": {
         "vi": "Tờ trình chấp thuận Quy hoạch Tổng mặt bằng (tỷ lệ 1/500)",

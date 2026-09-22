@@ -349,6 +349,9 @@
             if (Number(stepId) === 7 && key === 'fire_design') {
                 textValue = 'Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)';
             }
+            if (Number(stepId) === 7 && key === 'fire_related_legal_docs') {
+                textValue = 'Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).';
+            }
             if (Number(stepId) === 8 && key === 'start_notice') {
                 textValue = 'Thông báo khởi công gửi cơ quan thẩm quyền (gửi trước ngày khởi công tối thiểu 03 ngày làm việc)';
             }

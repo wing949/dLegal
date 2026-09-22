@@ -20,6 +20,10 @@
   - Đồng bộ mã catalog frontend/backend để phân công, check-in, migration và đồng bộ liên kết chấp nhận đúng 58 đầu việc.
   - Snapshot cũ đúng bộ 3 đầu việc PCCC trước đây được nâng cấp không phá tùy chỉnh: bổ sung 3 mục mới và chuẩn hóa nhãn `fire_design`; snapshot khác không bị ghi đè.
   - Bump cache-buster catalog, requirements, roadmap i18n và Tracker lên `20260922-01`.
+- **Chuẩn hóa nhãn hồ sơ pháp lý PCCC liên quan (22/09/2026)** (`assets/js/data/project-workflow-catalog.js`, `assets/js/data/project-requirements.js`, `assets/js/tracker.js`, `assets/js/i18n-roadmap-catalog.js`, `app.html`):
+  - Đổi nhãn thành “Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).” theo cách diễn đạt nghiệp vụ mới.
+  - Giữ nguyên key `fire_related_legal_docs` để dữ liệu và snapshot cũ không bị thay đổi cấu trúc; bổ sung chuẩn hóa nhãn khi đọc snapshot cũ.
+  - Bump cache-buster các module liên quan lên `20260922-02`.
 - **Chỉ hiển thị kết quả cuối cùng của thủ tục (17/09/2026)** (`assets/js/project-result-linking.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`):
   - Tab Kết quả thủ tục lọc các hồ sơ trung gian khi thủ tục có đầu việc yêu cầu `final_result`; Quy hoạch chỉ còn kết quả của Tờ trình thay vì liệt kê bản vẽ, báo cáo và công văn hỗ trợ.
   - Nhãn kết quả của Tờ trình Quy hoạch được hiển thị là “Văn bản chấp thuận”, vẫn giữ liên kết/file và thao tác mở đầu việc nguồn.

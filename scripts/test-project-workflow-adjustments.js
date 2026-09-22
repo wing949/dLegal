@@ -120,7 +120,7 @@ function testCrossStepInheritanceMetadata() {
   );
   assert.equal(
     item(7, "fire_related_legal_docs").text,
-    "Các giấy tờ pháp lý liên quan khác (ví dụ Giấy tờ liên quan PCCC giai đoạn trước đó nếu có,...)",
+    "Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).",
   );
   assert.deepEqual(catalog[6].map(entry => entry.key), [
     "project_approval",

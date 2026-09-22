@@ -235,7 +235,7 @@ function testContracts() {
         assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
-    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260922-01/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
+    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=20260922-02/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(app, 'assets/js/data/project-creation-modes.js?v=20260905-01', 'Ứng dụng phải tải chế độ tạo dự án đã thực hiện trước Tracker');
     assert.match(app, /assets\/js\/project-work-item-checkin-ui\.js\?v=\d{8}-\d{2}/, 'Ứng dụng phải tải module giao diện Check-in trước Tracker.');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
@@ -3541,6 +3541,11 @@ function testLegacyFireSafetySnapshotReceivesNewCanonicalItems() {
         result.find(item => item.key === 'fire_design').text,
         'Hồ sơ thiết kế + thuyết minh bản vẽ thi công (Kiến trúc, Kết cấu, MEP, Hạ tầng Kỹ thuật, Bản vẽ điện phục vụ PCCC, hệ thống PCCC)',
         'Nhãn thiết kế PCCC trong snapshot cũ phải được chuẩn hóa theo key ổn định'
+    );
+    assert.equal(
+        result.find(item => item.key === 'fire_related_legal_docs').text,
+        'Các văn bản pháp lý liên quan khác (bao gồm hồ sơ thẩm duyệt/ thẩm định/nghiệm thu PCCC của các giai đoạn trước, nếu có).',
+        'Nhãn hồ sơ pháp lý PCCC liên quan trong snapshot cũ phải được chuẩn hóa theo key ổn định'
     );
 }
 
