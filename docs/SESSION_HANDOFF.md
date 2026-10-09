@@ -1,8 +1,12 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 22/09/2026
+- Cập nhật: 09/10/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Cập nhật ghi chú quy định mới từ 01/03/2026 cho phép lấy ERC trước IRC trong Flowchart (09/10/2026)** (`flowchart.html`, `docs/so_do_khoi_quy_trinh_dau_tu.md`):
+  - Bổ sung ghi chú quy định mới theo Luật Đầu tư số 143/2025/QH15 (hiệu lực từ 01/03/2026): Nhà đầu tư nước ngoài (FDI) được phép đăng ký thành lập doanh nghiệp (lấy Giấy chứng nhận đăng ký doanh nghiệp - ERC) trước, sau đó mới thực hiện thủ tục xin cấp Giấy chứng nhận đăng ký đầu tư (IRC) trong thời hạn quy định (trong vòng 12 tháng nếu dự án thuộc diện phải có IRC).
+  - Trình bày trực quan đa ngữ (Việt - Anh - Trung) bằng khối Callout thẻ Amber chuyên dụng (`y=408..676, h=268`) nằm cạnh Bước 1 và có mũi tên đứt đoạn kết nối trực tiếp vào Bước 1; tinh chỉnh thẻ Bước 1 với nhãn ghi chú nội tuyến gọn gàng, tránh tràn viền ở cả giao diện Sáng và Tối (Dark mode).
+  - Đồng bộ chi tiết quy định và căn cứ pháp lý vào Tab Căn cứ pháp lý (`tabLegal`), Tab Từ điển viết tắt (`tabAbbr`) của thanh bên (Sidebar Drawer) và tài liệu đối chiếu `docs/so_do_khoi_quy_trinh_dau_tu.md`.
 - **Kế thừa ngày hoàn thành thực tế cho đầu việc liên kết (18/09/2026)** (`functions/src/work-item-links.js`, `assets/js/tracker.js`, `scripts/test-project-overview-workflow.js`, `functions/test/work-item-links.test.js`):
   - Khi Bước 1/Bước 6 hoàn thành, đầu việc liên kết kế thừa ngày hoàn thành thực tế mới nhất của các đầu việc nguồn; không còn lấy thời điểm đồng bộ làm ngày hoàn thành khiến deadline cũ bị báo “Xong trễ”.
   - Backend ghi ngày thực tế và thời điểm hoàn thành kế thừa vào bản ghi liên kết trong cùng transaction; fingerprint nguồn bao gồm ngày thực tế để tự sửa các bản ghi liên kết cũ khi có lần đồng bộ kế tiếp.
