@@ -593,7 +593,7 @@ const LEGAL_DOCS = [
     "basis": "Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ",
     "issue_date": "15/05/2025",
     "effective_date": "01/07/2025",
-    "summary": "Quy định danh mục dự án, công trình thuộc diện thẩm duyệt thiết kế về PCCC; trình tự, thủ tục kiểm tra nghiệm thu về PCCC.",
+    "summary": "Quy định danh mục dự án, công trình thuộc diện thẩm duyệt thiết kế về PCCC; trình tự, thủ tục kiểm tra nghiệm thu về PCCC (được sửa đổi, bổ sung bởi Nghị định 347/2026/NĐ-CP).",
     "issuer": "Chính phủ",
     "signer": "Phạm Minh Chính",
     "published_date": "15/05/2025",
@@ -609,7 +609,7 @@ const LEGAL_DOCS = [
     "basis": "Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ",
     "issue_date": "15/05/2025",
     "effective_date": "01/07/2025",
-    "summary": "Quy định hành vi vi phạm, hình thức xử phạt, mức phạt và biện pháp khắc phục hậu quả trong lĩnh vực PCCC và cứu nạn, cứu hộ.",
+    "summary": "Quy định hành vi vi phạm, hình thức xử phạt, mức phạt và biện pháp khắc phục hậu quả trong lĩnh vực PCCC và cứu nạn, cứu hộ (được sửa đổi, bổ sung bởi Nghị định 69/2026/NĐ-CP và Nghị định 347/2026/NĐ-CP).",
     "issuer": "Chính phủ",
     "signer": "Trần Hồng Hà",
     "published_date": "15/05/2025",
@@ -1064,6 +1064,22 @@ const LEGAL_DOCS = [
     "published_date": "10/01/2022",
     "gazette_no": "Theo Cổng thông tin Bộ Tài nguyên và Môi trường",
     "status": "Hết hiệu lực một phần"
+  },
+  {
+    "stt": 68,
+    "id": "347/2026/NĐ-CP",
+    "type": "Nghị định",
+    "title": "Nghị định số 347/2026/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định 169/2025/NĐ-CP, Nghị định 105/2025/NĐ-CP, Nghị định 106/2025/NĐ-CP, Nghị định 282/2025/NĐ-CP",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; Luật Dữ liệu 60/2024/QH15; Luật Xử lý vi phạm hành chính",
+    "issue_date": "08/09/2026",
+    "effective_date": "15/09/2026",
+    "summary": "Sửa đổi, bổ sung một số điều của Nghị định 105/2025/NĐ-CP về thẩm định thiết kế PCCC, bãi bỏ kiểm tra nghiệm thu Công an tại Điều 10 (chủ đầu tư tự nghiệm thu và khai báo CSDL PCCC), thay thế Phụ lục III, Mẫu PC11, PC12, bổ sung Mẫu PC24 quản lý phương tiện PCCC; sửa đổi quy định xử phạt vi phạm PCCC tại Nghị định 106/2025/NĐ-CP và dịch vụ dữ liệu tại Nghị định 169/2025/NĐ-CP.",
+    "issuer": "Chính phủ",
+    "signer": "Phạm Gia Túc",
+    "published_date": "08/09/2026",
+    "gazette_no": "Theo Cổng thông tin điện tử Chính phủ",
+    "status": "Còn hiệu lực"
   }
 ];
 
@@ -1641,6 +1657,17 @@ const LOCAL_DOC_FILES = {
     {
       "label": "Bản DOCX dùng để trích xuất",
       "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/02_2022_TT-BTNMT_500694.docx"
+    }
+  ],
+  "68": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/347_2026_ND-CP_724038.pdf",
+      "extract": false
+    },
+    {
+      "label": "Bản DOCX văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/347_2026_ND-CP_724038.docx"
     }
   ]
 };

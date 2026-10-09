@@ -3,6 +3,12 @@
 - Cập nhật: 09/10/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Bổ sung Nghị định 347/2026/NĐ-CP vào Thư viện văn bản & AI Knowledge (09/10/2026)** (`assets/js/data/legal-docs.js`, `api/legal-document-catalog.js`, `scripts/test-legal-document-catalog.js`, `flowchart.html`, `docs/so_do_khoi_quy_trinh_dau_tu.md`, `Tai_lieu_phap_ly_du_an/05_PCCC/`):
+  - Bổ sung Nghị định số 347/2026/NĐ-CP ngày 08/09/2026 (hiệu lực 15/09/2026) vào Thư viện văn bản (STT 68, lĩnh vực PCCC) sửa đổi bổ sung NĐ 105/2025/NĐ-CP (PCCC), NĐ 106/2025/NĐ-CP (Xử phạt PCCC), NĐ 169/2025/NĐ-CP (Dữ liệu), NĐ 282/2025/NĐ-CP (Xử phạt ANTT).
+  - Tải và đồng bộ đầy đủ tệp văn bản gốc `347_2026_ND-CP_724038.docx` và bản PDF `347_2026_ND-CP_724038.pdf` vào thư mục `Tai_lieu_phap_ly_du_an/05_PCCC/`.
+  - Đồng bộ RAG/AI Knowledge index (`ai-knowledge-index.json`), trích xuất 40 chunks ngữ nghĩa sạch phục vụ tư vấn pháp lý AI.
+  - Cập nhật liên kết pháp lý PCCC trên `flowchart.html` (Khung pháp lý, Bước 6 Thẩm định thiết kế PCCC, Bước 10 Nghiệm thu PCCC theo Mẫu PC18 và khai báo CSDL PCCC theo NĐ 347) và tài liệu quy trình `docs/so_do_khoi_quy_trinh_dau_tu.md`.
+  - Kiểm thử `npm run test:document-catalog`, `npm run test:knowledge`, `npm run test:ui-design` đều đạt 100%.
 - **Cập nhật ghi chú quy định mới từ 01/03/2026 cho phép lấy ERC trước IRC trong Flowchart (09/10/2026)** (`flowchart.html`, `docs/so_do_khoi_quy_trinh_dau_tu.md`):
   - Bổ sung ghi chú quy định mới theo Luật Đầu tư số 143/2025/QH15 (hiệu lực từ 01/03/2026): Nhà đầu tư nước ngoài (FDI) được phép đăng ký thành lập doanh nghiệp (lấy Giấy chứng nhận đăng ký doanh nghiệp - ERC) trước, sau đó mới thực hiện thủ tục xin cấp Giấy chứng nhận đăng ký đầu tư (IRC) trong thời hạn quy định (trong vòng 12 tháng nếu dự án thuộc diện phải có IRC).
   - Trình bày trực quan đa ngữ (Việt - Anh - Trung) bằng khối Callout thẻ Amber chuyên dụng (`y=408..676, h=268`) nằm cạnh Bước 1 và có mũi tên đứt đoạn kết nối trực tiếp vào Bước 1; tinh chỉnh thẻ Bước 1 với nhãn ghi chú nội tuyến gọn gàng, tránh tràn viền ở cả giao diện Sáng và Tối (Dark mode).

@@ -44,6 +44,14 @@ const cases = [
     {
         question: 'Gửi tôi QCVN01:2021/BXD',
         expectedId: 'QCVN 01:2021/BXD'
+    },
+    {
+        question: 'Gửi tôi Nghị định 347/2026/NĐ-CP',
+        expectedId: '347/2026/NĐ-CP'
+    },
+    {
+        question: 'Tải 347/2026/NĐ-CP',
+        expectedId: '347/2026/NĐ-CP'
     }
 ];
 
