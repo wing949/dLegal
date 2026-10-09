@@ -3,6 +3,11 @@
 - Cập nhật: 09/10/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app` (Domain truy cập mới: `https://legal.dinco.app/`)
+- **Cân bằng chiều cao Thẻ Cam bằng Thẻ Xanh trong Flowchart (09/10/2026)** (`flowchart.html`):
+  - Tinh chỉnh nội dung 3 ngôn ngữ (Việt - Anh - Trung) của thẻ Cam (Lưu ý quy định mới về ERC trước IRC) và điều chỉnh chiều cao `<foreignObject>` từ `268px` xuống đúng `250px` (đồng bộ hoàn hảo với thẻ Xanh Bước 1 tại `y=408..658`, `height=250px`).
+  - ScrollHeight và OffsetHeight của cả 2 thẻ đạt đúng `248px` và `250px`, mép đáy thẳng tắp, không bị tràn viền hay xuất hiện thanh cuộn.
+  - Căn giữa đường mũi tên đứt đoạn kết nối giữa 2 thẻ tại `y=533` (tâm đối xứng chuẩn của chiều cao 250px).
+  - Đã kiểm thử live DOM Playwright và chụp ảnh màn hình xác thực trên giao diện Sáng, Tối (Dark mode) và Mobile.
 - **Bổ sung Nghị định 347/2026/NĐ-CP vào Thư viện văn bản & AI Knowledge (09/10/2026)** (`assets/js/data/legal-docs.js`, `api/legal-document-catalog.js`, `scripts/test-legal-document-catalog.js`, `flowchart.html`, `docs/so_do_khoi_quy_trinh_dau_tu.md`, `Tai_lieu_phap_ly_du_an/05_PCCC/`):
   - Bổ sung Nghị định số 347/2026/NĐ-CP ngày 08/09/2026 (hiệu lực 15/09/2026) vào Thư viện văn bản (STT 68, lĩnh vực PCCC) sửa đổi bổ sung NĐ 105/2025/NĐ-CP (PCCC), NĐ 106/2025/NĐ-CP (Xử phạt PCCC), NĐ 169/2025/NĐ-CP (Dữ liệu), NĐ 282/2025/NĐ-CP (Xử phạt ANTT).
   - Tải và đồng bộ đầy đủ tệp văn bản gốc `347_2026_ND-CP_724038.docx` và bản PDF `347_2026_ND-CP_724038.pdf` vào thư mục `Tai_lieu_phap_ly_du_an/05_PCCC/`.
